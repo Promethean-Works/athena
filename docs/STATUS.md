@@ -8,7 +8,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 
 ## In progress
 
-- Pentest pass 2 fixes (jobs, headers, automation input): PR open. Next: back up `users/` (in no snapshot; a restore leaves them in `athena.before-restore-*`). Untested: backup/restore, update, HTTPS, tunnels, rclone.
+- Pentest pass 2 (jobs, headers, automation): PR open. Next: back up `users/` (no snapshot; restore leaves in `athena.before-restore-*`). Untested: backup/restore, update, HTTPS, tunnels, rclone.
 - Package manager UI (`docs/specs/package-manager-ui.md`): merged (#327, #328). Not verified: real MacPorts/Homebrew/Scoop/Chocolatey installs; hand-written MacPorts/winget/scoop/choco fixtures.
 - Multi-user (`docs/specs/multi-user.md`): follow-up: user assistant. User-files restore has no UI button.
 - Onboarding wizard: built; see HISTORY for what is unverified.
