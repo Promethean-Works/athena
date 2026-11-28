@@ -100,10 +100,33 @@ def check_values(kind: ProviderKind, values: dict[str, str]) -> None:
             parts = urlsplit(value)
             if parts.scheme not in ("http", "https") or not parts.netloc:
                 raise ValueError(f"{f.label} must be an http:// or https:// address")
+            if _is_metadata_host(parts.hostname):
+                raise ValueError(f"{f.label} can't be a link-local or cloud metadata address")
         if f.key == "service_account" and value:
             _service_account(value)
         if f.key == "context_window" and value and not (value.isdigit() and int(value) >= 1024):
             raise ValueError(f"{f.label} must be a number of tokens, at least 1024")
+
+
+METADATA_HOSTS = {"metadata.google.internal", "metadata", "instance-data"}
+
+
+def _is_metadata_host(host: str | None) -> bool:
+    """Link-local addresses (169.254.0.0/16, fe80::/10) and the cloud metadata names: where
+    a cloud host keeps its credentials. A provider has no reason to live there; localhost
+    and LAN addresses stay allowed (Ollama, LM Studio)."""
+    if not host:
+        return False
+    host = host.lower().rstrip(".")
+    if host in METADATA_HOSTS or host == "100.100.100.200":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_link_local or str(ip) == "fd00:ec2::254"
 
 
 def _service_account(raw: str) -> dict[str, Any]:

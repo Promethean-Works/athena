@@ -242,6 +242,11 @@ def build_mcp_server(app: FastAPI) -> FastMCP:
         else:
             next_run = None
 
+        try:
+            stored_action = automation_service.check_action(action.model_dump(exclude_none=True))
+        except ValueError as exc:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
         with _db(app) as db:
             user = _current_user(db, principal)
             trigger = AutomationTrigger(
@@ -249,7 +254,7 @@ def build_mcp_server(app: FastAPI) -> FastMCP:
                 kind=kind,
                 name=name,
                 cron_expression=cron_expression,
-                action=action.model_dump(exclude_none=True),
+                action=stored_action,
                 enabled=enabled,
                 webhook_token=secrets.token_hex(16) if kind == "http" else None,
                 next_run_at=next_run,

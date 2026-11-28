@@ -17,7 +17,7 @@ from typing import Annotated, Any, Literal
 
 from croniter import CroniterBadCronError, croniter
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlmodel import Session, select
 
 from athena.apps.store import AppStore, compose
@@ -25,7 +25,7 @@ from athena.containers.runtime import RuntimeUnavailableError, runtime_from
 from athena.db.models import AutomationJobRun, AutomationTrigger
 from athena.jobs import Job, run_or_fail
 from athena.packages import MANAGERS
-from athena.packages.base import command_env, resolve
+from athena.packages.base import PACKAGE_NAME, SOURCE_PATTERN, command_env, resolve
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +48,9 @@ class AppAction(BaseModel):
 
 
 class PackageAction(BaseModel):
+    """What is stored and shown. Not strict, so an old row never breaks the trigger list;
+    `PackageActionIn` is what's accepted and what runs."""
+
     kind: Literal["package"] = "package"
     manager: str = Field(min_length=1, max_length=32)
     name: str = Field(min_length=1, max_length=128)
@@ -55,14 +58,34 @@ class PackageAction(BaseModel):
     source: str | None = None
 
 
+class PackageActionIn(PackageAction):
+    """Checked like the packages API checks them: a name or source that starts with `-`
+    would reach the package manager as an option (apt's `-o` runs commands)."""
+
+    manager: str = Field(pattern=r"^[a-z]{2,16}$")
+    name: str = Field(pattern=PACKAGE_NAME.pattern, max_length=128)
+    source: str | None = Field(default=None, pattern=SOURCE_PATTERN)
+
+
 TriggerAction = Annotated[AppAction | PackageAction, Field(discriminator="kind")]
+CheckedAction = Annotated[AppAction | PackageActionIn, Field(discriminator="kind")]
+_checked_action = TypeAdapter(CheckedAction)
+
+
+def check_action(raw: Any) -> dict[str, Any]:
+    """The action as stored, or ValueError. Used on create (API and MCP) and again before
+    every run, because a row can predate the checks or come from anywhere."""
+    try:
+        return _checked_action.validate_python(raw).model_dump(exclude_none=True)
+    except ValidationError as exc:
+        raise ValueError(f"Invalid automation action: {exc.errors()[0]['msg']}") from exc
 
 
 class TriggerIn(BaseModel):
     kind: Literal["cron", "http"] = "cron"
     name: str = Field(min_length=1, max_length=64)
     cron_expression: str | None = None
-    action: TriggerAction
+    action: CheckedAction
     enabled: bool = True
 
 
@@ -258,6 +281,7 @@ async def run_trigger_action(app: FastAPI, action: dict, job: Job) -> None:
     """Execute a stored action, streaming output into `job`."""
     if not isinstance(action, dict):
         raise ValueError("Automation action is missing")
+    action = check_action(action)
     kind = action.get("kind")
     if kind == "app":
         await _run_app_action(app, action, job)

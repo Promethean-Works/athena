@@ -44,7 +44,13 @@ class JobOut(BaseModel):
 
 
 class Job:
-    def __init__(self, title: str, cancellable: bool = False, user_visible: bool = False) -> None:
+    def __init__(
+        self,
+        title: str,
+        cancellable: bool = False,
+        user_visible: bool = False,
+        owner_id: int | None = None,
+    ) -> None:
         self.id = secrets.token_hex(8)
         self.title = title
         self.status: JobStatus = "running"
@@ -57,6 +63,10 @@ class Job:
         self.user_visible = user_visible
         """Whether a signed-in user who isn't an admin may read it. Off unless the route that
         started the job is open to plain users: install and restore logs are for admins."""
+        self.owner_id = owner_id
+        """With `user_visible`, set it to keep the job to the user who started it (and
+        admins): a file transfer's title and log name that user's files. Unset, every
+        signed-in user may read it (app start/stop: apps are shared)."""
         self.cancel_hook: Callable[[], Awaitable[None]] | None = None
         """Called by `cancel()` to stop the work in progress. The body also checks
         `cancelled` between steps."""
@@ -183,11 +193,16 @@ class JobManager:
         self._tasks: set[asyncio.Task[None]] = set()
 
     def start(
-        self, title: str, body: JobBody, cancellable: bool = False, user_visible: bool = False
+        self,
+        title: str,
+        body: JobBody,
+        cancellable: bool = False,
+        user_visible: bool = False,
+        owner_id: int | None = None,
     ) -> Job:
         """Run `body(job)` in the background. Raise inside it (or return) to finish.
         A `cancellable` body stops when `job.cancelled` is set (see `Job.cancel`)."""
-        job = Job(title, cancellable, user_visible)
+        job = Job(title, cancellable, user_visible, owner_id)
         self._jobs[job.id] = job
         self._prune()
 

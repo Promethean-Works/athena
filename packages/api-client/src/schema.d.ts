@@ -4461,8 +4461,35 @@ export interface components {
              */
             help: string;
         };
-        /** PackageAction */
+        /**
+         * PackageAction
+         * @description What is stored and shown. Not strict, so an old row never breaks the trigger list;
+         *     `PackageActionIn` is what's accepted and what runs.
+         */
         PackageAction: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "package";
+            /** Manager */
+            manager: string;
+            /** Name */
+            name: string;
+            /**
+             * Verb
+             * @enum {string}
+             */
+            verb: "install" | "uninstall" | "upgrade" | "refresh";
+            /** Source */
+            source?: string | null;
+        };
+        /**
+         * PackageActionIn
+         * @description Checked like the packages API checks them: a name or source that starts with `-`
+         *     would reach the package manager as an option (apt's `-o` runs commands).
+         */
+        PackageActionIn: {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -5475,7 +5502,7 @@ export interface components {
         /** TriggerActionIn */
         TriggerActionIn: {
             /** Action */
-            action: components["schemas"]["AppAction"] | components["schemas"]["PackageAction"];
+            action: components["schemas"]["AppAction"] | components["schemas"]["PackageActionIn"];
         };
         /** TriggerIn */
         TriggerIn: {
@@ -5490,7 +5517,7 @@ export interface components {
             /** Cron Expression */
             cron_expression?: string | null;
             /** Action */
-            action: components["schemas"]["AppAction"] | components["schemas"]["PackageAction"];
+            action: components["schemas"]["AppAction"] | components["schemas"]["PackageActionIn"];
             /**
              * Enabled
              * @default true
