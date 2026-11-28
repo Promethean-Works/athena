@@ -7634,6 +7634,48 @@
         }
       }
     },
+    "/api/backup/restore/users": {
+      "post": {
+        "tags": [
+          "backup"
+        ],
+        "summary": "Restore Users",
+        "description": "Replace everyone's files with a `users` version. The current folder is moved aside to\n`users.before-restore-<time>/` in the data folder. Follow progress at /api/jobs/{id}/events.",
+        "operationId": "restoreBackupUsers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreUsersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backup/restore/athena": {
       "post": {
         "tags": [
@@ -11769,59 +11811,7 @@
           "name",
           "verb"
         ],
-        "title": "PackageAction",
-        "description": "What is stored and shown. Not strict, so an old row never breaks the trigger list;\n`PackageActionIn` is what's accepted and what runs."
-      },
-      "PackageActionIn": {
-        "properties": {
-          "kind": {
-            "type": "string",
-            "const": "package",
-            "title": "Kind",
-            "default": "package"
-          },
-          "manager": {
-            "type": "string",
-            "pattern": "^[a-z]{2,16}$",
-            "title": "Manager"
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 128,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:@/~-]{0,199}$",
-            "title": "Name"
-          },
-          "verb": {
-            "type": "string",
-            "enum": [
-              "install",
-              "uninstall",
-              "upgrade",
-              "refresh"
-            ],
-            "title": "Verb"
-          },
-          "source": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source"
-          }
-        },
-        "type": "object",
-        "required": [
-          "manager",
-          "name",
-          "verb"
-        ],
-        "title": "PackageActionIn",
-        "description": "Checked like the packages API checks them: a name or source that starts with `-`\nwould reach the package manager as an option (apt's `-o` runs commands)."
+        "title": "PackageAction"
       },
       "PackageDetails": {
         "properties": {
@@ -12190,6 +12180,11 @@
             "title": "Athena",
             "default": true
           },
+          "user_files": {
+            "type": "boolean",
+            "title": "User Files",
+            "default": true
+          },
           "apps": {
             "items": {
               "$ref": "#/components/schemas/PlanApp"
@@ -12202,7 +12197,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "PlanItems",
-        "description": "Athena itself and the apps a plan backs up. Each becomes its own restic snapshot."
+        "description": "Athena itself, the users' files and the apps a plan backs up. Each is its own snapshot."
       },
       "PlanOut": {
         "properties": {
@@ -13130,6 +13125,24 @@
           "version_id"
         ],
         "title": "RestoreAthenaIn"
+      },
+      "RestoreUsersIn": {
+        "properties": {
+          "destination_id": {
+            "type": "string",
+            "title": "Destination Id"
+          },
+          "version_id": {
+            "type": "string",
+            "title": "Version Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "destination_id",
+          "version_id"
+        ],
+        "title": "RestoreUsersIn"
       },
       "Retention": {
         "properties": {
@@ -14534,7 +14547,7 @@
                 "$ref": "#/components/schemas/AppAction"
               },
               {
-                "$ref": "#/components/schemas/PackageActionIn"
+                "$ref": "#/components/schemas/PackageAction"
               }
             ],
             "title": "Action",
@@ -14542,7 +14555,7 @@
               "propertyName": "kind",
               "mapping": {
                 "app": "#/components/schemas/AppAction",
-                "package": "#/components/schemas/PackageActionIn"
+                "package": "#/components/schemas/PackageAction"
               }
             }
           }
@@ -14587,7 +14600,7 @@
                 "$ref": "#/components/schemas/AppAction"
               },
               {
-                "$ref": "#/components/schemas/PackageActionIn"
+                "$ref": "#/components/schemas/PackageAction"
               }
             ],
             "title": "Action",
@@ -14595,7 +14608,7 @@
               "propertyName": "kind",
               "mapping": {
                 "app": "#/components/schemas/AppAction",
-                "package": "#/components/schemas/PackageActionIn"
+                "package": "#/components/schemas/PackageAction"
               }
             }
           },
