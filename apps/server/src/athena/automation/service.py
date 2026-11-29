@@ -183,7 +183,6 @@ def _collect_due(app: FastAPI) -> tuple[list[str], float]:
         session.commit()
     return due_ids, sleep_for
 
-
 async def scheduler_loop(app: FastAPI) -> None:
     """Fire enabled cron triggers when their next_run_at is due.
 
@@ -191,17 +190,20 @@ async def scheduler_loop(app: FastAPI) -> None:
     created, enabled or edited), otherwise polls at most every 60 seconds.
     """
     event: asyncio.Event = app.state.automation_event
-    while True:
-        due_ids, sleep_for = await asyncio.to_thread(_collect_due, app)
-        for trigger_id in due_ids:
-            try:
-                await fire_trigger(app, trigger_id)
-            except Exception:
-                log.exception("automation trigger %s failed to start", trigger_id)
-        with contextlib.suppress(TimeoutError):
-            await asyncio.wait_for(event.wait(), timeout=min(max(sleep_for, 0.5), 60.0))
-        event.clear()
-
+    try:
+        while True:
+            due_ids, sleep_for = await asyncio.to_thread(_collect_due, app)
+            for trigger_id in due_ids:
+                try:
+                    await fire_trigger(app, trigger_id)
+                except Exception:
+                    log.exception("automation trigger %s failed to start", trigger_id)
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(event.wait(), timeout=min(max(sleep_for, 0.5), 60.0))
+            event.clear()
+    except asyncio.CancelledError:
+        log.debug("automation scheduler cancelled")
+        raise
 
 # ---------------------------------------------------------------- running a trigger
 
@@ -245,7 +247,6 @@ def _finish_run(app: FastAPI, run_id: str, error: str | None, output: str) -> No
             session.add(record)
             session.commit()
 
-
 async def fire_trigger(app: FastAPI, trigger_id: str) -> str:
     """Start one execution of `trigger`, recording a durable job run.
 
@@ -269,13 +270,18 @@ async def fire_trigger(app: FastAPI, trigger_id: str) -> str:
             raise
         finally:
             # Shielded and off the event loop: the write may wait on SQLite's lock.
-            await asyncio.shield(
-                asyncio.to_thread(_finish_run, app, run_id, error, "\n".join(job.lines))
-            )
+            # Ignore if the thread pool has already shut down (app shutdown).
+            try:
+                await asyncio.shield(
+                    asyncio.to_thread(_finish_run, app, run_id, error, "\n".join(job.lines))
+                )
+            except RuntimeError as exc:
+                if "cannot schedule new futures after shutdown" not in str(exc):
+                    raise
+                log.debug("automation finish skipped: thread pool shut down")
 
     app.state.jobs.start(f"Automation: {name}", body)
     return run_id
-
 
 async def run_trigger_action(app: FastAPI, action: dict, job: Job) -> None:
     """Execute a stored action, streaming output into `job`."""
