@@ -183,6 +183,7 @@ def _collect_due(app: FastAPI) -> tuple[list[str], float]:
         session.commit()
     return due_ids, sleep_for
 
+
 async def scheduler_loop(app: FastAPI) -> None:
     """Fire enabled cron triggers when their next_run_at is due.
 
@@ -204,6 +205,7 @@ async def scheduler_loop(app: FastAPI) -> None:
     except asyncio.CancelledError:
         log.debug("automation scheduler cancelled")
         raise
+
 
 # ---------------------------------------------------------------- running a trigger
 
@@ -247,6 +249,7 @@ def _finish_run(app: FastAPI, run_id: str, error: str | None, output: str) -> No
             session.add(record)
             session.commit()
 
+
 async def fire_trigger(app: FastAPI, trigger_id: str) -> str:
     """Start one execution of `trigger`, recording a durable job run.
 
@@ -282,6 +285,7 @@ async def fire_trigger(app: FastAPI, trigger_id: str) -> str:
 
     app.state.jobs.start(f"Automation: {name}", body)
     return run_id
+
 
 async def run_trigger_action(app: FastAPI, action: dict, job: Job) -> None:
     """Execute a stored action, streaming output into `job`."""
