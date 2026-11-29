@@ -53,6 +53,7 @@ from athena.mcp.lazy import MCP_PATH, LazyMCPApp, MCPPathMiddleware
 from athena.monitor import HostMonitor
 from athena.packages.base import run_command
 from athena.platform.store import CapabilityStore
+from athena.security_headers import JsonBodyLimitMiddleware, SecurityHeadersMiddleware
 from athena.settings_file import SettingsFile, SettingsFileError
 from athena.terminal import shells
 from athena.tunnel import autostart as tunnel_autostart
@@ -315,6 +316,8 @@ def create_app(
 
     app.add_middleware(WebDavMiddleware, db=db, settings=settings_file)
     app.add_middleware(MCPPathMiddleware)
+    app.add_middleware(JsonBodyLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     # Outermost, so a browser on the HTTP port is sent to HTTPS before anything else runs.
     app.add_middleware(HttpsRedirectMiddleware, port=lambda: app.state.https.redirect_port)
 
