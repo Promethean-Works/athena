@@ -18,3 +18,9 @@ description = "Bytecode caches: pytest compiles test files (with their fake toke
 paths = [
   '''(^|/)__pycache__/''',
 ]
+
+[[allowlists]]
+description = "Catalog app compose templates use ${VAR} placeholders, not real secrets"
+paths = [
+  '''(^|/)catalog/apps/[^/]+/compose\.yaml$''',
+]
