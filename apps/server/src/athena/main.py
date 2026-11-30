@@ -52,6 +52,7 @@ from athena.mcp.auth import MCPAuthMiddleware
 from athena.mcp.lazy import MCP_PATH, LazyMCPApp, MCPPathMiddleware
 from athena.monitor import HostMonitor
 from athena.packages.base import run_command
+from athena.platform.store import CapabilityStore
 from athena.security_headers import JsonBodyLimitMiddleware, SecurityHeadersMiddleware
 from athena.settings_file import SettingsFile, SettingsFileError
 from athena.terminal import shells
