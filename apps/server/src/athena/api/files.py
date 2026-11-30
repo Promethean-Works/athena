@@ -51,6 +51,7 @@ async def keep_athena_files_private_for_users(request: Request, user: Authed) ->
     if not user.user.is_admin:
         protect(request.app.state.settings.data_dir, user.user.id)
 
+
 LocationId = Annotated[int, Query(ge=1)]
 RelPath = Annotated[str, Query(max_length=4096)]
 UPLOAD_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")

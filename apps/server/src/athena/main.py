@@ -307,6 +307,7 @@ def create_app(
     @app.get("/api/docs", include_in_schema=False, dependencies=[require_admin])
     def api_docs() -> HTMLResponse:
         return get_swagger_ui_html(openapi_url="/api/openapi.json", title="Athena API")
+
     @app.exception_handler(SettingsFileError)
     def settings_file_broken(request: Request, exc: SettingsFileError) -> JSONResponse:
         # A hand edit left athena.json invalid; saving now would overwrite it.
@@ -324,6 +325,7 @@ def create_app(
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Web UI not bundled")
         # The token is the secret: don't send it to other sites as a Referer.
         return FileResponse(share_page, headers={"Referrer-Policy": "no-referrer"})
+
     app.add_middleware(JsonBodyLimitMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(WebDavMiddleware, db=db, settings=settings_file)

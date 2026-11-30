@@ -374,6 +374,7 @@ def _upload_folder(opened: shares.Opened, total: int = 0) -> None:
     if total > PUBLIC_UPLOAD_MAX_FILE:
         raise FileError("That file is too large for an upload link")
     import shutil
+
     reserve = PUBLIC_UPLOAD_RESERVE
     if shutil.disk_usage(opened.target).free - reserve < total:
         raise FileError("There isn't enough free space for this file")
