@@ -11811,7 +11811,59 @@
           "name",
           "verb"
         ],
-        "title": "PackageAction"
+        "title": "PackageAction",
+        "description": "What is stored and shown. Not strict, so an old row never breaks the trigger list;\n`PackageActionIn` is what's accepted and what runs."
+      },
+      "PackageActionIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "package",
+            "title": "Kind",
+            "default": "package"
+          },
+          "manager": {
+            "type": "string",
+            "pattern": "^[a-z]{2,16}$",
+            "title": "Manager"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._+:@/~-]{0,199}$",
+            "title": "Name"
+          },
+          "verb": {
+            "type": "string",
+            "enum": [
+              "install",
+              "uninstall",
+              "upgrade",
+              "refresh"
+            ],
+            "title": "Verb"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "manager",
+          "name",
+          "verb"
+        ],
+        "title": "PackageActionIn",
+        "description": "Checked like the packages API checks them: a name or source that starts with `-`\nwould reach the package manager as an option (apt's `-o` runs commands)."
       },
       "PackageDetails": {
         "properties": {
@@ -14547,7 +14599,7 @@
                 "$ref": "#/components/schemas/AppAction"
               },
               {
-                "$ref": "#/components/schemas/PackageAction"
+                "$ref": "#/components/schemas/PackageActionIn"
               }
             ],
             "title": "Action",
@@ -14555,7 +14607,7 @@
               "propertyName": "kind",
               "mapping": {
                 "app": "#/components/schemas/AppAction",
-                "package": "#/components/schemas/PackageAction"
+                "package": "#/components/schemas/PackageActionIn"
               }
             }
           }
@@ -14600,7 +14652,7 @@
                 "$ref": "#/components/schemas/AppAction"
               },
               {
-                "$ref": "#/components/schemas/PackageAction"
+                "$ref": "#/components/schemas/PackageActionIn"
               }
             ],
             "title": "Action",
@@ -14608,7 +14660,7 @@
               "propertyName": "kind",
               "mapping": {
                 "app": "#/components/schemas/AppAction",
-                "package": "#/components/schemas/PackageAction"
+                "package": "#/components/schemas/PackageActionIn"
               }
             }
           },

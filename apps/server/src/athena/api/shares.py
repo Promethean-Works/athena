@@ -397,7 +397,9 @@ async def upload_public_share(
     opened = _opened(request, db, token)
     _upload_folder(opened)
     folder = opened.target
-    out = await receive_chunk(request, folder, folder, name, upload_id, offset, total, "rename")
+    out = await receive_chunk(
+        request, folder, folder, name, upload_id, offset, total, "rename", public=True
+    )
     if out.entry is not None:
         share = opened.share
         share.uploads += 1
