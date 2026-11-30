@@ -18,6 +18,8 @@ from sqlmodel import Session, select
 
 from athena import audit
 from athena.api.files import (
+    PUBLIC_UPLOAD_MAX_FILE,
+    PUBLIC_UPLOAD_RESERVE,
     UPLOAD_ID,
     RelPath,
     UploadOut,
@@ -27,8 +29,6 @@ from athena.api.files import (
     _target,
     file_response,
     receive_chunk,
-    PUBLIC_UPLOAD_MAX_FILE,
-    PUBLIC_UPLOAD_RESERVE,
 )
 from athena.auth.deps import Authed, DbSession
 from athena.auth.service import LoginThrottle, hash_password, verify_password
