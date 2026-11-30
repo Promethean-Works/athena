@@ -13,10 +13,15 @@ def manager(request: Request) -> JobManager:
     return request.app.state.jobs
 
 
+def _mine(job: Job, user: Authed) -> bool:
+    """A plain user may read a user-visible job, and only their own when it has an owner."""
+    return job.user_visible and job.owner_id in (None, user.user.id)
+
+
 def _job(request: Request, job_id: str, user: Authed) -> Job:
     job = manager(request).get(job_id)
     # A job a plain user didn't have the right to start looks like one that doesn't exist.
-    if job is None or not (user.user.is_admin or job.user_visible):
+    if job is None or not (user.user.is_admin or _mine(job, user)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such job")
     return job
 

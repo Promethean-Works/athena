@@ -453,7 +453,9 @@ async def transfer(body: TransferIn, request: Request, user: Authed, db: DbSessi
             f"{', '.join(r for r, _ in sources[:20])} → {where}",
         )
     jobs: JobManager = request.app.state.jobs
-    return jobs.start(f"{verb} {count} to {where}", work, user_visible=True).out()
+    return jobs.start(
+        f"{verb} {count} to {where}", work, user_visible=True, owner_id=user.user.id
+    ).out()
 
 
 # --- Uploads ---------------------------------------------------------------------------
@@ -502,9 +504,12 @@ async def receive_chunk(
     offset: int,
     total: int,
     on_conflict: Literal["fail", "overwrite", "rename"],
+    public: bool = False,
 ) -> UploadOut:
     """Store one piece of an upload into `folder`. With "rename", a taken name gets
-    " (1)" added when the file is finished. Shared with the public share links."""
+    " (1)" added when the file is finished. Shared with the public share links, which
+    (`public`) take at most PUBLIC_UPLOAD_MAX_FILE per file and never fill the disk past
+    PUBLIC_UPLOAD_RESERVE: anyone with the link can upload."""
 
     def prepare() -> tuple[Path, Path]:
         if not folder.is_dir():
@@ -519,7 +524,10 @@ async def receive_chunk(
         size = part.stat().st_size if part.exists() else 0
         if size != offset:
             raise Conflict(f"Expected the piece at byte {size}")
-        if shutil.disk_usage(folder).free < total - size:
+        if public and total > PUBLIC_UPLOAD_MAX_FILE:
+            raise FileError("That file is too large for an upload link")
+        reserve = PUBLIC_UPLOAD_RESERVE if public else 0
+        if shutil.disk_usage(folder).free - reserve < total - size:
             raise FileError("There isn't enough free space for this file")
         return part, target
 

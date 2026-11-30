@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from athena import __version__, updates
@@ -330,6 +331,8 @@ def create_app(
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(WebDavMiddleware, db=db, settings=settings_file)
     app.add_middleware(MCPPathMiddleware)
+    app.add_middleware(JsonBodyLimitMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     # Outermost, so a browser on the HTTP port is sent to HTTPS before anything else runs.
     app.add_middleware(HttpsRedirectMiddleware, port=lambda: app.state.https.redirect_port)
 

@@ -5535,7 +5535,7 @@ export interface components {
         /** TriggerActionIn */
         TriggerActionIn: {
             /** Action */
-            action: components["schemas"]["AppAction"] | components["schemas"]["PackageAction"];
+            action: components["schemas"]["AppAction"] | components["schemas"]["PackageActionIn"];
         };
         /** TriggerIn */
         TriggerIn: {

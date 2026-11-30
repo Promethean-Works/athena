@@ -29,6 +29,8 @@ READ_SIZE = 64 * 1024
 QUEUE_SIZE = 64
 POLL_SECONDS = 0.2
 
+# select.select() has an FD_SETSIZE limit (often 1024). Use select.poll() which has no limit.
+_POLL = hasattr(select, "poll")
 # argv[1:] is the real command. Exit 127 like a shell when it can't be found.
 CTTY_SHIM = (
     "import fcntl,os,sys,termios\n"
@@ -74,14 +76,28 @@ class _Posix:
         The end is the program exiting with its output drained: we hold a slave fd
         ourselves (see `__init__`), so the pty never hangs up (no EOF, no EIO).
         """
-        ready, _, _ = select.select([self.master], [], [], POLL_SECONDS)
-        if not ready:
-            if self.proc.poll() is None:
-                return b""
-            # It may have written and exited between the select and the poll.
-            ready, _, _ = select.select([self.master], [], [], 0)
+        if _POLL:
+            poller = select.poll()
+            poller.register(self.master, select.POLLIN)
+            ready = poller.poll(int(POLL_SECONDS * 1000))
+            poller.unregister(self.master)
             if not ready:
-                return None
+                if self.proc.poll() is None:
+                    return b""
+                poller = select.poll()
+                poller.register(self.master, select.POLLIN)
+                ready = poller.poll(0)
+                poller.unregister(self.master)
+                if not ready:
+                    return None
+        else:
+            ready, _, _ = select.select([self.master], [], [], POLL_SECONDS)
+            if not ready:
+                if self.proc.poll() is None:
+                    return b""
+                ready, _, _ = select.select([self.master], [], [], 0)
+                if not ready:
+                    return None
         try:
             data = os.read(self.master, READ_SIZE)
         except OSError:  # EIO on Linux once every slave fd is closed
