@@ -307,6 +307,7 @@ def create_app(
         return get_swagger_ui_html(openapi_url="/api/openapi.json", title="Athena API")
 
     @app.exception_handler(SettingsFileError)
+    def settings_file_broken(request: Request, exc: SettingsFileError) -> JSONResponse:
         # A hand edit left athena.json invalid; saving now would overwrite it.
         detail = f"{exc.path.name} was edited and no longer parses, so nothing was saved. "
         detail += "Fix it (athena config check) and try again: " + "; ".join(exc.problems)
