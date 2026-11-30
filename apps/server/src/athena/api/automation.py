@@ -196,6 +196,7 @@ class TriggerActionIn(BaseModel):
 @router.post("/triggers/validate-action", operation_id="validateAutomationTriggerAction")
 def validate_trigger_action(body: TriggerActionIn) -> dict[str, str]:
     """Checks that an action's shape is valid without storing a trigger."""
+    automation.check_action(body.action)
     return {"ok": "action is valid"}
 
 
