@@ -298,7 +298,6 @@ def create_app(
     app.mount(MCP_PATH, MCPAuthMiddleware(mcp))
 
     # Admin-only OpenAPI schema and docs (pentest pass 2)
-
     @app.get("/api/openapi.json", include_in_schema=False, dependencies=[require_admin])
     def openapi_schema() -> JSONResponse:
         return JSONResponse(app.openapi())
