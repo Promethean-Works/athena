@@ -7,7 +7,6 @@ _Shared handoff log for every coding agent. Update it at the end of each session
 Finished work is in `docs/HISTORY.md` (read it only when needed). When you finish something, add a bullet there with the PR number and remove it below.
 
 ## In progress
-
 - User folders (`docs/specs/user-folders.md`): PR open. Next: back up `users/` (in no snapshot; a restore leaves them in `athena.before-restore-*`), then pentest pass 2.
 - Package manager UI (`docs/specs/package-manager-ui.md`): merged (#327, #328). Not verified: real MacPorts/Homebrew/Scoop/Chocolatey installs; hand-written MacPorts/winget/scoop/choco fixtures.
 - Multi-user (`docs/specs/multi-user.md`): PR open. Follow-ups: per-user folders, user assistant.
@@ -15,16 +14,16 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - i18n (`docs/specs/i18n.md`): in one PR. Next: native review (all but pt-BR are machine-made), check populated pages, stable API error codes, the hard-coded-text lint rule.
 - Network shares (#312 UI) + share-from-explorer (#317, `docs/specs/share-from-explorer.md`) built. Not verified: real sudo/UAC, real `rclone mount` + FUSE, real mounts. Sub-folder sharing built; browser-checked on a faked host.
 - Self-update (`docs/specs/self-update.md`): all 4 parts done (part 4: backup first + interrupted banner). Not verified: Fedora, hand failure cases, real UI update (E2E smoke), a real backup-then-update. Follow-up: CLI backup step and `--no-backup` (needs a CLI path into the backup code).
-- Backup (`docs/specs/backup.md`): part 1 (#215) needs `athena-host-test`. Part 2: 2a-2c (#216, #244, #247) and 2d done; `schedule` runs in part 4. Part 4 (#256) done. 2d not run against real runtime/volumes.
+- Backup (`docs/specs/backup.md`): parts 1–5 done (#215, #216, #244, #247, #271). `schedule` runs in part 4. Part 5 (disaster recovery: restore from first-run, `athena restore`, version checks) merged. Not run against real runtime/volumes: `athena-host-test` for Restart Athena (part 1) under systemd, launchd, Windows task; full back up → wipe → restore on Linux VM + Windows E2E (part 5).
 - HTTPS (`docs/specs/https.md`): all 4 parts done (#192, #196, #199, #203). Not verified: real Let's Encrypt/Cloudflare, trusting CA on real devices. Renewal/error live in memory only (restart forgets). Follow-up: own-certificate upload.
-- Settings file (`docs/specs/settings-file.md`): part 1 in review; next, part 2.
-- Agent orchestration (`docs/specs/agent-orchestration.md`): parts 1–2 done. Next: a happy-path trial from `main` (`/orchestrate`, `start --issue-file`), then part 3 (PR, CI watch).
+- Settings file (`docs/specs/settings-file.md`): **all 3 parts done** (#204, #209, #210). Server section in athena.json with CLI flag > env > file > default; `athena config path/show/check/reset`; UI shows file path and hint on Settings → System.
+- Agent orchestration (`docs/specs/agent-orchestration.md`): parts 1–3 done (#270, #272, #275). Next: acceptance trial (small bug fix, version-sensitive API, failing path, policy) with real issues.
 - Windows E2E flake: `GET /api/containers` sometimes 500s under the service (`WinError 6`, see gotchas/windows.md).
 - M7 D stage 2 follow-ups: nest delegate tool calls; warn on small Ollama context; phone waiting-question card below the plan bar.
 - Dashboard: touch dragging on phone; app "update available" badge (`AppOut` lacks the field).
 - Webhook app restart took 10 min, `GET /api/automation/jobs` hung (slow Colima).
 - Agent tooling: after merge, run `node scripts/agents-setup.mjs` and `hermes mcp remove github`; approve the Hermes hook once.
-- Fix the ESLint config: `pnpm lint` skips `apps/web` `.tsx` (gotchas/web.md).
+- Fix the ESLint config: `pnpm lint` skips `apps/web` `.tsx` (gotchas/web.md) — **fixed in PR #347**.
 - Not verified: Windows terminal (ConPTY + PowerShell) beyond CI's pty tests; container shell in WSL.
 - Not yet verified for real: other Linux system managers' install/uninstall (dnf, pacman, zypper, apk; apt checked in Lima VM, see #26) and every Windows manager (hand-written fixtures; CI runs choco/winget reads on Windows).
 - Not verified in browser: compose variant picker (#109), cloud wizard (#97), remote cards (#92) with a real remote.
