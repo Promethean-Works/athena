@@ -309,7 +309,7 @@ importers:
         specifier: ^16.4.6
         version: 16.4.6(eslint@10.15.0(jiti@2.7.0)(supports-color@10.2.2))
       eslint:
-        specifier: ^10
+        specifier: ^10.15.0
         version: 10.15.0(jiti@2.7.0)(supports-color@10.2.2)
       eslint-config-prettier:
         specifier: ^10.1.8
