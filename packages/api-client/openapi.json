@@ -14599,7 +14599,7 @@
                 "$ref": "#/components/schemas/AppAction"
               },
               {
-                "$ref": "#/components/schemas/PackageAction"
+                "$ref": "#/components/schemas/PackageActionIn"
               }
             ],
             "title": "Action",
@@ -14607,7 +14607,7 @@
               "propertyName": "kind",
               "mapping": {
                 "app": "#/components/schemas/AppAction",
-                "package": "#/components/schemas/PackageAction"
+                "package": "#/components/schemas/PackageActionIn"
               }
             }
           }

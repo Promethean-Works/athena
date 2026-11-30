@@ -19,6 +19,7 @@ from athena.packages import MANAGERS, bootstrap, http
 from athena.packages.base import (
     PACKAGE_NAME,
     SEARCH_QUERY,
+    SOURCE_PATTERN,
     InstalledPackage,
     PackageDetails,
     PackageError,
@@ -36,7 +37,6 @@ router = APIRouter(prefix="/packages", tags=["packages"])
 
 ManagerId = Annotated[str, Path(pattern=r"^[a-z]{2,16}$")]
 PackageName = Annotated[str, Field(pattern=PACKAGE_NAME.pattern)]
-SOURCE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 
 
 class ManagerOut(BaseModel):
