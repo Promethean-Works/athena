@@ -190,7 +190,7 @@ def get_job_run(run_id: TriggerId, db: DbSession) -> automation.JobRunOut:
 
 
 class TriggerActionIn(BaseModel):
-    action: automation.TriggerAction
+    action: automation.CheckedAction
 
 
 @router.post("/triggers/validate-action", operation_id="validateAutomationTriggerAction")

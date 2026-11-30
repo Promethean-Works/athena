@@ -47,9 +47,18 @@ def _private(path: Path) -> None:
     with contextlib.suppress(OSError):
         if created:
             path.parent.chmod(0o700)
+        else:
+            # Warn if an existing folder is readable by other users
+            mode = path.parent.stat().st_mode & 0o777
+            if mode & 0o077:
+                log.warning(
+                    "Athena's data folder %s can be read by other users (mode %o). "
+                    "Consider restricting it with chmod 700.",
+                    path.parent,
+                    mode,
+                )
         path.touch(mode=0o600, exist_ok=True)
         path.chmod(0o600)
-
 
 class Database:
     def __init__(self, path: Path) -> None:

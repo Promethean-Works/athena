@@ -17,9 +17,9 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
 from athena import audit
+from athena.api import files as files_api
 from athena.api.files import (
     PUBLIC_UPLOAD_MAX_FILE,
-    PUBLIC_UPLOAD_RESERVE,
     UPLOAD_ID,
     RelPath,
     UploadOut,
@@ -375,11 +375,9 @@ def _upload_folder(opened: shares.Opened, total: int = 0) -> None:
         raise FileError("That file is too large for an upload link")
     import shutil
 
-    reserve = PUBLIC_UPLOAD_RESERVE
+    reserve = files_api.PUBLIC_UPLOAD_RESERVE
     if shutil.disk_usage(opened.target).free - reserve < total:
         raise FileError("There isn't enough free space for this file")
-
-
 @public_router.post(
     "/upload",
     operation_id="uploadPublicShare",
@@ -404,7 +402,10 @@ async def upload_public_share(
     """A piece of a file for an upload link, like /api/files/upload. Files go straight
     into the shared folder and never replace anything: a taken name gets " (1)"."""
     opened = _opened(request, db, token)
-    _upload_folder(opened, total)
+    try:
+        _upload_folder(opened, total)
+    except (FileError, OSError) as exc:
+        raise _fail(exc) from exc
     folder = opened.target
     out = await receive_chunk(request, folder, folder, name, upload_id, offset, total, "rename")
     if out.entry is not None:
@@ -420,7 +421,6 @@ async def upload_public_share(
             f"{out.entry.name} ({out.received} bytes) from {_client(request)}",
         )
     return out
-
 
 @public_router.delete(
     "/upload", operation_id="cancelPublicShareUpload", status_code=status.HTTP_204_NO_CONTENT

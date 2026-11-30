@@ -214,10 +214,9 @@ async def start_runtime(request: Request, user: Authed, db: DbSession) -> JobOut
             )
         await job.log(containers.detail or "Container runtime is ready")
 
-    job = jobs.start(f"Start {capability.provider}", body)
+    job = jobs.start(f"Start {capability.provider}", body, user_visible=True, user_id=user.user.id)
     audit.record(db, user.user.username, "runtime.start", capability.provider)
     return job.out()
-
 
 class RuntimeInstallIn(BaseModel):
     id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,39}$")]
