@@ -29,6 +29,7 @@ SEARCH_LIMIT = 100
 # g++), brew taps (user/tap/formula), flatpak and winget ids (org.gnome.Calculator,
 # Git.Git) and versions some managers put in names (python3.12).
 PACKAGE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+:@/~-]{0,199}$")
+SOURCE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
 SEARCH_QUERY = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._+:@/~-]{0,99}$")
 
 
