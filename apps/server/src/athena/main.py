@@ -8,7 +8,8 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from athena import __version__, updates
@@ -180,8 +181,9 @@ def create_app(
     app = FastAPI(
         title="Athena",
         version=__version__,
-        openapi_url="/api/openapi.json",
-        docs_url="/api/docs",
+        # The schema lists every route: admins only, served below.
+        openapi_url=None,
+        docs_url=None,
         redoc_url=None,
         lifespan=lifespan,
     )
@@ -295,6 +297,14 @@ def create_app(
     # request (see athena.mcp.lazy), and mounted before the web UI's "/".
     mcp = LazyMCPApp(app)
     app.mount(MCP_PATH, MCPAuthMiddleware(mcp))
+
+    @app.get("/api/openapi.json", include_in_schema=False, dependencies=[require_admin])
+    def openapi_schema() -> JSONResponse:
+        return JSONResponse(app.openapi())
+
+    @app.get("/api/docs", include_in_schema=False, dependencies=[require_admin])
+    def api_docs() -> HTMLResponse:
+        return get_swagger_ui_html(openapi_url="/api/openapi.json", title="Athena API")
 
     @app.exception_handler(SettingsFileError)
     def settings_file_broken(request: Request, exc: SettingsFileError) -> JSONResponse:
