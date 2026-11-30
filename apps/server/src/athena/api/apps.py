@@ -174,7 +174,13 @@ async def _containers(runtime: Runtime) -> list[ContainerOut]:
 
 
 def _start_job(
-    request: Request, name: str, title: str, body, *, user_visible: bool = False
+    request: Request,
+    name: str,
+    title: str,
+    body,
+    *,
+    user_visible: bool = False,
+    user_id: str | None = None,
 ) -> JobOut:
     busy = _busy(request)
     jobs = _jobs(request)
@@ -190,7 +196,7 @@ def _start_job(
         finally:
             busy.pop(name, None)
 
-    job = jobs.start(title, wrapped, user_visible=user_visible)
+    job = jobs.start(title, wrapped, user_visible=user_visible, user_id=user_id)
     busy[name] = job.id
     return job.out()
 
@@ -351,7 +357,11 @@ def deploy_new_app(
         f"{catalog_id or source} ({detail})" if detail else catalog_id or source,
     )
     return _start_job(
-        request, name, f"Deploy {name}", _deploy_body(runtime, store, name, path, True)
+        request,
+        name,
+        f"Deploy {name}",
+        _deploy_body(runtime, store, name, path, True),
+        user_id=user.user.id,
     )
 
 
@@ -519,7 +529,9 @@ async def app_action(
     """start (up -d), stop, restart, or update (pull + up -d). Only admins can update."""
     if action == "update" and not user.user.is_admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can update apps")
-    return start_app_action(name, action, request, runtime, user.user.username, db)
+    return start_app_action(
+        name, action, request, runtime, user.user.username, db, user_id=user.user.id
+    )
 
 
 def start_app_action(
@@ -530,6 +542,7 @@ def start_app_action(
     username: str,
     db: Session,
     detail: str | None = None,
+    user_id: str | None = None,
 ) -> JobOut:
     """Start an app's lifecycle job and audit it (shared with the MCP server)."""
     _get_app(db, name)
@@ -548,7 +561,14 @@ def start_app_action(
     audit.record(db, username, f"app.{action}", name, detail=detail)
     # Plain users may start, stop and restart apps, so they may follow that job; installs,
     # updates and removals are admin routes and their logs stay admin-only.
-    return _start_job(request, name, f"{action.capitalize()} {name}", body, user_visible=True)
+    return _start_job(
+        request,
+        name,
+        f"{action.capitalize()} {name}",
+        body,
+        user_visible=True,
+        user_id=user_id,
+    )
 
 
 @router.delete(

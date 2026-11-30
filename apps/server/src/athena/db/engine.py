@@ -34,8 +34,7 @@ def _private(path: Path) -> None:
     """Make the database readable by its owner only (POSIX).
 
     It holds share and webhook tokens, password hashes and session tokens. A folder Athena
-    creates is 0700; an existing one is left alone (it may be the user's) and a warning is
-    logged when other users can read it. The file, and so
+    creates is 0700; an existing one is left alone (it may be the user's). The file, and so
     the -wal and -shm files SQLite copies its mode to, is 0600, including a database an
     earlier version made world-readable.
     """
@@ -48,15 +47,16 @@ def _private(path: Path) -> None:
     with contextlib.suppress(OSError):
         if created:
             path.parent.chmod(0o700)
-        elif path.parent.stat().st_mode & 0o077:
-            # Not changed: it may be a folder the user shares with other things.
-            log.warning(
-                "The data folder %s can be read by other users on this host (the files "
-                "with secrets in them are owner-only, but logs and app data may not be). "
-                "Run: chmod 700 %s",
-                path.parent,
-                path.parent,
-            )
+        else:
+            # Warn if an existing folder is readable by other users
+            mode = path.parent.stat().st_mode & 0o777
+            if mode & 0o077:
+                log.warning(
+                    "Athena's data folder %s can be read by other users (mode %o). "
+                    "Consider restricting it with chmod 700.",
+                    path.parent,
+                    mode,
+                )
         path.touch(mode=0o600, exist_ok=True)
         path.chmod(0o600)
 
