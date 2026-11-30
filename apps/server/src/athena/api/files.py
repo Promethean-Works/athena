@@ -51,11 +51,12 @@ async def keep_athena_files_private_for_users(request: Request, user: Authed) ->
     if not user.user.is_admin:
         protect(request.app.state.settings.data_dir, user.user.id)
 
-
 LocationId = Annotated[int, Query(ge=1)]
 RelPath = Annotated[str, Query(max_length=4096)]
 UPLOAD_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 MAX_CHUNK = 64 * 1024 * 1024
+PUBLIC_UPLOAD_MAX_FILE = 2 * 1024**3
+PUBLIC_UPLOAD_RESERVE = 1024**3
 # Shown in the browser instead of downloaded. No HTML, SVG or PDF: those can run script.
 INLINE_TYPES = {
     ".png": "image/png",
