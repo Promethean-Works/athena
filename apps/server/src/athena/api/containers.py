@@ -218,6 +218,7 @@ async def start_runtime(request: Request, user: Authed, db: DbSession) -> JobOut
     audit.record(db, user.user.username, "runtime.start", capability.provider)
     return job.out()
 
+
 class RuntimeInstallIn(BaseModel):
     id: Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,39}$")]
     """One of `GET /containers/runtime/options`."""

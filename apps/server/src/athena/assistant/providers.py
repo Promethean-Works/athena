@@ -104,7 +104,12 @@ def check_values(kind: ProviderKind, values: dict[str, str]) -> None:
             host = parts.hostname
             if host:
                 # Block known cloud metadata hostnames
-                if host in ("metadata.google.internal", "metadata.azure.com", "169.254.169.254", "100.100.100.200"):
+                if host in (
+                    "metadata.google.internal",
+                    "metadata.azure.com",
+                    "169.254.169.254",
+                    "100.100.100.200",
+                ):
                     raise ValueError(f"{f.label} must not be a cloud metadata address")
                 try:
                     ip = ipaddress.ip_address(host)
@@ -112,7 +117,7 @@ def check_values(kind: ProviderKind, values: dict[str, str]) -> None:
                     pass  # Not an IP, could be a hostname
                 else:
                     if ip.is_link_local and not ip.is_loopback:
-                        # 169.254.169.254 (AWS), 100.100.100.200 (Alibaba), fe80::1 (IPv6 link-local)
+                        # 169.254.169.254 (AWS), 100.100.100.200 (Alibaba), fe80::1
                         raise ValueError(f"{f.label} must not be a cloud metadata address")
                     # Also block other known cloud metadata IPs
                     if str(ip) in ("169.254.169.254", "100.100.100.200"):
@@ -126,6 +131,7 @@ def check_values(kind: ProviderKind, values: dict[str, str]) -> None:
             _service_account(value)
         if f.key == "context_window" and value and not (value.isdigit() and int(value) >= 1024):
             raise ValueError(f"{f.label} must be a number of tokens, at least 1024")
+
 
 def _service_account(raw: str) -> dict[str, Any]:
     """The parsed service-account key, or ValueError saying what's wrong."""

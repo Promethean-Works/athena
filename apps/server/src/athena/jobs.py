@@ -231,6 +231,8 @@ class JobManager:
         finished = [j for j in self._jobs.values() if j.status != "running"]
         for job in sorted(finished, key=lambda j: j.started_at)[:-KEEP_FINISHED]:
             self._jobs.pop(job.id, None)
+
+
 class CommandFailedError(RuntimeError):
     pass
 

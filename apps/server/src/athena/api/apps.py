@@ -174,7 +174,13 @@ async def _containers(runtime: Runtime) -> list[ContainerOut]:
 
 
 def _start_job(
-    request: Request, name: str, title: str, body, *, user_visible: bool = False, user_id: str | None = None
+    request: Request,
+    name: str,
+    title: str,
+    body,
+    *,
+    user_visible: bool = False,
+    user_id: str | None = None,
 ) -> JobOut:
     busy = _busy(request)
     jobs = _jobs(request)
@@ -193,6 +199,7 @@ def _start_job(
     job = jobs.start(title, wrapped, user_visible=user_visible, user_id=user_id)
     busy[name] = job.id
     return job.out()
+
 
 async def _validate_with_cli(runtime: Runtime, store: AppStore, name: str, text: str) -> list[str]:
     """`docker compose config --quiet` on a temporary copy. Returns error lines."""
@@ -350,8 +357,13 @@ def deploy_new_app(
         f"{catalog_id or source} ({detail})" if detail else catalog_id or source,
     )
     return _start_job(
-        request, name, f"Deploy {name}", _deploy_body(runtime, store, name, path, True), user_id=user.user.id
+        request,
+        name,
+        f"Deploy {name}",
+        _deploy_body(runtime, store, name, path, True),
+        user_id=user.user.id,
     )
+
 
 @router.post(
     "", operation_id="createApp", dependencies=[require_admin], status_code=status.HTTP_202_ACCEPTED
@@ -517,7 +529,10 @@ async def app_action(
     """start (up -d), stop, restart, or update (pull + up -d). Only admins can update."""
     if action == "update" and not user.user.is_admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can update apps")
-    return start_app_action(name, action, request, runtime, user.user.username, db, user_id=user.user.id)
+    return start_app_action(
+        name, action, request, runtime, user.user.username, db, user_id=user.user.id
+    )
+
 
 def start_app_action(
     name: str,
@@ -546,7 +561,15 @@ def start_app_action(
     audit.record(db, username, f"app.{action}", name, detail=detail)
     # Plain users may start, stop and restart apps, so they may follow that job; installs,
     # updates and removals are admin routes and their logs stay admin-only.
-    return _start_job(request, name, f"{action.capitalize()} {name}", body, user_visible=True, user_id=user_id)
+    return _start_job(
+        request,
+        name,
+        f"{action.capitalize()} {name}",
+        body,
+        user_visible=True,
+        user_id=user_id,
+    )
+
 
 @router.delete(
     "/{name}",

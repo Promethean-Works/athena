@@ -13,12 +13,15 @@ def manager(request: Request) -> JobManager:
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
+
 def _job(request: Request, job_id: str, user: Authed) -> Job:
     job = manager(request).get(job_id)
     # A job a plain user didn't have the right to start looks like one that doesn't exist.
     if job is None or not (user.user.is_admin or job.user_visible or job.user_id == user.user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such job")
     return job
+
+
 @router.get("/{job_id}", operation_id="getJob")
 def get_job(job_id: str, request: Request, user: Authed) -> JobOut:
     return _job(request, job_id, user).out()

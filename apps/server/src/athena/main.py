@@ -8,9 +8,9 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-
 from athena import __version__, updates
 from athena.api import apps, auth, automation, capabilities, containers, jobs, system
 from athena.api import audit as audit_api
@@ -297,8 +297,6 @@ def create_app(
     app.mount(MCP_PATH, MCPAuthMiddleware(mcp))
 
     # Admin-only OpenAPI schema and docs (pentest pass 2)
-    from fastapi.openapi.docs import get_swagger_ui_html
-    from fastapi.responses import HTMLResponse
 
     @app.get("/api/openapi.json", include_in_schema=False, dependencies=[require_admin])
     def openapi_schema() -> JSONResponse:
@@ -307,7 +305,6 @@ def create_app(
     @app.get("/api/docs", include_in_schema=False, dependencies=[require_admin])
     def api_docs() -> HTMLResponse:
         return get_swagger_ui_html(openapi_url="/api/openapi.json", title="Athena API")
-
     @app.exception_handler(SettingsFileError)
     def settings_file_broken(request: Request, exc: SettingsFileError) -> JSONResponse:
         # A hand edit left athena.json invalid; saving now would overwrite it.

@@ -378,6 +378,8 @@ def _upload_folder(opened: shares.Opened, total: int = 0) -> None:
     reserve = files_api.PUBLIC_UPLOAD_RESERVE
     if shutil.disk_usage(opened.target).free - reserve < total:
         raise FileError("There isn't enough free space for this file")
+
+
 @public_router.post(
     "/upload",
     operation_id="uploadPublicShare",
@@ -421,6 +423,7 @@ async def upload_public_share(
             f"{out.entry.name} ({out.received} bytes) from {_client(request)}",
         )
     return out
+
 
 @public_router.delete(
     "/upload", operation_id="cancelPublicShareUpload", status_code=status.HTTP_204_NO_CONTENT

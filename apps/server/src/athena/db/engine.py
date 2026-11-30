@@ -60,6 +60,7 @@ def _private(path: Path) -> None:
         path.touch(mode=0o600, exist_ok=True)
         path.chmod(0o600)
 
+
 class Database:
     def __init__(self, path: Path) -> None:
         _private(path)
