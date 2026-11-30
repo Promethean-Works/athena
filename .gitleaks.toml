@@ -24,3 +24,9 @@ description = "Catalog app compose templates use ${VAR} placeholders, not real s
 paths = [
   '''(^|/)catalog/apps/[^/]+/compose\.yaml$''',
 ]
+
+[[allowlists]]
+description = "Dev data contains test TLS certs and app data, not real secrets"
+paths = [
+  '''(^|/)\.dev-data/''',
+]
