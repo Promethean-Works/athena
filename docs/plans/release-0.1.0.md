@@ -38,7 +38,7 @@ Spec `docs/specs/backup.md`, approved 2026-11-21. Part 1 (Restart Athena) merged
 - [x] **ngrok service files** _(#230: token in a 0600 file, not tested with a real account)_ hold a literal `${NGROK_AUTHTOKEN}` placeholder, so the service can't authenticate. Write the real token (file mode 0600) or don't offer the service for ngrok. <!-- docs-check: ignore -->
 - [x] **cloudflared named-tunnel service** _(#230: runs with `--token-file`; quick tunnels are refused)_ points at `/etc/cloudflared/config.yml`, which nothing writes. Write it, or offer named-tunnel services only after it exists.
 - [x] **Automation jobs hang.** _Fixed in #229 (SQLite writes moved off the event loop); the 10 min Colima restart itself wasn't reproduced._ A webhook app restart once took 10 min and `GET /api/automation/jobs` hung meanwhile. Reproduce; a running job must never block reads.
-- [x] **ESLint skips `apps/web` `.tsx`** _(#233)_ (`docs/agents/gotchas/web.md`). Fix the config and fix what it then reports, so CI lints the UI. **Fixed in PR #347.**
+- [x] **ESLint skips `apps/web` `.tsx`** _(#233)_ (`docs/agents/gotchas/web.md`). Fix the config and fix what it then reports, so CI lints the UI.
 - [x] **Flaky macOS test** _(#232)_ `test_terminal.py::test_pty_output_and_exit_code` (`docs/agents/gotchas/git-ci.md`). Fix it; don't skip it.
 - [x] **HTTPS renewal state is in memory** _(#228)_, so after a restart Settings → HTTPS forgets the last renewal and its error. Persist it (the data dir or `athena.json`'s runtime state).
 

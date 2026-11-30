@@ -100,37 +100,33 @@ def check_values(kind: ProviderKind, values: dict[str, str]) -> None:
             parts = urlsplit(value)
             if parts.scheme not in ("http", "https") or not parts.netloc:
                 raise ValueError(f"{f.label} must be an http:// or https:// address")
-            # Block cloud metadata IPs and hostnames (SSRF protection)
-            host = parts.hostname
-            if host:
-                # Block known cloud metadata hostnames
-                if host in (
-                    "metadata.google.internal",
-                    "metadata.azure.com",
-                    "169.254.169.254",
-                    "100.100.100.200",
-                ):
-                    raise ValueError(f"{f.label} must not be a cloud metadata address")
-                try:
-                    ip = ipaddress.ip_address(host)
-                except ValueError:
-                    pass  # Not an IP, could be a hostname
-                else:
-                    if ip.is_link_local and not ip.is_loopback:
-                        # 169.254.169.254 (AWS), 100.100.100.200 (Alibaba), fe80::1
-                        raise ValueError(f"{f.label} must not be a cloud metadata address")
-                    # Also block other known cloud metadata IPs
-                    if str(ip) in ("169.254.169.254", "100.100.100.200"):
-                        raise ValueError(f"{f.label} must not be a cloud metadata address")
-                    # Block IPv6-mapped IPv4 for cloud metadata (::ffff:169.254.169.254)
-                    if ip.version == 6 and ip.ipv4_mapped:
-                        mapped = str(ip.ipv4_mapped)
-                        if mapped in ("169.254.169.254", "100.100.100.200"):
-                            raise ValueError(f"{f.label} must not be a cloud metadata address")
+            if _is_metadata_host(parts.hostname):
+                raise ValueError(f"{f.label} can't be a link-local or cloud metadata address")
         if f.key == "service_account" and value:
             _service_account(value)
         if f.key == "context_window" and value and not (value.isdigit() and int(value) >= 1024):
             raise ValueError(f"{f.label} must be a number of tokens, at least 1024")
+
+
+METADATA_HOSTS = {"metadata.google.internal", "metadata", "instance-data"}
+
+
+def _is_metadata_host(host: str | None) -> bool:
+    """Link-local addresses (169.254.0.0/16, fe80::/10) and the cloud metadata names: where
+    a cloud host keeps its credentials. A provider has no reason to live there; localhost
+    and LAN addresses stay allowed (Ollama, LM Studio)."""
+    if not host:
+        return False
+    host = host.lower().rstrip(".")
+    if host in METADATA_HOSTS or host == "100.100.100.200":
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if ip.version == 6 and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return ip.is_link_local or str(ip) == "fd00:ec2::254"
 
 
 def _service_account(raw: str) -> dict[str, Any]:

@@ -181,6 +181,7 @@ def create_app(
     app = FastAPI(
         title="Athena",
         version=__version__,
+        # The schema lists every route: admins only, served below.
         openapi_url=None,
         docs_url=None,
         redoc_url=None,
@@ -297,7 +298,6 @@ def create_app(
     mcp = LazyMCPApp(app)
     app.mount(MCP_PATH, MCPAuthMiddleware(mcp))
 
-    # Admin-only OpenAPI schema and docs (pentest pass 2)
     @app.get("/api/openapi.json", include_in_schema=False, dependencies=[require_admin])
     def openapi_schema() -> JSONResponse:
         return JSONResponse(app.openapi())
@@ -324,8 +324,6 @@ def create_app(
         # The token is the secret: don't send it to other sites as a Referer.
         return FileResponse(share_page, headers={"Referrer-Policy": "no-referrer"})
 
-    app.add_middleware(JsonBodyLimitMiddleware)
-    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(WebDavMiddleware, db=db, settings=settings_file)
     app.add_middleware(MCPPathMiddleware)
     app.add_middleware(JsonBodyLimitMiddleware)
