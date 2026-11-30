@@ -410,7 +410,7 @@ async def upload_public_share(
         raise _fail(exc) from exc
     folder = opened.target
     out = await receive_chunk(
-        request, folder, folder, name, upload_id, offset, total, "rename", public=True
+        request, folder, folder, name, upload_id, offset, total, "rename"
     )
     if out.entry is not None:
         share = opened.share
