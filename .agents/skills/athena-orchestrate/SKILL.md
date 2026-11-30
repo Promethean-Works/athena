@@ -28,8 +28,7 @@ Run the script from the base checkout: `node scripts/orchestrate.mjs <step> <iss
    - When the verdict is `unknown` (no final `VERDICT:` line), run `review` once more. The script allows two reviews per commit and then blocks.
    - A repair needs a candidate whose verify failed or whose review asked for changes.
 9. **PR:** at `ready_for_pr`, `pr <issue#>`. It pushes (the pre-push hook reruns the touched checks), opens the PR with a body built from the task's evidence (`Closes #<issue>`), and turns on auto-merge. The title is the first commit's subject; if that isn't a Conventional Commit, pass `--title "<type>(<scope>): <summary>"`. Local trial tasks (`--issue-file`) can't open a PR.
-10. **Stop. Never wait for CI.** Report the PR as open with auto-merge on and end the run. Later, when the maintainer says "check" (or the next time you look at this task), run `ci <issue#>` once:
-    - `merged`: the script removes the worktree; add the HISTORY bullet (append with `cat >>`).
+10. **Stop. Never wait for CI — waiting causes high token usage.** Report the PR as open with auto-merge on and end the run. Later, when the maintainer says "check" (or the next time you look at this task), run `ci <issue#>` once:
     - `pending`: report it and stop. Don't poll, sleep or `--watch`.
     - `fail`: read each failing job's log once (`gh run view <run-id> --log-failed | tail -80`), write the real failures to a file, and go back to step 8 (`implement --repair`, then verify, review, `pr` again, which pushes to the same PR). CI repairs use the same 2-round budget.
 
