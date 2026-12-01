@@ -157,6 +157,10 @@ function AppReportDialog({
               <>
                 {app.installed.length > 1 ? (
                   <Select
+                    items={app.installed.map((name) => ({
+                      value: name,
+                      label: name,
+                    }))}
                     value={installName}
                     onValueChange={(value) =>
                       setInstallName(String(value ?? ""))

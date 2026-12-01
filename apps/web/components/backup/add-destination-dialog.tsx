@@ -147,7 +147,14 @@ export function AddDestinationDialog({
               </Field>
               <Field>
                 <FieldLabel>{t("addDestination.kind")}</FieldLabel>
-                <Select value={kind} onValueChange={(v) => setKind(v as Kind)}>
+                <Select
+                  items={[
+                    { value: "local", label: t("addDestination.local") },
+                    { value: "rclone", label: t("addDestination.rclone") },
+                  ]}
+                  value={kind}
+                  onValueChange={(v) => setKind(v as Kind)}
+                >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>

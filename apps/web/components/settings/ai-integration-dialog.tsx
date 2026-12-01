@@ -267,6 +267,7 @@ function IntegrationForm({
               </FieldLabel>
               <Select
                 id="integration-kind"
+                items={kinds.map((k) => ({ value: k.id, label: k.label }))}
                 value={selectedKind?.id ?? ""}
                 disabled={kindFixed}
                 onValueChange={(v) => {

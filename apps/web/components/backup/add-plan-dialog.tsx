@@ -144,6 +144,10 @@ export function AddPlanDialog({
           <Field>
             <FieldLabel>{t("addPlan.destination")}</FieldLabel>
             <Select
+              items={destinations?.map((d) => ({
+                value: d.id,
+                label: `${d.name} · ${d.location}`,
+              })) ?? []}
               value={destinationId}
               onValueChange={(v: string | null) => setDestinationId(v ?? "")}
               required
@@ -152,7 +156,7 @@ export function AddPlanDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {destinations.map((d) => (
+                {destinations?.map((d) => (
                   <SelectItem key={d.id} value={d.id}>
                     {d.name} · {d.location}
                   </SelectItem>

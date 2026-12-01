@@ -584,7 +584,11 @@ function ServiceFormComponent({
             <Field>
               <FieldLabel htmlFor={`service-${index}-restart`}>{t("compose.service.restartPolicy")}</FieldLabel>
               <FieldContent>
-                <Select value={service.restart} onValueChange={(v) => updateService({ restart: v as ServiceForm["restart"] })} >
+                <Select
+                  items={RESTART_OPTIONS}
+                  value={service.restart}
+                  onValueChange={(v) => updateService({ restart: v as ServiceForm["restart"] })}
+                >
                   <SelectTrigger id={`service-${index}-restart`}>
                     <SelectValue />
                   </SelectTrigger>
@@ -631,7 +635,11 @@ function ServiceFormComponent({
                       />
                     </TableCell>
                     <TableCell>
-                      <Select value={item.protocol} onValueChange={(v) => updateArrayItem("ports", idx, { ...item, protocol: v as PortMapping["protocol"] })}>
+                      <Select
+                        items={PROTOCOL_OPTIONS}
+                        value={item.protocol}
+                        onValueChange={(v) => updateArrayItem("ports", idx, { ...item, protocol: v as PortMapping["protocol"] })}
+                      >
                         <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
@@ -684,7 +692,11 @@ function ServiceFormComponent({
                       />
                     </TableCell>
                     <TableCell>
-                      <Select value={item.mode || "rw"} onValueChange={(v) => updateArrayItem("volumes", idx, { ...item, mode: v as NonNullable<VolumeMapping["mode"]> })}>
+                      <Select
+                        items={VOLUME_MODE_OPTIONS}
+                        value={item.mode || "rw"}
+                        onValueChange={(v) => updateArrayItem("volumes", idx, { ...item, mode: v as NonNullable<VolumeMapping["mode"]> })}
+                      >
                         <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
