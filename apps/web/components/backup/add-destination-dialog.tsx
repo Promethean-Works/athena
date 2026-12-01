@@ -224,30 +224,30 @@ export function AddDestinationDialog({
               </Field>
             </>
           )}
-        </form>
-        <DialogFooter>
-          {step === "form" ? (
-            <Button type="button" variant="outline" onClick={onClose}>
-              {t("cancel")}
-            </Button>
-          ) : (
+          <DialogFooter>
+            {step === "form" ? (
+              <Button type="button" variant="outline" onClick={onClose}>
+                {t("cancel")}
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setStep("form")}
+              >
+                {t("back")}
+              </Button>
+            )}
             <Button
-              type="button"
-              variant="outline"
-              onClick={() => setStep("form")}
+              type="submit"
+              disabled={submitting || (step === "kit" && !kitSaved)}
             >
-              {t("back")}
+              {step === "form"
+                ? t("addDestination.next")
+                : t("addDestination.create")}
             </Button>
-          )}
-          <Button
-            type="submit"
-            disabled={submitting || (step === "kit" && !kitSaved)}
-          >
-            {step === "form"
-              ? t("addDestination.next")
-              : t("addDestination.create")}
-          </Button>
-        </DialogFooter>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )
