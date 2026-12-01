@@ -13,13 +13,15 @@
     "startBackup": "Yedekleme başlatılamadı",
     "listVersions": "Yedek sürümleri listelenemedi",
     "listVersionFiles": "Sürüm dosyaları listelenemedi",
-    "restoreApp": "Uygulama geri yüklenemedi"
+    "restoreApp": "Uygulama geri yüklenemedi",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "\"{{name}}\" hedefi oluşturuldu",
     "planCreated": "\"{{name}}\" planı oluşturuldu",
     "planUpdated": "\"{{name}}\" planı güncellendi",
-    "backupStarted": "\"{{name}}\" yedeklemesi başladı"
+    "backupStarted": "\"{{name}}\" yedeklemesi başladı",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Yedeklemeler kullanılamıyor",
@@ -117,5 +119,11 @@
     "keepMonthly": "Aylıkları tut",
     "retentionHint": "Her öğe için `restic forget --keep-…`. Varsayılanlar: 7 günlük / 4 haftalık / 6 aylık.",
     "create": "Plan oluştur"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

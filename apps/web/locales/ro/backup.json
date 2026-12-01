@@ -13,13 +13,15 @@
     "startBackup": "Nu s-a putut porni copia de rezervă",
     "listVersions": "Nu s-au putut lista versiunile copiilor de rezervă",
     "listVersionFiles": "Nu s-au putut lista fișierele versiunii",
-    "restoreApp": "Nu s-a putut restaura aplicația"
+    "restoreApp": "Nu s-a putut restaura aplicația",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Destinația „{{name}}” a fost creată",
     "planCreated": "Planul „{{name}}” a fost creat",
     "planUpdated": "Planul „{{name}}” a fost actualizat",
-    "backupStarted": "Copia de rezervă „{{name}}” a început"
+    "backupStarted": "Copia de rezervă „{{name}}” a început",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Copiile de rezervă nu sunt disponibile",
@@ -117,5 +119,11 @@
     "keepMonthly": "Păstrează lunare",
     "retentionHint": "`restic forget --keep-…` pentru fiecare element. Implicit: 7 zilnice / 4 săptămânale / 6 lunare.",
     "create": "Creează planul"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

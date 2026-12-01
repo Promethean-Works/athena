@@ -13,13 +13,15 @@
     "startBackup": "Không thể bắt đầu sao lưu",
     "listVersions": "Không thể liệt kê các phiên bản sao lưu",
     "listVersionFiles": "Không thể liệt kê tệp của phiên bản",
-    "restoreApp": "Không thể khôi phục ứng dụng"
+    "restoreApp": "Không thể khôi phục ứng dụng",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Đã tạo đích sao lưu \"{{name}}\"",
     "planCreated": "Đã tạo kế hoạch \"{{name}}\"",
     "planUpdated": "Đã cập nhật kế hoạch \"{{name}}\"",
-    "backupStarted": "Đã bắt đầu sao lưu \"{{name}}\""
+    "backupStarted": "Đã bắt đầu sao lưu \"{{name}}\"",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Không có tính năng sao lưu",
@@ -117,5 +119,11 @@
     "keepMonthly": "Giữ hằng tháng",
     "retentionHint": "`restic forget --keep-…` cho từng mục. Mặc định: 7 ngày / 4 tuần / 6 tháng.",
     "create": "Tạo kế hoạch"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

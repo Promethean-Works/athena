@@ -13,13 +13,15 @@
     "startBackup": "Backup konnte nicht gestartet werden",
     "listVersions": "Backup-Versionen konnten nicht aufgelistet werden",
     "listVersionFiles": "Dateien der Version konnten nicht aufgelistet werden",
-    "restoreApp": "App konnte nicht wiederhergestellt werden"
+    "restoreApp": "App konnte nicht wiederhergestellt werden",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Ziel „{{name}}“ erstellt",
     "planCreated": "Plan „{{name}}“ erstellt",
     "planUpdated": "Plan „{{name}}“ aktualisiert",
-    "backupStarted": "Backup „{{name}}“ gestartet"
+    "backupStarted": "Backup „{{name}}“ gestartet",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Backups sind nicht verfügbar",
@@ -117,5 +119,11 @@
     "keepMonthly": "Monatliche behalten",
     "retentionHint": "`restic forget --keep-…` je Eintrag. Standard: 7 täglich / 4 wöchentlich / 6 monatlich.",
     "create": "Plan erstellen"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

@@ -13,13 +13,15 @@
     "startBackup": "Tidak dapat memulai pencadangan",
     "listVersions": "Tidak dapat menampilkan daftar versi cadangan",
     "listVersionFiles": "Tidak dapat menampilkan file versi",
-    "restoreApp": "Tidak dapat memulihkan aplikasi"
+    "restoreApp": "Tidak dapat memulihkan aplikasi",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Tujuan \"{{name}}\" dibuat",
     "planCreated": "Rencana \"{{name}}\" dibuat",
     "planUpdated": "Rencana \"{{name}}\" diperbarui",
-    "backupStarted": "Pencadangan \"{{name}}\" dimulai"
+    "backupStarted": "Pencadangan \"{{name}}\" dimulai",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Cadangan tidak tersedia",
@@ -117,5 +119,11 @@
     "keepMonthly": "Simpan bulanan",
     "retentionHint": "`restic forget --keep-…` per item. Bawaan: 7 harian / 4 mingguan / 6 bulanan.",
     "create": "Buat rencana"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }
