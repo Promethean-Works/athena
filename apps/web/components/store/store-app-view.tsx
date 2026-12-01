@@ -295,6 +295,7 @@ export function StoreAppView({ catalog, id }: { catalog: string; id: string }) {
             <Field className="pb-2">
               <FieldLabel>{t("view.variant")}</FieldLabel>
               <Select
+                items={app.variants.map((variant) => ({ value: variant.slug, label: variant.label }))}
                 value={selectedVariantSlug}
                 onValueChange={(value) =>
                   setSelectedVariantSlug(String(value ?? ""))

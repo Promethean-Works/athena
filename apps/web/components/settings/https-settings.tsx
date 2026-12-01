@@ -900,6 +900,7 @@ function LetsEncryptFields({
                 {t("https.le.provider")}
               </FieldLabel>
               <Select
+                items={status.dns_providers.map((p) => ({ value: p.id, label: p.label }))}
                 value={draft.provider}
                 onValueChange={(v) =>
                   v && setDraft({ ...draft, provider: v as string })

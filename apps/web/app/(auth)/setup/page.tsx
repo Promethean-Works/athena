@@ -111,7 +111,16 @@ export default function SetupPage() {
             </FieldGroup>
             <FieldGroup>
               <FieldLabel>{t("setup.restore.snapshot")}</FieldLabel>
-              <Select value={versionId} onValueChange={(value) => setVersionId(value ?? "")} required disabled={versions.length === 0}>
+              <Select
+                items={versions.map((v) => ({
+                  value: v.id,
+                  label: `${v.id.slice(0, 8)} — ${new Date(v.time).toLocaleString(currentLocale())}`,
+                }))}
+                value={versionId}
+                onValueChange={(value) => setVersionId(value ?? "")}
+                required
+                disabled={versions.length === 0}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>

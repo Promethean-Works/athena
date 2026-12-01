@@ -494,6 +494,11 @@ export function TunnelCard() {
                     </FieldLabel>
                   </FieldContent>
                   <Select
+                    items={[
+                      { value: "cloudflare", label: PROVIDER_LABELS.cloudflare },
+                      { value: "tailscale", label: PROVIDER_LABELS.tailscale },
+                      { value: "ngrok", label: PROVIDER_LABELS.ngrok },
+                    ]}
                     value={provider}
                     onValueChange={(value) =>
                       value &&
