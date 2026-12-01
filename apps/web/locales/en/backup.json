@@ -13,13 +13,15 @@
     "startBackup": "Couldn't start backup",
     "listVersions": "Couldn't list backup versions",
     "listVersionFiles": "Couldn't list version files",
-    "restoreApp": "Couldn't restore app"
+    "restoreApp": "Couldn't restore app",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Destination \"{{name}}\" created",
     "planCreated": "Plan \"{{name}}\" created",
     "planUpdated": "Plan \"{{name}}\" updated",
-    "backupStarted": "Backup \"{{name}}\" started"
+    "backupStarted": "Backup \"{{name}}\" started",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Backups aren't available",
@@ -70,6 +72,12 @@
       "title": "No versions yet",
       "description": "Run a backup to create the first one."
     }
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   },
   "addDestination": {
     "title": "Add backup destination",
