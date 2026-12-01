@@ -60,10 +60,9 @@ gh pr merge <n> --squash --auto --delete-branch      # always, without asking
 - In the body, state what was verified and how (tests, browser, real host), and what wasn't verified. End it with the attribution line your tool requires, if any.
 - Auto-merge exceptions: release-please PRs (the maintainer merges those), and PRs whose base isn't `main`. Turn it on for those only after GitHub retargets them to `main`.
 
-## 6. Don't wait for CI
+## 6. Don't wait for CI — **Must not wait; waiting causes high token usage**
 
 Once the PR is open with auto-merge on, stop: don't watch or poll its checks (`gh pr checks --watch`, sleep loops, re-running `gh pr checks` until nothing is pending). Waiting costs tokens and auto-merge doesn't need you. Report the PR as open with auto-merge on, and say merged only if `gh pr view` already showed `MERGED`. CI failures and CodeQL alerts are handled when the maintainer says "check" (`athena-check-prs`), one pass at a time, with the commands and table below.
-
 ```bash
 gh pr checks <n>                                   # summary, read once
 gh run view <run-id> --log-failed | tail -80       # the failing step's output

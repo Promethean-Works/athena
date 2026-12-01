@@ -4,8 +4,6 @@ from fastapi.responses import StreamingResponse
 from athena.auth.deps import Authed
 from athena.jobs import Job, JobManager, JobOut
 
-router = APIRouter(prefix="/jobs", tags=["jobs"])
-
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 
 
@@ -13,10 +11,13 @@ def manager(request: Request) -> JobManager:
     return request.app.state.jobs
 
 
+router = APIRouter(prefix="/jobs", tags=["jobs"])
+
+
 def _job(request: Request, job_id: str, user: Authed) -> Job:
     job = manager(request).get(job_id)
     # A job a plain user didn't have the right to start looks like one that doesn't exist.
-    if job is None or not (user.user.is_admin or job.user_visible):
+    if job is None or not (user.user.is_admin or job.user_visible or job.user_id == user.user.id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such job")
     return job
 

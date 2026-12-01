@@ -418,7 +418,7 @@ def test_stats_snapshot(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("path", ["/api/system/stats", "/api/system/stats/stream"])
 def test_stats_routes_are_in_openapi(tmp_path: Path, path: str) -> None:
-    schema = TestClient(make_app(tmp_path)).get("/api/openapi.json").json()
+    schema = signed_in(TestClient(make_app(tmp_path))).get("/api/openapi.json").json()
     assert path in schema["paths"]
 
 

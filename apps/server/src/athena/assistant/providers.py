@@ -100,6 +100,33 @@ def check_values(kind: ProviderKind, values: dict[str, str]) -> None:
             parts = urlsplit(value)
             if parts.scheme not in ("http", "https") or not parts.netloc:
                 raise ValueError(f"{f.label} must be an http:// or https:// address")
+            # Block cloud metadata IPs and hostnames (SSRF protection)
+            host = parts.hostname
+            if host:
+                # Block known cloud metadata hostnames
+                if host in (
+                    "metadata.google.internal",
+                    "metadata.azure.com",
+                    "169.254.169.254",
+                    "100.100.100.200",
+                ):
+                    raise ValueError(f"{f.label} must not be a cloud metadata address")
+                try:
+                    ip = ipaddress.ip_address(host)
+                except ValueError:
+                    pass  # Not an IP, could be a hostname
+                else:
+                    if ip.is_link_local and not ip.is_loopback:
+                        # 169.254.169.254 (AWS), 100.100.100.200 (Alibaba), fe80::1
+                        raise ValueError(f"{f.label} must not be a cloud metadata address")
+                    # Also block other known cloud metadata IPs
+                    if str(ip) in ("169.254.169.254", "100.100.100.200"):
+                        raise ValueError(f"{f.label} must not be a cloud metadata address")
+                    # Block IPv6-mapped IPv4 for cloud metadata (::ffff:169.254.169.254)
+                    if ip.version == 6 and ip.ipv4_mapped:
+                        mapped = str(ip.ipv4_mapped)
+                        if mapped in ("169.254.169.254", "100.100.100.200"):
+                            raise ValueError(f"{f.label} must not be a cloud metadata address")
         if f.key == "service_account" and value:
             _service_account(value)
         if f.key == "context_window" and value and not (value.isdigit() and int(value) >= 1024):

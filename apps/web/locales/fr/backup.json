@@ -13,13 +13,15 @@
     "startBackup": "Impossible de démarrer la sauvegarde",
     "listVersions": "Impossible de lister les versions de sauvegarde",
     "listVersionFiles": "Impossible de lister les fichiers de la version",
-    "restoreApp": "Impossible de restaurer l'app"
+    "restoreApp": "Impossible de restaurer l'app",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Destination « {{name}} » créée",
     "planCreated": "Plan « {{name}} » créé",
     "planUpdated": "Plan « {{name}} » mis à jour",
-    "backupStarted": "Sauvegarde « {{name}} » démarrée"
+    "backupStarted": "Sauvegarde « {{name}} » démarrée",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Les sauvegardes ne sont pas disponibles",
@@ -102,6 +104,8 @@
     "destination": "Destination",
     "athena": "Sauvegarder Athena (réglages, base de données, secrets, TLS)",
     "athenaHint": "Recommandé : activé par défaut.",
+    "userFiles": "Back up users' files",
+    "userFilesHint": "Everyone's personal folders (My files). On by default.",
     "apps": "Apps",
     "appsHint": "Les apps à inclure dans le plan.",
     "noApps": "Aucune app trouvée. Démarrez d'abord des apps depuis Store → Apps.",
@@ -115,5 +119,11 @@
     "keepMonthly": "Garder par mois",
     "retentionHint": "`restic forget --keep-…` par élément. Par défaut : 7 quotidiens / 4 hebdomadaires / 6 mensuels.",
     "create": "Créer le plan"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

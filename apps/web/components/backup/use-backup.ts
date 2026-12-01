@@ -233,3 +233,17 @@ export function useRestoreApp() {
   }
   return { restore }
 }
+export function useRestoreUsers() {
+  async function restore(body: Schemas["RestoreUsersIn"]): Promise<Job | null> {
+    const { data, error: err } = await api.POST("/api/backup/restore/users", {
+      body,
+    })
+    if (data) return data
+    toast.add({
+      title: errorMessage(err, i18n.t("backup:errors.restoreUsers")),
+      type: "error",
+    })
+    return null
+  }
+  return { restore }
+}

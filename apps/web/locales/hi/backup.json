@@ -13,13 +13,15 @@
     "startBackup": "बैकअप शुरू नहीं हो सका",
     "listVersions": "बैकअप वर्शन की सूची नहीं मिल सकी",
     "listVersionFiles": "वर्शन की फ़ाइलों की सूची नहीं मिल सकी",
-    "restoreApp": "ऐप रीस्टोर नहीं हो सका"
+    "restoreApp": "ऐप रीस्टोर नहीं हो सका",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "गंतव्य \"{{name}}\" बन गया",
     "planCreated": "प्लान \"{{name}}\" बन गया",
     "planUpdated": "प्लान \"{{name}}\" अपडेट हो गया",
-    "backupStarted": "बैकअप \"{{name}}\" शुरू हो गया"
+    "backupStarted": "बैकअप \"{{name}}\" शुरू हो गया",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "बैकअप उपलब्ध नहीं हैं",
@@ -102,6 +104,8 @@
     "destination": "गंतव्य",
     "athena": "Athena का बैकअप लें (सेटिंग्स, DB, सीक्रेट, TLS)",
     "athenaHint": "अनुशंसित: डिफ़ॉल्ट रूप से चालू।",
+    "userFiles": "Back up users' files",
+    "userFilesHint": "Everyone's personal folders (My files). On by default.",
     "apps": "ऐप्स",
     "appsHint": "प्लान में कौन-से ऐप्स शामिल करने हैं।",
     "noApps": "कोई ऐप नहीं मिला। पहले स्टोर → ऐप्स से ऐप्स शुरू करें।",
@@ -115,5 +119,11 @@
     "keepMonthly": "मासिक रखें",
     "retentionHint": "हर आइटम के लिए `restic forget --keep-…`। डिफ़ॉल्ट: 7 दैनिक / 4 साप्ताहिक / 6 मासिक।",
     "create": "प्लान बनाएँ"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

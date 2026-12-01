@@ -13,13 +13,15 @@
     "startBackup": "无法开始备份",
     "listVersions": "无法列出备份版本",
     "listVersionFiles": "无法列出版本中的文件",
-    "restoreApp": "无法恢复应用"
+    "restoreApp": "无法恢复应用",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "目标“{{name}}”已创建",
     "planCreated": "计划“{{name}}”已创建",
     "planUpdated": "计划“{{name}}”已更新",
-    "backupStarted": "备份“{{name}}”已开始"
+    "backupStarted": "备份“{{name}}”已开始",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "备份不可用",
@@ -102,6 +104,8 @@
     "destination": "目标",
     "athena": "备份 Athena（设置、数据库、密钥、TLS）",
     "athenaHint": "推荐：默认开启。",
+    "userFiles": "Back up users' files",
+    "userFilesHint": "Everyone's personal folders (My files). On by default.",
     "apps": "应用",
     "appsHint": "计划中要包含哪些应用。",
     "noApps": "未找到应用。请先在“商店 → 应用”中启动应用。",
@@ -115,5 +119,11 @@
     "keepMonthly": "保留每月",
     "retentionHint": "每项对应 `restic forget --keep-…`。默认：7 日 / 4 周 / 6 月。",
     "create": "创建计划"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

@@ -30,7 +30,7 @@ import { AddPlanDialog } from "./add-plan-dialog"
 import { DestinationsCard } from "./destinations-card"
 import { PlansCard } from "./plans-card"
 import { VersionsCard } from "./versions-card"
-import { usePlans } from "./use-backup"
+import { usePlans, useRestoreUsers } from "./use-backup"
 
 /** Backups page: versions, destinations and plans. Gated by the `backup` capability. */
 export function BackupsView() {
@@ -38,6 +38,7 @@ export function BackupsView() {
   const { manifest } = useCapabilities()
   const capability = useCapability("backup")
   const { load, run } = usePlans()
+  const { restore: restoreUsers } = useRestoreUsers()
   const [addDestinationOpen, setAddDestinationOpen] = React.useState(false)
   const [addPlanOpen, setAddPlanOpen] = React.useState(false)
 
@@ -83,6 +84,20 @@ export function BackupsView() {
     })
   }
 
+  async function handleRestoreUsers(version: Schemas["VersionOut"]) {
+    const job = await restoreUsers({
+      destination_id: version.destination_id,
+      version_id: version.id,
+    })
+    if (job) {
+      toast.add({
+        title: t("toast.restoreUsersStarted"),
+        type: "success",
+      })
+      void load()
+    }
+  }
+
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <Tabs defaultValue="versions" className="w-full">
@@ -101,7 +116,7 @@ export function BackupsView() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="versions" className="w-full pt-4">
-          <VersionsCard />
+          <VersionsCard item="users" onRestore={handleRestoreUsers} />
         </TabsContent>
         <TabsContent value="destinations" className="w-full pt-4">
           <DestinationsCard onAdd={() => setAddDestinationOpen(true)} />
