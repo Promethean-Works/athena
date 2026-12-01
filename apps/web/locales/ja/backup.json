@@ -13,13 +13,15 @@
     "startBackup": "バックアップを開始できませんでした",
     "listVersions": "バックアップのバージョンを一覧表示できませんでした",
     "listVersionFiles": "バージョンのファイルを一覧表示できませんでした",
-    "restoreApp": "アプリを復元できませんでした"
+    "restoreApp": "アプリを復元できませんでした",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "バックアップ先「{{name}}」を作成しました",
     "planCreated": "プラン「{{name}}」を作成しました",
     "planUpdated": "プラン「{{name}}」を更新しました",
-    "backupStarted": "バックアップ「{{name}}」を開始しました"
+    "backupStarted": "バックアップ「{{name}}」を開始しました",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "バックアップは利用できません",
@@ -115,5 +117,11 @@
     "keepMonthly": "月次を保持",
     "retentionHint": "項目ごとに `restic forget --keep-…` を実行します。デフォルト: 日次 7 / 週次 4 / 月次 6。",
     "create": "プランを作成"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

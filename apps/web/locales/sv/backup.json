@@ -13,13 +13,15 @@
     "startBackup": "Det gick inte att starta säkerhetskopieringen",
     "listVersions": "Det gick inte att lista säkerhetskopieversioner",
     "listVersionFiles": "Det gick inte att lista versionens filer",
-    "restoreApp": "Det gick inte att återställa appen"
+    "restoreApp": "Det gick inte att återställa appen",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Målet ”{{name}}” skapades",
     "planCreated": "Planen ”{{name}}” skapades",
     "planUpdated": "Planen ”{{name}}” uppdaterades",
-    "backupStarted": "Säkerhetskopian ”{{name}}” startade"
+    "backupStarted": "Säkerhetskopian ”{{name}}” startade",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Säkerhetskopiering är inte tillgänglig",
@@ -115,5 +117,11 @@
     "keepMonthly": "Behåll månadsvisa",
     "retentionHint": "`restic forget --keep-…` per post. Standard: 7 dagliga / 4 veckovisa / 6 månadsvisa.",
     "create": "Skapa plan"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

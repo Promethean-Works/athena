@@ -13,13 +13,15 @@
     "startBackup": "백업을 시작할 수 없어요",
     "listVersions": "백업 버전 목록을 불러올 수 없어요",
     "listVersionFiles": "버전의 파일 목록을 불러올 수 없어요",
-    "restoreApp": "앱을 복원할 수 없어요"
+    "restoreApp": "앱을 복원할 수 없어요",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "대상 \"{{name}}\"을(를) 만들었어요",
     "planCreated": "플랜 \"{{name}}\"을(를) 만들었어요",
     "planUpdated": "플랜 \"{{name}}\"을(를) 업데이트했어요",
-    "backupStarted": "백업 \"{{name}}\"을(를) 시작했어요"
+    "backupStarted": "백업 \"{{name}}\"을(를) 시작했어요",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "백업을 사용할 수 없어요",
@@ -115,5 +117,11 @@
     "keepMonthly": "월별 유지",
     "retentionHint": "항목별 `restic forget --keep-…`. 기본값: 일별 7 / 주별 4 / 월별 6.",
     "create": "플랜 만들기"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

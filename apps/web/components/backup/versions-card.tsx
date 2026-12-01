@@ -23,8 +23,8 @@ import {
 } from "@workspace/ui/components/table"
 import { formatServerTime } from "@/components/automation/triggers"
 import { formatBytes } from "@/lib/format"
-
 import { useVersions } from "./use-backup"
+import { RestoreUsersDialog } from "./restore-users-dialog"
 
 type Version = Schemas["VersionOut"]
 
@@ -44,7 +44,12 @@ export function VersionsCard({
 }: VersionsCardProps) {
   const { t } = useTranslation("backup")
   const { versions, error, load } = useVersions(destinationId, item)
+  const [restoreDialogVersion, setRestoreDialogVersion] = React.useState<Version | null>(null)
 
+  const handleRestoreConfirm = (versionId: string) => {
+    const version = versions?.find((v) => v.id === versionId)
+    if (version) onRestore?.(version)
+  }
   if (!versions) {
     return (
       <div className="flex min-w-0 flex-col gap-4 md:gap-6">
@@ -121,14 +126,27 @@ export function VersionsCard({
                       </Button>
                     )}
                     {onRestore && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onRestore(v)}
-                        title={t("versions.restore")}
-                      >
-                        <Trash2Icon data-icon="inline-start" />
-                      </Button>
+                      <>
+                        {item === "users" ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setRestoreDialogVersion(v)}
+                            title={t("versions.restore")}
+                          >
+                            <Trash2Icon data-icon="inline-start" />
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onRestore(v)}
+                            title={t("versions.restore")}
+                          >
+                            <Trash2Icon data-icon="inline-start" />
+                          </Button>
+                        )}
+                      </>
                     )}
                   </div>
                 </TableCell>
@@ -138,6 +156,11 @@ export function VersionsCard({
         </Table>
       )}
       {error && <p className="text-sm text-destructive">{error}</p>}
+      <RestoreUsersDialog
+        version={restoreDialogVersion}
+        onCancel={() => setRestoreDialogVersion(null)}
+        onConfirm={handleRestoreConfirm}
+      />
     </div>
   )
 }

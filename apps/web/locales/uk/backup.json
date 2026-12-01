@@ -13,13 +13,15 @@
     "startBackup": "Не вдалося запустити резервне копіювання",
     "listVersions": "Не вдалося отримати список версій резервних копій",
     "listVersionFiles": "Не вдалося отримати список файлів версії",
-    "restoreApp": "Не вдалося відновити застосунок"
+    "restoreApp": "Не вдалося відновити застосунок",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "Місце призначення «{{name}}» створено",
     "planCreated": "План «{{name}}» створено",
     "planUpdated": "План «{{name}}» оновлено",
-    "backupStarted": "Резервне копіювання «{{name}}» запущено"
+    "backupStarted": "Резервне копіювання «{{name}}» запущено",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "Резервне копіювання недоступне",
@@ -115,5 +117,11 @@
     "keepMonthly": "Зберігати щомісячні",
     "retentionHint": "`restic forget --keep-…` для кожного пункту. Типово: 7 щоденних / 4 щотижневі / 6 щомісячних.",
     "create": "Створити план"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }

@@ -13,13 +13,15 @@
     "startBackup": "無法開始備份",
     "listVersions": "無法列出備份版本",
     "listVersionFiles": "無法列出版本檔案",
-    "restoreApp": "無法還原應用程式"
+    "restoreApp": "無法還原應用程式",
+    "restoreUsers": "Couldn't restore users' files"
   },
   "toast": {
     "destinationCreated": "已建立目的地「{{name}}」",
     "planCreated": "已建立計畫「{{name}}」",
     "planUpdated": "已更新計畫「{{name}}」",
-    "backupStarted": "已開始備份「{{name}}」"
+    "backupStarted": "已開始備份「{{name}}」",
+    "restoreUsersStarted": "Restoring users' files started"
   },
   "view": {
     "unavailable": "備份無法使用",
@@ -115,5 +117,11 @@
     "keepMonthly": "保留每月",
     "retentionHint": "每項對應 `restic forget --keep-…`。預設：7 每日 / 4 每週 / 6 每月。",
     "create": "建立計畫"
+  },
+  "restoreUsers": {
+    "title": "Restore users' files from {time}",
+    "description": "This will replace all users' files with the selected backup version. The current users folder will be moved aside to users.before-restore-<time>/. Run this when nobody is uploading files.",
+    "cancel": "Cancel",
+    "confirm": "Restore"
   }
 }
