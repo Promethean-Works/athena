@@ -130,6 +130,7 @@
       "font": "글꼴",
       "headingFont": "제목 글꼴",
       "sameAsBody": "본문과 동일",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "모서리 둥글기",
       "style": "스타일",
       "styleValue": "Nova, Lucide 아이콘 사용",

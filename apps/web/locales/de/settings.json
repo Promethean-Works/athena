@@ -132,6 +132,7 @@
       "font": "Schrift",
       "headingFont": "Überschriftenschrift",
       "sameAsBody": "Wie Fließtext",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Rundung",
       "style": "Stil",
       "styleValue": "Nova, mit Lucide-Icons",

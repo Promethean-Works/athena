@@ -130,6 +130,7 @@
       "font": "フォント",
       "headingFont": "見出しフォント",
       "sameAsBody": "本文と同じ",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "角丸",
       "style": "スタイル",
       "styleValue": "Nova（Lucide アイコン）",

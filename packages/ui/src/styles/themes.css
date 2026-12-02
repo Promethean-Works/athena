@@ -1527,7 +1527,7 @@
   --font-sans: var(--font-instrument-serif);
 }
 :root[data-font-heading="inherit"] {
-  --app-font-heading: var(--font-sans);
+  --app-font-heading: var(--font-libre-baskerville), Georgia, serif;
 }
 :root[data-font-heading="inter"] {
   --app-font-heading: var(--font-inter);

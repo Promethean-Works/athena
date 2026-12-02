@@ -136,6 +136,7 @@
       "font": "Písmo",
       "headingFont": "Písmo nadpisů",
       "sameAsBody": "Stejné jako text",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Zaoblení",
       "style": "Styl",
       "styleValue": "Nova, s ikonami Lucide",

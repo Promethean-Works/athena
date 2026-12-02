@@ -21,7 +21,9 @@ export function SiteHeader() {
           orientation="vertical"
           className="mx-2 h-4 data-vertical:self-auto"
         />
-        <h1 className="text-base font-medium">{titleKey ? t(titleKey) : "Athena"}</h1>
+        <h1 className="font-heading text-base font-bold">
+          {titleKey ? t(titleKey) : "Athena"}
+        </h1>
         <div className="ml-auto flex items-center gap-2">
           <AssistantSheet />
           <ServerStatusBadge />

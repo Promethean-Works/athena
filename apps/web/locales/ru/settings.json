@@ -136,6 +136,7 @@
       "font": "Шрифт",
       "headingFont": "Шрифт заголовков",
       "sameAsBody": "Как у основного текста",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Скругление",
       "style": "Стиль",
       "styleValue": "Nova, с иконками Lucide",

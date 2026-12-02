@@ -130,6 +130,7 @@
       "font": "Phông chữ",
       "headingFont": "Phông chữ tiêu đề",
       "sameAsBody": "Giống nội dung",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Bo góc",
       "style": "Kiểu",
       "styleValue": "Nova, với biểu tượng Lucide",

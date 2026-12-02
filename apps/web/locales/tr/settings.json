@@ -132,6 +132,7 @@
       "font": "Yazı tipi",
       "headingFont": "Başlık yazı tipi",
       "sameAsBody": "Gövdeyle aynı",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Köşe yarıçapı",
       "style": "Stil",
       "styleValue": "Nova, Lucide simgeleriyle",

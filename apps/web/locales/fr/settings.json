@@ -132,6 +132,7 @@
       "font": "Police",
       "headingFont": "Police des titres",
       "sameAsBody": "Identique au corps",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Arrondi",
       "style": "Style",
       "styleValue": "Nova, avec des icônes Lucide",

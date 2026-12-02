@@ -130,6 +130,7 @@
       "font": "Font",
       "headingFont": "Font judul",
       "sameAsBody": "Sama dengan isi",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Radius",
       "style": "Gaya",
       "styleValue": "Nova, dengan ikon Lucide",
