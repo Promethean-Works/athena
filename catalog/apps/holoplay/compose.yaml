@@ -20,7 +20,7 @@ x-athena:
 
 services:
   holoplay:
-    image: spout8301/holoplay:1.12.3
+    image: spout8301/holoplay:1.13.6
     restart: unless-stopped
     ports:
       - "${WEB_PORT}:3000/tcp"

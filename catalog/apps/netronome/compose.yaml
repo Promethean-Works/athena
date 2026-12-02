@@ -20,7 +20,7 @@ x-athena:
     advanced: true
 services:
   netronome:
-    image: ghcr.io/autobrr/netronome:v0.13.0
+    image: ghcr.io/autobrr/netronome:v0.17.0
     container_name: netronome
     restart: unless-stopped
     entrypoint:
