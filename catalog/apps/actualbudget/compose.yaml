@@ -5,7 +5,7 @@ x-athena:
   tags: [Finance, Budgeting, Personal]
   license: "MIT"
   category: finance
-  platforms: [linux/amd64, linux/arm64, linux/arm/v7]
+  platforms: [linux/amd64, linux/arm64]
   icon: https://raw.githubusercontent.com/IceWhaleTech/CasaOS-AppStore/main/Apps/ActualBudget/icon.svg
   homepage: https://actualbudget.org
   web_port: WEB_PORT
@@ -20,7 +20,7 @@ x-athena:
 
 services:
   actualbudget:
-    image: actualbudget/actual-server:26.5.2
+    image: actualbudget/actual-server:26.12.0
     restart: unless-stopped
     ports:
       - "${WEB_PORT}:5006/tcp"

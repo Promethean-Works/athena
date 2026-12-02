@@ -276,7 +276,7 @@ services:
       - ./files/browser-egress/squid.conf:/etc/squid/squid.conf:ro
     networks: [browser]
   artifact-render:
-    image: chromedp/headless-shell:155.0.8059.40
+    image: chromedp/headless-shell:159.0.8154.34
     profiles: [artifacts]
     restart: unless-stopped
     command:

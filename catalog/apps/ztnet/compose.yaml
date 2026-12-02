@@ -61,7 +61,7 @@ services:
         condition: service_started
 
   zerotier:
-    image: zyclonite/zerotier:1.14.2
+    image: zyclonite/zerotier:1.16.2
     hostname: zerotier
     restart: unless-stopped
     cap_add:

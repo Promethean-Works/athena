@@ -37,7 +37,7 @@ x-athena:
     default: '8094'
 services:
   hfs:
-    image: rejetto/hfs:v3.3.4
+    image: rejetto/hfs:v3.4.2
     restart: unless-stopped
     network_mode: bridge
     ports:
