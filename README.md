@@ -2,6 +2,12 @@
 
 **A self-hosted home server dashboard for Linux, macOS and Windows.**
 
+[![CI](https://github.com/Promethean-Works/athena/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Promethean-Works/athena/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/Promethean-Works/athena?include_prereleases)](https://github.com/Promethean-Works/athena/releases) [![License: Apache-2.0](https://img.shields.io/github/license/Promethean-Works/athena)](LICENSE) [![GitHub stars](https://img.shields.io/github/stars/Promethean-Works/athena?style=social)](https://github.com/Promethean-Works/athena/stargazers)
+
+⭐ **Like it? [Star Athena on GitHub](https://github.com/Promethean-Works/athena).** It helps other people find the project.
+
+
+
 Athena manages containers, apps, host packages, files and cloud storage from one web dashboard, and includes an AI assistant that can operate it all. It runs on Linux, macOS and Windows: it detects what your machine has and only shows what works there. See [how it compares](docs/user-guide/comparison.md) with other home server panels.
 
 ![The Athena dashboard](docs/user-guide/images/dashboard.png)
