@@ -6,7 +6,7 @@
 - **CPU:** 64-bit, amd64 or arm64. A Raspberry Pi 4 or 5 running 64-bit Raspberry Pi OS works. The installer refuses a 32-bit system.
 - **Container runtime** (needed for apps): the installer sets up Docker Engine on Linux and [Colima](https://github.com/abiosoft/colima) on macOS. On Windows bring your own: Docker Engine in WSL2, Podman or Rancher Desktop. The installer prints the steps when it finds none.
 - **Python:** nothing to do. The installer installs [uv](https://docs.astral.sh/uv/), which provides Python.
-- **Homebrew (macOS):** nothing to do. The installer installs [Homebrew](https://brew.sh) if it's missing (it asks for your password once) and adds Homebrew and the `athena` command to your shell profile. Open a new terminal window afterwards to use them. On Linux a Homebrew you already have is added to your PATH too. On Windows the `athena` folder is added to your user PATH.
+- **Homebrew (macOS):** nothing to do. The installer installs [Homebrew](https://brew.sh) if it's missing (it asks for your password once) and adds Homebrew and the `athena` command to your shell profile. Open a new terminal window afterwards to use them. On Windows the `athena` folder is added to your user PATH.
 - On macOS run the installer as your normal user, not root.
 
 ## Install

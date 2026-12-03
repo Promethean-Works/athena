@@ -59,22 +59,4 @@ rm -f "$PROFILE"
 setup_path_macos >/dev/null
 [ ! -e "$PROFILE" ] || fail "dry run wrote the profile"
 
-# Linux: an installed Homebrew goes on the PATH of the user who ran sudo.
-SHELL=/bin/zsh DRY_RUN=0
-linux_home="$work/linuxuser"
-mkdir -p "$linux_home/.linuxbrew/bin"
-printf '#!/bin/sh\n' > "$linux_home/.linuxbrew/bin/brew"
-chmod +x "$linux_home/.linuxbrew/bin/brew"
-getent() { printf 'bob:x:1000:1000::%s:/bin/bash\n' "$linux_home"; }
-run() { :; }  # chown needs root; the call itself isn't what's tested
-SUDO_USER=bob setup_path_linux >/dev/null
-PROFILE="$linux_home/.profile"
-[ "$(count "eval \"\$($linux_home/.linuxbrew/bin/brew shellenv)\"")" = 1 ] || fail "Linux: brew line not added to the sudo user's profile"
-SUDO_USER=bob setup_path_linux >/dev/null
-[ "$(count 'brew shellenv')" = 1 ] || fail "Linux: a second install added the brew line again"
-# No sudo user (a root login): only a hint, no profile written.
-rm -f "$PROFILE"
-SUDO_USER="" setup_path_linux >/dev/null
-[ ! -e "$PROFILE" ] || fail "Linux: wrote a profile without a sudo user"
-
 echo "install-path: ok"
