@@ -243,6 +243,91 @@ jobs:
           path: e2e-out
           if-no-files-found: warn
 
+  # A Mac without Homebrew: the hosted runner's Homebrew is removed first (Homebrew's own
+  # uninstall script), so install.sh has to install it, then put brew and `athena` on PATH
+  # in ~/.zprofile. Checked from a fresh login shell, as a new Terminal window would see it.
+  homebrew:
+    name: install Homebrew + PATH (macos-latest)
+    needs: wheel
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      # The default shell on macOS; the runner's own is bash.
+      SHELL: /bin/zsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wheel
+          path: dist
+
+      - name: Remove the runner's Homebrew
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/uninstall.sh" https://raw.githubusercontent.com/Homebrew/install/HEAD/uninstall.sh
+          NONINTERACTIVE=1 /bin/bash "$RUNNER_TEMP/uninstall.sh" --force >/dev/null || true
+          sudo rm -rf /opt/homebrew /usr/local/Homebrew /usr/local/bin/brew
+          # Start from a profile that sets up neither brew nor ~/.local/bin.
+          for f in ~/.zprofile ~/.zshrc ~/.bash_profile ~/.profile; do
+            [ -f "$f" ] && sed -i '' -e '/brew shellenv/d' -e '/\.local\/bin/d' "$f"
+          done
+          fresh() { env -i HOME="$HOME" SHELL=/bin/zsh /bin/zsh -lc "$1"; }
+          if fresh 'command -v brew'; then echo "::error::brew is still on a login shell's PATH"; exit 1; fi
+          test ! -e /opt/homebrew/bin/brew
+
+      - name: Install (installs Homebrew)
+        run: bash scripts/install.sh --no-runtime --wheel "$(ls dist/athena_server-*.whl)" | tee "$RUNNER_TEMP/install.log"
+
+      - name: brew and athena are on a new terminal's PATH
+        run: |
+          grep -F 'Installing Homebrew' "$RUNNER_TEMP/install.log"
+          echo "--- ~/.zprofile"; cat ~/.zprofile
+          fresh() { env -i HOME="$HOME" SHELL=/bin/zsh /bin/zsh -lc "$1"; }
+          brew=$(fresh 'command -v brew'); athena=$(fresh 'command -v athena')
+          echo "brew: $brew"; echo "athena: $athena"
+          test "$brew" = /opt/homebrew/bin/brew
+          test "$athena" = "$HOME/.local/bin/athena"
+          fresh 'brew --version && athena --help >/dev/null'
+
+      - name: The service answers
+        run: |
+          for _ in $(seq 1 45); do
+            curl -sf http://localhost:8420/api/health && exit 0
+            sleep 2
+          done
+          echo "::error::Athena didn't answer on :8420"
+          exit 1
+
+      - name: A second install changes nothing in the profile
+        run: |
+          before=$(cat ~/.zprofile)
+          bash scripts/install.sh --no-runtime --wheel "$(ls dist/athena_server-*.whl)"
+          test "$(cat ~/.zprofile)" = "$before"
+
+      - name: Uninstall keeps Homebrew, drops athena from PATH
+        run: |
+          bash scripts/install.sh --uninstall --purge
+          echo "--- ~/.zprofile"; cat ~/.zprofile
+          fresh() { env -i HOME="$HOME" SHELL=/bin/zsh /bin/zsh -lc "$1"; }
+          fresh 'brew --version'
+          if grep -qF '.local/bin' ~/.zprofile; then echo "::error::athena's PATH line is still in ~/.zprofile"; exit 1; fi
+
+      - name: Collect logs
+        if: always()
+        run: |
+          mkdir -p e2e-out
+          cp "$RUNNER_TEMP/install.log" ~/.zprofile e2e-out/ 2>/dev/null || true
+          cp "$HOME/Library/Application Support/Athena/logs/athena.log" e2e-out/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-homebrew-macos
+          path: e2e-out
+          if-no-files-found: warn
+
   # docs/specs/self-update.md: `athena update` against a local fake release. Wheel A is
   # installed with the installer; the script builds B (newer), a broken C (the server
   # exits at start) and D (wrong checksum), then checks the swap, the rollback with the

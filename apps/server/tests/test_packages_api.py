@@ -255,10 +255,12 @@ def test_icon_comes_from_the_stores_url_through_the_server(
     assert asked == [("https://dl.flathub.org/media/x/icon.png", ("flathub.org", "flatpak.org"))]
 
 
-def test_no_icon_is_404(client_for) -> None:
+def test_no_icon_is_204_not_an_error(client_for) -> None:
+    # 204, not 404: browsers log a 4xx image as a console error (the E2E smoke failed on it).
     client = client_for(linux_store(), info_runner)
     res = client.get("/api/packages/apt/icon", params={"name": "gojq"})
-    assert res.status_code == 404
+    assert res.status_code == 204 and res.content == b""
+    assert res.headers["x-athena-reason"] == "This package has no icon"
 
 
 def test_manager_logo(client_for, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -277,7 +279,7 @@ def test_manager_logo(client_for, monkeypatch: pytest.MonkeyPatch) -> None:
     res = client.get("/api/packages/apt/logo")
     assert res.status_code == 200 and res.content == b"ico"
     assert asked == [("https://www.debian.org/favicon.ico", ("debian.org",))]
-    assert client.get("/api/packages/snap/logo").status_code == 404  # not on this host
+    assert client.get("/api/packages/snap/logo").status_code == 204  # not on this host
 
 
 # ------------------------------------------------ changes with the computer's password
@@ -366,6 +368,7 @@ def test_logo_works_for_a_manager_that_needs_privilege_and_fails_quietly(
     monkeypatch.setattr(http, "fetch_image", fake_image)
     client = client_for(linux_store(root=False))  # apt and flatpak, apt needs root
     assert client.get("/api/packages/apt/logo").status_code == 200
-    # An unreachable site is a 404 (the page shows a letter), never a 502 console error.
+    # An unreachable site is "no image" (the page shows a letter): 204, never a 4xx or 5xx,
+    # which the browser logs as a console error.
     res = client.get("/api/packages/flatpak/logo")
-    assert res.status_code == 404 and "offline" in res.json()["detail"]
+    assert res.status_code == 204 and "offline" in res.headers["x-athena-reason"]

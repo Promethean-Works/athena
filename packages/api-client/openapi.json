@@ -2423,7 +2423,7 @@
           "packages"
         ],
         "summary": "Icon",
-        "description": "The package's icon from the manager's own store, fetched by the server (404 if none).",
+        "description": "The package's icon from the manager's own store, fetched by the server (204 if none).",
         "operationId": "getPackageIcon",
         "parameters": [
           {
@@ -2487,7 +2487,7 @@
           "packages"
         ],
         "summary": "Logo",
-        "description": "The manager's own logo from its official site. 404 when it has none or the site can't\nbe reached: the page falls back to a letter. It doesn't need the manager to be usable.",
+        "description": "The manager's own logo from its official site. 204 when it has none or the site can't\nbe reached: the page falls back to a letter. It doesn't need the manager to be usable.",
         "operationId": "getPackageManagerLogo",
         "parameters": [
           {

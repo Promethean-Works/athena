@@ -33,7 +33,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 
 ## Next
 
-**0.1.0 dry run (in progress):** installers now fetch pre-release wheels (`fix/installer-prerelease-wheel-name`). Without `--version` they fall back to the newest pre-release while no stable release exists (CI dry-runs it against a fake release server); not yet run against the real GitHub API. Installers now set up Homebrew and PATH (gotchas/installers.md); untested: a fresh-Mac brew install, Windows PATH. Still to do, by the maintainer: `prerelease: true` in `release-please-config.json` plus a `Release-As: 0.1.0-rc.1` footer (remove the flag before the real 0.1.0), merge the release PR, then `gh workflow run e2e.yml -f release_version=0.1.0-rc.1`.
+**0.1.0 dry run (in progress):** installers now fetch pre-release wheels (`fix/installer-prerelease-wheel-name`). Without `--version` they fall back to the newest pre-release while no stable release exists (CI dry-runs it against a fake release server); not yet run against the real GitHub API. Installers now set up Homebrew and PATH (gotchas/installers.md); a fresh-Mac brew install runs in the E2E `homebrew` job; Windows PATH untested. Still to do, by the maintainer: `prerelease: true` in `release-please-config.json` plus a `Release-As: 0.1.0-rc.1` footer (remove the flag before the real 0.1.0), merge the release PR, then `gh workflow run e2e.yml -f release_version=0.1.0-rc.1`.
 
 **Release 0.1.0:** `docs/plans/release-0.1.0.md` lists every Must/Should item and the release checklist; decisions are recorded at its end (backup in, no 2FA, rc first). Work the Must items before new features.
 

@@ -233,10 +233,15 @@ install_homebrew() {
       return
     fi
     # Homebrew's installer needs sudo but must not run as root. NONINTERACTIVE skips its
-    # "press RETURN" prompt, so ask for the password first (sudo reads it from the terminal,
-    # also under `curl | bash`).
-    # shellcheck disable=SC2024 # The redirect is sudo's own stdin: its password prompt reads the terminal.
-    sudo -v </dev/tty || die "Homebrew needs an administrator's password to install"
+    # "press RETURN" prompt and only uses sudo credentials that are already cached, so ask
+    # for the password first: sudo reads it from the terminal, also under `curl | bash`.
+    # Without a terminal (CI) that only works when sudo needs no password.
+    if ! sudo -n true 2>/dev/null; then
+      ( : </dev/tty ) 2>/dev/null \
+        || die "Homebrew needs an administrator's password: run the installer in a terminal, or install Homebrew first (https://brew.sh)"
+      # shellcheck disable=SC2024 # The redirect is sudo's own stdin: its password prompt reads the terminal.
+      sudo -v </dev/tty || die "Homebrew needs an administrator's password to install"
+    fi
     local tmp
     tmp="$(mktemp -d)"
     curl -fsSL -o "$tmp/install.sh" "$HOMEBREW_SCRIPT" || die "could not download $HOMEBREW_SCRIPT"
