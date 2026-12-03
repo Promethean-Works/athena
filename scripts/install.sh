@@ -11,8 +11,9 @@
 #      macOS: installs Colima + Docker CLI + Compose with Homebrew if missing.
 #   3. Installs uv (https://github.com/astral-sh/uv) if missing.
 #   4. Installs the Athena server from the GitHub release with `uv tool install`.
-#   5. macOS: puts Homebrew and the `athena` command on PATH in your shell profile
-#      (Linux installs `athena` to /usr/local/bin, which is already on PATH).
+#   5. macOS: puts Homebrew and the `athena` command on PATH in your shell profile.
+#      Linux: `athena` goes to /usr/local/bin, already on PATH; an installed Homebrew is
+#      added to the profile of the user who ran sudo.
 #   6. Registers Athena as a service: systemd on Linux (as root), launchd on macOS (as you).
 #
 # Windows: use install.ps1 instead.
@@ -270,10 +271,12 @@ install_runtime_macos() {
 }
 
 # The login profile of the user's shell: the file new terminal windows read PATH from.
+# bash reads ~/.bash_profile instead of ~/.profile when it exists, so a new ~/.bash_profile
+# would hide ~/.profile (on Ubuntu that is what loads ~/.bashrc): use it only if it's there.
 shell_profile() {
   case "$(basename "${SHELL:-/bin/zsh}")" in
     zsh) echo "${ZDOTDIR:-$HOME}/.zprofile" ;;
-    bash) echo "$HOME/.bash_profile" ;;
+    bash) if [ -e "$HOME/.bash_profile" ]; then echo "$HOME/.bash_profile"; else echo "$HOME/.profile"; fi ;;
     *) echo "$HOME/.profile" ;;
   esac
 }
@@ -304,6 +307,41 @@ setup_path_macos() {
       ;;
   esac
   say "Open a new terminal window to use athena and brew (or run: source $profile)"
+}
+
+# Prints a Linux Homebrew's brew binary: the shared prefix or the user's own one.
+find_linux_brew() {
+  local b
+  for b in /home/linuxbrew/.linuxbrew/bin/brew "$1/.linuxbrew/bin/brew"; do
+    if [ -x "$b" ]; then echo "$b"; return; fi
+  done
+}
+
+# Linux: the installer runs as root, but Homebrew belongs to the user who ran sudo, so a
+# Homebrew that is installed goes on that user's PATH (Athena's own command is already
+# in /usr/local/bin). Homebrew isn't installed on Linux: it refuses to run as root.
+setup_path_linux() {
+  local user="${SUDO_USER:-}" home="" shell="" brew profile existed=0
+  if [ -n "$user" ] && [ "$user" != root ] && has getent; then
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    shell="$(getent passwd "$user" | cut -d: -f7)"
+  fi
+  brew="$(find_linux_brew "${home:-/nonexistent}")"
+  [ -n "$brew" ] || return 0
+  if [ -z "$home" ]; then
+    say "Homebrew found. To put it on PATH, add to your shell profile: eval \"\$($brew shellenv)\""
+    return 0
+  fi
+  profile="$(HOME="$home" SHELL="$shell" ZDOTDIR="" shell_profile)"
+  if grep -qs 'brew shellenv' "$profile"; then
+    say "Homebrew is already on $user's PATH ($profile)"
+    return 0
+  fi
+  [ -e "$profile" ] && existed=1
+  add_profile_line "$profile" "eval \"\$($brew shellenv)\""
+  # A profile this script created as root must belong to the user.
+  if [ "$existed" -eq 0 ]; then run chown "$user:" "$profile"; fi
+  say "Open a new terminal window (as $user) to use brew (or run: source $profile)"
 }
 
 # Removes the `athena` PATH line this installer added. Homebrew's line stays:
@@ -466,7 +504,7 @@ main() {
   fi
   install_uv
   install_athena
-  if [ "$OS" = darwin ]; then setup_path_macos; fi
+  if [ "$OS" = darwin ]; then setup_path_macos; else setup_path_linux; fi
   print_done
 }
 
