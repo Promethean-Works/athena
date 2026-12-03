@@ -132,6 +132,7 @@
       "font": "फ़ॉन्ट",
       "headingFont": "शीर्षक फ़ॉन्ट",
       "sameAsBody": "मुख्य टेक्स्ट जैसा",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "कोने की गोलाई",
       "style": "स्टाइल",
       "styleValue": "Nova, Lucide आइकन के साथ",

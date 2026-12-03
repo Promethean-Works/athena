@@ -30,7 +30,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               render={<Link href="/" />}
             >
               <Logo className="size-6!" />
-              <span className="text-base font-semibold">Athena</span>
+              <span className="font-(family-name:--font-libre-baskerville) text-base font-bold">
+                Athena
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

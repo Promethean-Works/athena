@@ -132,6 +132,7 @@
       "font": "Tipo de letra",
       "headingFont": "Tipo de letra dos títulos",
       "sameAsBody": "Igual ao corpo",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Raio",
       "style": "Estilo",
       "styleValue": "Nova, com ícones Lucide",

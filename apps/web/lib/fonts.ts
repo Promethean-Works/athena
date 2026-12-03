@@ -26,6 +26,7 @@ import {
   Source_Sans_3,
   Space_Grotesk,
 } from "next/font/google"
+import localFont from "next/font/local"
 import type { PresetConfig } from "shadcn/preset"
 
 // Every font a shadcn preset can pick, self-hosted by next/font as `--font-<id>`.
@@ -192,6 +193,17 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-instrument-serif",
 })
 
+// Libre Baskerville Bold (SIL OFL, ./fonts/LibreBaskerville-OFL.txt) is the brand and default heading
+// font, shared by every Promethean Works product. It is not a shadcn preset font, so it is
+// loaded apart from presetFonts; the "inherit" heading setting maps to it (themes.css).
+const libreBaskerville = localFont({
+  src: "./fonts/LibreBaskerville.ttf",
+  weight: "400 700",
+  display: "swap",
+  preload: true,
+  variable: "--font-libre-baskerville",
+})
+
 /** By preset font id. `satisfies` fails the build if shadcn adds a font. */
 export const presetFonts = {
   inter,
@@ -223,6 +235,6 @@ export const presetFonts = {
 } satisfies Record<PresetConfig["font"], { variable: string }>
 
 /** Class names that define every `--font-<id>` variable; put them on <html>. */
-export const fontVariables = Object.values(presetFonts)
+export const fontVariables = [...Object.values(presetFonts), libreBaskerville]
   .map((f) => f.variable)
   .join(" ")

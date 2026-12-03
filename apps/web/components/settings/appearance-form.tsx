@@ -128,7 +128,7 @@ function FontSelect({
   const { t } = useTranslation("settings")
   const items = [
     ...(inherit
-      ? [{ value: "inherit", label: t("appearance.type.sameAsBody") }]
+      ? [{ value: "inherit", label: t("appearance.type.defaultHeading") }]
       : []),
     ...FONTS.map((f) => ({ value: f, label: label(f) })),
   ]

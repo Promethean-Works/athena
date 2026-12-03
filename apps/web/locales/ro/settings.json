@@ -134,6 +134,7 @@
       "font": "Font",
       "headingFont": "Font pentru titluri",
       "sameAsBody": "La fel ca textul",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Rază",
       "style": "Stil",
       "styleValue": "Nova, cu pictograme Lucide",

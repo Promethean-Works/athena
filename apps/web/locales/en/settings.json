@@ -132,6 +132,7 @@
       "font": "Font",
       "headingFont": "Heading font",
       "sameAsBody": "Same as body",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Radius",
       "style": "Style",
       "styleValue": "Nova, with Lucide icons",

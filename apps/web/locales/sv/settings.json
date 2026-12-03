@@ -132,6 +132,7 @@
       "font": "Typsnitt",
       "headingFont": "Rubriktypsnitt",
       "sameAsBody": "Samma som brödtext",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Hörnradie",
       "style": "Stil",
       "styleValue": "Nova, med Lucide-ikoner",

@@ -132,6 +132,7 @@
       "font": "Lettertype",
       "headingFont": "Koplettertype",
       "sameAsBody": "Gelijk aan lopende tekst",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Afronding",
       "style": "Stijl",
       "styleValue": "Nova, met Lucide-iconen",

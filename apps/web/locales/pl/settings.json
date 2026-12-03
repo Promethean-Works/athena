@@ -136,6 +136,7 @@
       "font": "Czcionka",
       "headingFont": "Czcionka nagłówków",
       "sameAsBody": "Jak tekst główny",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "Zaokrąglenie",
       "style": "Styl",
       "styleValue": "Nova, z ikonami Lucide",

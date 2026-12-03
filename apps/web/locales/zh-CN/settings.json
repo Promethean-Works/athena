@@ -130,6 +130,7 @@
       "font": "字体",
       "headingFont": "标题字体",
       "sameAsBody": "与正文相同",
+      "defaultHeading": "Default (Libre Baskerville)",
       "radius": "圆角",
       "style": "风格",
       "styleValue": "Nova，搭配 Lucide 图标",
