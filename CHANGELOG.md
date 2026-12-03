@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-rc.4](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.3...v0.1.0-rc.4) (2026-12-03)
+
+
+### Bug Fixes
+
+* **installer:** fall back to the newest pre-release when no stable release exists ([#367](https://github.com/Promethean-Works/athena/issues/367)) ([41e65b3](https://github.com/Promethean-Works/athena/commit/41e65b3ee087e2ccf8628bde4a8238ed4415dbba))
+
 ## [0.1.0-rc.3](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.2...v0.1.0-rc.3) (2026-12-03)
 
 
