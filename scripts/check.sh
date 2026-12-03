@@ -111,7 +111,7 @@ for part in "${PARTS[@]}"; do
       step "docs point at real files and names" node scripts/check-docs.mjs
       if has gitleaks; then step "no secrets in the tree (gitleaks)" gitleaks dir . --redact --no-banner --log-level warn; else missing "gitleaks" "not installed"; fi
       step ".claude/skills points at .agents/skills" test "$(readlink .claude/skills)" = "../.agents/skills"
-      if has shellcheck; then step "shellcheck" shellcheck scripts/*.sh; else missing "shellcheck" "not installed"; fi
+      if has shellcheck; then step "shellcheck" shellcheck scripts/*.sh scripts/tests/*.sh; else missing "shellcheck" "not installed"; fi
       if has actionlint; then step "actionlint" actionlint; else missing "actionlint" "not installed"; fi
       if has pwsh; then
         # shellcheck disable=SC2016 # PowerShell code: $i must reach pwsh unexpanded.
@@ -121,6 +121,7 @@ for part in "${PARTS[@]}"; do
         missing "PSScriptAnalyzer" "pwsh not installed; CI's Windows job is the first check"
       fi
       step "install.sh dry run" bash -c 'bash scripts/install.sh --dry-run --version 0.0.0 >/dev/null && bash scripts/install.sh --dry-run --version 0.1.0-rc.1 | grep -qF athena_server-0.1.0rc1-py3-none-any.whl && bash scripts/install.sh --dry-run --uninstall --purge >/dev/null'
+      step "install.sh PATH setup" bash scripts/tests/install-path.sh
       ;;
     web)
       [ -d node_modules ] || step "pnpm install" pnpm install --frozen-lockfile

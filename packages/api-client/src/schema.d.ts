@@ -1101,7 +1101,7 @@ export interface paths {
         };
         /**
          * Icon
-         * @description The package's icon from the manager's own store, fetched by the server (404 if none).
+         * @description The package's icon from the manager's own store, fetched by the server (204 if none).
          */
         get: operations["getPackageIcon"];
         put?: never;
@@ -1121,7 +1121,7 @@ export interface paths {
         };
         /**
          * Logo
-         * @description The manager's own logo from its official site. 404 when it has none or the site can't
+         * @description The manager's own logo from its official site. 204 when it has none or the site can't
          *     be reached: the page falls back to a letter. It doesn't need the manager to be usable.
          */
         get: operations["getPackageManagerLogo"];

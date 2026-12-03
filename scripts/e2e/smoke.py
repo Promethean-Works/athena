@@ -25,7 +25,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from playwright.sync_api import Page, expect, sync_playwright
+from playwright.sync_api import ConsoleMessage, Page, expect, sync_playwright
 
 USER = "admin"
 PASSWORD = "e2e-test-pass-1234"  # throwaway; the data dir is deleted afterwards
@@ -54,11 +54,16 @@ class Checks:
         self.console: list[str] = []
         self.server_errors: list[str] = []
 
+    def _on_console(self, page: Page, msg: ConsoleMessage) -> None:
+        if msg.type != "error":
+            return
+        # "Failed to load resource" doesn't name the resource; its location does.
+        source = msg.location.get("url") or ""
+        where = f" ({source})" if source and source != page.url else ""
+        self.console.append(f"{page.url}: {msg.text}{where}")
+
     def attach(self, page: Page) -> None:
-        page.on(
-            "console",
-            lambda m: self.console.append(f"{page.url}: {m.text}") if m.type == "error" else None,
-        )
+        page.on("console", lambda m: self._on_console(page, m))
         page.on("pageerror", lambda e: self.console.append(f"{page.url}: {e}"))
         page.on(
             "response",

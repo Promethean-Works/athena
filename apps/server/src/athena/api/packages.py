@@ -278,13 +278,21 @@ async def info(
     return fresh
 
 
+def _no_image(reason: str) -> Response:
+    """No image to show: 204, not 404. The `<img>` still fails over to the letter, but the
+    browser logs every 4xx image as a console error, so a store or site being down (or a
+    package without an icon) made every page that shows it look broken. The reason is in
+    the `X-Athena-Reason` header for debugging."""
+    return Response(status_code=status.HTTP_204_NO_CONTENT, headers={"X-Athena-Reason": reason})
+
+
 async def _fetched_image(url: str, hosts: tuple[str, ...]) -> Response:
-    """Fetch an image from a store. A failure is a plain 404, not an error: the UI shows a
-    letter instead, and a missing icon must not look like a broken page."""
+    """Fetch an image from a store. A failure is "no image" (204), not an error: the UI shows
+    a letter instead, and a missing icon must not look like a broken page."""
     try:
         return _image(*await http.fetch_image(url, hosts))
     except PackageError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+        return _no_image(str(exc))
 
 
 def _image(content: bytes, kind: str) -> Response:
@@ -299,22 +307,22 @@ async def icon(
     name: Annotated[str, Query(pattern=PACKAGE_NAME.pattern)],
     source: Annotated[str, Query(pattern=SOURCE_PATTERN)] | None = None,
 ) -> Response:
-    """The package's icon from the manager's own store, fetched by the server (404 if none)."""
+    """The package's icon from the manager's own store, fetched by the server (204 if none)."""
     pm, details = await _details(request, manager, name, source)
     if not details.icon_url:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "This package has no icon")
+        return _no_image("This package has no icon")
     return await _fetched_image(details.icon_url, pm.image_hosts())
 
 
 @router.get("/{manager}/logo", operation_id="getPackageManagerLogo", response_class=Response)
 async def logo(manager: ManagerId, request: Request) -> Response:
-    """The manager's own logo from its official site. 404 when it has none or the site can't
+    """The manager's own logo from its official site. 204 when it has none or the site can't
     be reached: the page falls back to a letter. It doesn't need the manager to be usable."""
     cls = MANAGERS.get(manager)
     caps = {c.id: c for c in await _capabilities(request)}
     cap = caps.get(f"packages.{manager}")
     if cls is None or cap is None or cap.status == "missing" or not cls.logo_url:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No logo for {manager}")
+        return _no_image(f"No logo for {manager}")
     return await _fetched_image(cls.logo_url, cls.image_hosts())
 
 

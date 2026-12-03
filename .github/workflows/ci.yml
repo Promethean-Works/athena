@@ -43,7 +43,7 @@ jobs:
           # Each job also reruns when this workflow changes.
           match() { echo "$files" | grep -qE "$1" && echo true || echo false; }
           {
-            echo "install=$(match '^(scripts/install\.(sh|ps1)|\.github/workflows/ci\.yml)$')"
+            echo "install=$(match '^(scripts/install\.(sh|ps1)|scripts/tests/install-path\.sh|\.github/workflows/ci\.yml)$')"
             echo "web=$(match '^(apps/web/|apps/server/|packages/|package\.json|pnpm-|\.github/workflows/ci\.yml)')"
             echo "server=$(match '^(apps/server/|catalog/|\.github/workflows/ci\.yml)')"
           } >> "$GITHUB_OUTPUT"
@@ -88,7 +88,7 @@ jobs:
           args: -color
 
       - name: Lint shell scripts (shellcheck)
-        run: shellcheck scripts/*.sh
+        run: shellcheck scripts/*.sh scripts/tests/*.sh
 
   install-scripts:
     name: install script (${{ matrix.os }})
@@ -112,6 +112,8 @@ jobs:
           # A pre-release tag v0.1.0-rc.1 holds the wheel athena_server-0.1.0rc1-...
           bash scripts/install.sh --dry-run --version 0.1.0-rc.1 | grep -F 'athena_server-0.1.0rc1-py3-none-any.whl'
           bash scripts/install.sh --dry-run --uninstall --purge
+          # macOS PATH setup in the shell profile (Homebrew and athena), add and remove.
+          bash scripts/tests/install-path.sh
           # With only pre-releases, `releases/latest` is 404: the newest pre-release is used.
           fake="$RUNNER_TEMP/releases" && mkdir -p "$fake" && printf '[\n  {\n    "tag_name": "v0.1.0-rc.3"\n  }\n]\n' > "$fake/releases"
           (cd "$fake" && python3 -m http.server 8431 --bind 127.0.0.1 >/dev/null 2>&1 &) && sleep 2
