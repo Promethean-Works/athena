@@ -25,11 +25,11 @@ irm https://github.com/Promethean-Works/athena/releases/latest/download/install.
 **Until 0.1.0 ships** only release candidates are published, and GitHub's `releases/latest` skips them, so the commands above answer 404. Use the newest release candidate instead:
 
 ```bash
-curl -fsSL https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.3/install.sh | bash # x-release-please-version
+curl -fsSL https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.4/install.sh | bash # x-release-please-version
 ```
 
 ```powershell
-irm https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.3/install.ps1 | iex # x-release-please-version
+irm https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.4/install.ps1 | iex # x-release-please-version
 ```
 
 The installer checks the download against the release's `SHA256SUMS` before installing it, then registers Athena to start automatically. Run the script with `--help` (`-Help` on Windows) to see every option: a specific version, a dry run, skipping the container runtime (`--no-runtime`), and uninstall.
