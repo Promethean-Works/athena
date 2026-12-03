@@ -32,7 +32,9 @@
           "type": "json",
           "path": "apps/web/package.json",
           "jsonpath": "$.version"
-        }
+        },
+        "README.md",
+        "docs/user-guide/getting-started.md"
       ],
       "initial-version": "0.1.0",
       "prerelease": true

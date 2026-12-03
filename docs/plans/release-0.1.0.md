@@ -86,7 +86,7 @@ From `docs/plans/improvements.md` phase 2 and the backlog: 2FA and passkeys, use
 1. Every **Must** item above is ticked and `main` is green on all CI OSes, E2E and CodeQL.
 2. Pre-release `0.1.0-rc.1` published; E2E against the published assets passes on all four runners; one by-hand install on a real Pi and a real Windows PC.
 3. Upgrade rc.1 → rc.2 with apps and a backup in place; restore still works.
-4. README and screenshots updated; STATUS points at 0.2.0.
+4. README and screenshots updated (remove the "Until 0.1.0 ships" install block from `README.md` and `docs/user-guide/getting-started.md`, and their `extra-files` entries in `release-please-config.json`); STATUS points at 0.2.0.
 5. The maintainer merges #3. The release workflow uploads assets and publishes; the post-release E2E passes.
 6. Announce (README badge, GitHub release notes edited for humans on top of the generated changelog).
 

@@ -33,7 +33,8 @@ Athena installer (Linux / macOS)
 Usage: install.sh [options]
 
 Options:
-  --version <x.y.z>  Install a specific version (default: latest release)
+  --version <x.y.z>  Install a specific version (default: latest release, or
+                     the newest pre-release while there is no stable one)
   --wheel <path|url> Install this server wheel instead of a release
                      (from scripts/build-wheel.sh; for testing unreleased code)
   --no-runtime       Don't install a container runtime (Docker Engine / Colima)
@@ -155,9 +156,20 @@ resolve_version() {
   if [ -n "$VERSION" ]; then return; fi
   say "Looking up the latest Athena release"
   has curl || die "curl is required"
-  VERSION="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null \
-    | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1)" || true
+  local api="${ATHENA_RELEASES_API:-https://api.github.com/repos/$REPO}"
+  # `releases/latest` skips pre-releases, so while only release candidates exist
+  # (v0.1.0-rc.N) it answers 404; then take the newest release of any kind.
+  VERSION="$(curl -fsSL "$api/releases/latest" 2>/dev/null | release_tag)" || true
+  if [ -z "$VERSION" ]; then
+    VERSION="$(curl -fsSL "$api/releases?per_page=1" 2>/dev/null | release_tag)" || true
+    [ -z "$VERSION" ] || say "No stable release yet; using pre-release $VERSION"
+  fi
   [ -n "$VERSION" ] || die "no Athena release found yet at https://github.com/$REPO/releases"
+}
+
+# Prints the version from the first "tag_name" in GitHub release JSON on stdin.
+release_tag() {
+  sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n1
 }
 
 install_runtime_linux() {

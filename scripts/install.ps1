@@ -16,7 +16,8 @@
       4. Registers Athena to start at logon for the current user.
 
 .PARAMETER Version
-    Install a specific version (default: latest release).
+    Install a specific version (default: latest release, or the newest pre-release
+    while there is no stable one).
 .PARAMETER Wheel
     Install this server wheel (a path or URL) instead of a release. For testing unreleased
     code built with scripts/build-wheel.sh.
@@ -91,13 +92,29 @@ function Resolve-AthenaVersion {
     }
     if ($script:Version) { $script:Version = $script:Version.TrimStart('v'); return }
     Write-Step 'Looking up the latest Athena release'
+    $api = if ($env:ATHENA_RELEASES_API) { $env:ATHENA_RELEASES_API } else { "https://api.github.com/repos/$Repo" }
+    $headers = @{ 'User-Agent' = 'athena-installer' }
     try {
-        $release = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -Headers @{ 'User-Agent' = 'athena-installer' }
+        $release = Invoke-RestMethod "$api/releases/latest" -Headers $headers
+        $script:Version = $release.tag_name.TrimStart('v')
+        return
+    }
+    catch {
+        # `releases/latest` skips pre-releases, so while only release candidates exist
+        # (v0.1.0-rc.N) it answers 404; then take the newest release of any kind.
+        Write-Verbose "releases/latest: $_"
+    }
+    try {
+        # Assigned first: Windows PowerShell 5.1 writes a JSON array to the pipeline as one object.
+        $releases = Invoke-RestMethod "$api/releases?per_page=1" -Headers $headers
+        $release = @($releases)[0]
         $script:Version = $release.tag_name.TrimStart('v')
     }
     catch {
         throw "No Athena release found yet at https://github.com/$Repo/releases"
     }
+    if (-not $script:Version) { throw "No Athena release found yet at https://github.com/$Repo/releases" }
+    Write-Step "No stable release yet; using pre-release $script:Version"
 }
 
 # Windows: detect only (see docs/design/decisions.md).
