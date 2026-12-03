@@ -24,7 +24,6 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Dashboard: touch dragging on phone; app "update available" badge (`AppOut` lacks the field).
 - Webhook app restart took 10 min, `GET /api/automation/jobs` hung (slow Colima).
 - Agent tooling: after merge, run `node scripts/agents-setup.mjs` and `hermes mcp remove github`; approve the Hermes hook once.
-- Fix the ESLint config: `pnpm lint` skips `apps/web` `.tsx` (gotchas/web.md) — **fixed in PR #347**.
 - Not verified: Windows terminal (ConPTY + PowerShell) beyond CI's pty tests; container shell in WSL.
 - Not yet verified for real: other Linux system managers' install/uninstall (dnf, pacman, zypper, apk; apt checked in Lima VM, see #26) and every Windows manager (hand-written fixtures; CI runs choco/winget reads on Windows).
 - Not verified in browser: compose variant picker (#109), cloud wizard (#97), remote cards (#92) with a real remote.
@@ -34,7 +33,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 
 ## Next
 
-**0.1.0 dry run (in progress):** installers now fetch pre-release wheels (`fix/installer-prerelease-wheel-name`). Without `--version` they fall back to the newest pre-release while no stable release exists (CI dry-runs it against a fake release server); not yet run against the real GitHub API. Still to do, by the maintainer: `prerelease: true` in `release-please-config.json` plus a `Release-As: 0.1.0-rc.1` footer (remove the flag before the real 0.1.0), merge the release PR, then `gh workflow run e2e.yml -f release_version=0.1.0-rc.1`.
+**0.1.0 dry run (in progress):** installers now fetch pre-release wheels (`fix/installer-prerelease-wheel-name`). Without `--version` they fall back to the newest pre-release while no stable release exists (CI dry-runs it against a fake release server); not yet run against the real GitHub API. Installers now set up Homebrew and PATH (gotchas/installers.md); untested: a fresh-Mac brew install, Windows PATH. Still to do, by the maintainer: `prerelease: true` in `release-please-config.json` plus a `Release-As: 0.1.0-rc.1` footer (remove the flag before the real 0.1.0), merge the release PR, then `gh workflow run e2e.yml -f release_version=0.1.0-rc.1`.
 
 **Release 0.1.0:** `docs/plans/release-0.1.0.md` lists every Must/Should item and the release checklist; decisions are recorded at its end (backup in, no 2FA, rc first). Work the Must items before new features.
 

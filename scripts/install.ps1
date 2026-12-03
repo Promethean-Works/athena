@@ -14,6 +14,7 @@
       2. Installs uv (https://github.com/astral-sh/uv) if missing.
       3. Installs the Athena server from the GitHub release with `uv tool install`.
       4. Registers Athena to start at logon for the current user.
+      5. Adds Athena's bin folder (athena.exe) to your user PATH.
 
 .PARAMETER Version
     Install a specific version (default: latest release, or the newest pre-release
@@ -160,6 +161,38 @@ function Install-Uv {
     }
 }
 
+# The user's own PATH entries (HKCU), as stored: without the machine entries.
+function Get-UserPath {
+    $path = [Environment]::GetEnvironmentVariable('Path', 'User')
+    if ($path) { return @($path -split ';' | Where-Object { $_ }) }
+    return @()
+}
+
+# Puts Athena's bin folder (athena.exe, and uv.exe when the installer added it) on the user PATH.
+function Register-AthenaPath {
+    $entries = Get-UserPath
+    if ($entries -contains $BinDir) {
+        Write-Step "$BinDir is already on your PATH"
+    }
+    else {
+        Write-Step "Adding $BinDir to your PATH"
+        Invoke-Step "set user PATH += $BinDir" {
+            [Environment]::SetEnvironmentVariable('Path', (@($entries) + $BinDir) -join ';', 'User')
+        }
+    }
+    # This window too; new terminals read the user PATH themselves.
+    if (-not $DryRun -and (($env:Path -split ';') -notcontains $BinDir)) { $env:Path = "$env:Path;$BinDir" }
+}
+
+function Unregister-AthenaPath {
+    $entries = Get-UserPath
+    if ($entries -notcontains $BinDir) { return }
+    Write-Step "Removing $BinDir from your PATH"
+    Invoke-Step "set user PATH -= $BinDir" {
+        [Environment]::SetEnvironmentVariable('Path', (@($entries | Where-Object { $_ -ne $BinDir })) -join ';', 'User')
+    }
+}
+
 # Keeps Athena's Python, tools and entry point in Athena-owned directories.
 function Use-UvEnvironment {
     $env:UV_TOOL_DIR = Join-Path $InstallRoot 'tools'
@@ -252,6 +285,7 @@ function Uninstall-Athena([bool]$PurgeData) {
         Invoke-Step 'uv tool uninstall athena-server' { & $uvPath tool uninstall athena-server }
     }
     Invoke-Step "remove $InstallRoot" { Remove-Item -Recurse -Force $InstallRoot -ErrorAction SilentlyContinue }
+    Unregister-AthenaPath
     if ($PurgeData) {
         Write-Step "Deleting data in $DataDir"
         Invoke-Step "remove $DataDir" { Remove-Item -Recurse -Force $DataDir -ErrorAction SilentlyContinue }
@@ -280,6 +314,7 @@ Resolve-AthenaVersion
 Find-ContainerRuntime
 Install-Uv
 Install-Athena
+Register-AthenaPath
 
 $ip = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
     Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |

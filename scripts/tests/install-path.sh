@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Tests install.sh's macOS PATH setup (shell profile lines) without installing anything.
+# Runs on any OS: it loads the installer's functions and points HOME at a temp folder.
+#   bash scripts/tests/install-path.sh
+# The profile lines are matched literally ($HOME must not expand), and DRY_RUN, BIN_DIR
+# and BREW are read by the sourced installer functions.
+# shellcheck disable=SC2016,SC2034
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+# Everything but the last line (`main "$@"`), so only the functions load.
+sed '$d' "$here/../install.sh" > "$work/lib.sh"
+# shellcheck disable=SC1091
+source "$work/lib.sh"
+
+fail() { printf 'FAIL: %s\n--- profile:\n%s\n' "$1" "$(cat "$PROFILE" 2>/dev/null)" >&2; exit 1; }
+count() { grep -cF "$1" "$PROFILE" || true; }
+
+export HOME="$work/home" SHELL=/bin/zsh
+unset ZDOTDIR || true
+mkdir -p "$HOME"
+PROFILE="$HOME/.zprofile"
+DRY_RUN=0 BIN_DIR="$HOME/.local/bin" BREW=/opt/homebrew/bin/brew
+printf 'export KEEP=1\n' > "$PROFILE"
+
+setup_path_macos >/dev/null
+[ "$(count 'eval "$(/opt/homebrew/bin/brew shellenv)"')" = 1 ] || fail "brew shellenv line not added once"
+[ "$(count 'export PATH="$HOME/.local/bin:$PATH"')" = 1 ] || fail "athena PATH line not added once"
+
+setup_path_macos >/dev/null
+[ "$(count 'brew shellenv')" = 1 ] || fail "a second install added the brew line again"
+[ "$(count '.local/bin')" = 1 ] || fail "a second install added the athena line again"
+
+remove_path_macos >/dev/null
+[ "$(count '.local/bin')" = 0 ] || fail "uninstall left the athena PATH line"
+[ "$(count 'brew shellenv')" = 1 ] || fail "uninstall removed Homebrew's line (Homebrew stays installed)"
+[ "$(count 'export KEEP=1')" = 1 ] || fail "uninstall touched the user's own lines"
+
+# A profile that already sets up brew and ~/.local/bin is left alone.
+printf 'eval "$(/usr/local/bin/brew shellenv)"\nexport PATH="$HOME/.local/bin:$PATH"\n' > "$PROFILE"
+before="$(cat "$PROFILE")"
+setup_path_macos >/dev/null
+[ "$(cat "$PROFILE")" = "$before" ] || fail "changed a profile that already had both"
+remove_path_macos >/dev/null
+[ "$(cat "$PROFILE")" = "$before" ] || fail "uninstall removed a line the user wrote"
+
+# bash users get ~/.bash_profile.
+SHELL=/bin/bash
+[ "$(shell_profile)" = "$HOME/.bash_profile" ] || fail "bash profile is not ~/.bash_profile"
+
+# A dry run writes nothing.
+SHELL=/bin/zsh DRY_RUN=1
+rm -f "$PROFILE"
+setup_path_macos >/dev/null
+[ ! -e "$PROFILE" ] || fail "dry run wrote the profile"
+
+echo "install-path: ok"

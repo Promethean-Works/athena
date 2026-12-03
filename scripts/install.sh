@@ -6,11 +6,14 @@
 #   sudo bash install.sh --wheel dist/athena_server-0.2.0-py3-none-any.whl   # unreleased build
 #
 # What it does:
-#   1. Linux: installs Docker Engine if missing (skip with --no-runtime).
+#   1. macOS: installs Homebrew if missing.
+#   2. Linux: installs Docker Engine if missing (skip with --no-runtime).
 #      macOS: installs Colima + Docker CLI + Compose with Homebrew if missing.
-#   2. Installs uv (https://github.com/astral-sh/uv) if missing.
-#   3. Installs the Athena server from the GitHub release with `uv tool install`.
-#   4. Registers Athena as a service: systemd on Linux (as root), launchd on macOS (as you).
+#   3. Installs uv (https://github.com/astral-sh/uv) if missing.
+#   4. Installs the Athena server from the GitHub release with `uv tool install`.
+#   5. macOS: puts Homebrew and the `athena` command on PATH in your shell profile
+#      (Linux installs `athena` to /usr/local/bin, which is already on PATH).
+#   6. Registers Athena as a service: systemd on Linux (as root), launchd on macOS (as you).
 #
 # Windows: use install.ps1 instead.
 
@@ -18,6 +21,7 @@ set -euo pipefail
 
 REPO="Promethean-Works/athena"
 PORT=8420
+HOMEBREW_SCRIPT="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 
 VERSION=""
 WHEEL=""
@@ -124,6 +128,12 @@ detect_platform() {
   say "Platform: $OS/$ARCH ($DISTRO)"
 }
 
+# Marks the PATH lines this installer adds to a shell profile, so uninstall finds them.
+PATH_MARK="# Added by the Athena installer"
+# The line that puts `athena` (in ~/.local/bin on macOS) on PATH; $HOME expands when the profile runs.
+# shellcheck disable=SC2016
+ATHENA_PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
+
 # Linux runs Athena as a root service; macOS runs it as the logged-in user.
 check_privileges() {
   if [ "$OS" = linux ] && [ "$(id -u)" -ne 0 ]; then
@@ -200,18 +210,56 @@ install_runtime_linux() {
   fi
 }
 
+# Prints the brew binary, also when Homebrew is installed but not on this shell's PATH.
+find_brew() {
+  if has brew; then command -v brew; return; fi
+  local b
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$b" ]; then echo "$b"; return; fi
+  done
+}
+
+# Installs Homebrew if missing and puts it on this script's PATH.
+install_homebrew() {
+  BREW="$(find_brew)"
+  if [ -n "$BREW" ]; then
+    say "Homebrew found: $("$BREW" --version 2>/dev/null | head -n1)"
+  else
+    say "Installing Homebrew"
+    if [ "$DRY_RUN" -eq 1 ]; then
+      printf '  [dry-run] sudo -v; curl -fsSL %s | NONINTERACTIVE=1 bash\n' "$HOMEBREW_SCRIPT"
+      BREW=/opt/homebrew/bin/brew
+      [ "$ARCH" = arm64 ] || BREW=/usr/local/bin/brew
+      return
+    fi
+    # Homebrew's installer needs sudo but must not run as root. NONINTERACTIVE skips its
+    # "press RETURN" prompt, so ask for the password first (sudo reads it from the terminal,
+    # also under `curl | bash`).
+    # shellcheck disable=SC2024 # The redirect is sudo's own stdin: its password prompt reads the terminal.
+    sudo -v </dev/tty || die "Homebrew needs an administrator's password to install"
+    local tmp
+    tmp="$(mktemp -d)"
+    curl -fsSL -o "$tmp/install.sh" "$HOMEBREW_SCRIPT" || die "could not download $HOMEBREW_SCRIPT"
+    NONINTERACTIVE=1 /bin/bash "$tmp/install.sh" </dev/null || die "the Homebrew installer failed"
+    rm -rf "$tmp"
+    BREW="$(find_brew)"
+    [ -n "$BREW" ] || die "Homebrew was installed but its brew command wasn't found"
+  fi
+  # brew shellenv sets PATH, MANPATH and HOMEBREW_* for the rest of this script.
+  eval "$("$BREW" shellenv)"
+}
+
 install_runtime_macos() {
   if has colima && has docker; then
     local colima_version
     colima_version="$(colima version 2>/dev/null || true)"
     say "Colima found: ${colima_version%%$'\n'*}"
   else
-    has brew || die "Homebrew is required to install Colima: see https://brew.sh, then re-run this installer (or use --no-runtime)"
     say "Installing Colima, Docker CLI and Docker Compose with Homebrew"
-    run brew install colima docker docker-compose
+    run "$BREW" install colima docker docker-compose
     # Make `docker compose` (plugin form) find Homebrew's compose binary.
     run mkdir -p "$HOME/.docker/cli-plugins"
-    run ln -sfn "$(brew --prefix)/opt/docker-compose/bin/docker-compose" "$HOME/.docker/cli-plugins/docker-compose"
+    run ln -sfn "$("$BREW" --prefix 2>/dev/null || dirname "$(dirname "$BREW")")/opt/docker-compose/bin/docker-compose" "$HOME/.docker/cli-plugins/docker-compose"
   fi
   if has colima && colima status >/dev/null 2>&1; then
     say "Colima is running"
@@ -219,6 +267,63 @@ install_runtime_macos() {
     say "Starting Colima"
     run colima start
   fi
+}
+
+# The login profile of the user's shell: the file new terminal windows read PATH from.
+shell_profile() {
+  case "$(basename "${SHELL:-/bin/zsh}")" in
+    zsh) echo "${ZDOTDIR:-$HOME}/.zprofile" ;;
+    bash) echo "$HOME/.bash_profile" ;;
+    *) echo "$HOME/.profile" ;;
+  esac
+}
+
+# Appends one line, tagged with PATH_MARK, to the shell profile.
+add_profile_line() {
+  local profile="$1" line="$2"
+  say "Adding to $profile: $line"
+  if [ "$DRY_RUN" -eq 1 ]; then return; fi
+  printf '\n%s\n%s\n' "$PATH_MARK" "$line" >> "$profile"
+}
+
+# macOS: puts Homebrew and the `athena` command on PATH for new terminals.
+setup_path_macos() {
+  local profile
+  profile="$(shell_profile)"
+  if [ -n "${BREW:-}" ] && ! grep -qs 'brew shellenv' "$profile"; then
+    add_profile_line "$profile" "eval \"\$($BREW shellenv)\""
+  fi
+  # The login PATH without this script's changes: a fresh login shell's PATH.
+  # shellcheck disable=SC2016 # $PATH must expand in the login shell, not here.
+  case ":$(env -i HOME="$HOME" /bin/sh -lc 'echo "$PATH"' 2>/dev/null):" in
+    *":$BIN_DIR:"*) ;;
+    *)
+      if ! grep -qsF "$BIN_DIR" "$profile" && ! grep -qsF "\$HOME/.local/bin" "$profile"; then
+        add_profile_line "$profile" "$ATHENA_PATH_LINE"
+      fi
+      ;;
+  esac
+  say "Open a new terminal window to use athena and brew (or run: source $profile)"
+}
+
+# Removes the `athena` PATH line this installer added. Homebrew's line stays:
+# Homebrew isn't uninstalled.
+remove_path_macos() {
+  local profile tmp
+  profile="$(shell_profile)"
+  grep -qsF "$PATH_MARK" "$profile" || return 0
+  grep -qsF "$ATHENA_PATH_LINE" "$profile" || return 0
+  say "Removing Athena's PATH line from $profile"
+  if [ "$DRY_RUN" -eq 1 ]; then return; fi
+  tmp="$(mktemp)"
+  awk -v mark="$PATH_MARK" -v line="$ATHENA_PATH_LINE" '
+    $0 == mark { held = $0; next }
+    held != "" && $0 == line { held = ""; next }
+    held != "" { print held; held = "" }
+    { print }
+    END { if (held != "") print held }
+  ' "$profile" > "$tmp" && cat "$tmp" > "$profile"
+  rm -f "$tmp"
 }
 
 install_uv() {
@@ -320,13 +425,14 @@ uninstall_athena() {
     run "$UV" tool uninstall athena-server || true
   fi
   run rm -rf "$INSTALL_ROOT"
+  if [ "$OS" = darwin ]; then remove_path_macos; fi
   if [ "$PURGE" -eq 1 ]; then
     say "Deleting data in $DATA_DIR"
     run rm -rf "$DATA_DIR"
   else
     say "Kept your data in $DATA_DIR (use --uninstall --purge to delete it)"
   fi
-  say "Athena was removed. The container runtime was left installed."
+  say "Athena was removed. The container runtime (and on macOS, Homebrew) was left installed."
 }
 
 print_done() {
@@ -354,11 +460,13 @@ main() {
     return
   fi
   resolve_version
+  if [ "$OS" = darwin ]; then install_homebrew; fi
   if [ "$NO_RUNTIME" -eq 0 ]; then
     if [ "$OS" = linux ]; then install_runtime_linux; else install_runtime_macos; fi
   fi
   install_uv
   install_athena
+  if [ "$OS" = darwin ]; then setup_path_macos; fi
   print_done
 }
 
