@@ -132,7 +132,7 @@ jobs:
         run: |
           ./scripts/install.ps1 -DryRun -Version 0.0.0
           # A pre-release tag v0.1.0-rc.1 holds the wheel athena_server-0.1.0rc1-...
-          $out = ./scripts/install.ps1 -DryRun -Version 0.1.0-rc.1 | Out-String
+          $out = ./scripts/install.ps1 -DryRun -Version 0.1.0-rc.1 6>&1 | Out-String
           if ($out -notmatch [regex]::Escape('athena_server-0.1.0rc1-py3-none-any.whl')) { Write-Error "wrong pre-release wheel name: $out" }
           ./scripts/install.ps1 -DryRun -Uninstall -Purge
           # With only pre-releases, `releases/latest` is 404: the newest pre-release is used.

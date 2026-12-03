@@ -49,6 +49,16 @@ curl -fsSL https://github.com/Promethean-Works/athena/releases/latest/download/i
 irm https://github.com/Promethean-Works/athena/releases/latest/download/install.ps1 | iex
 ```
 
+**Until 0.1.0 ships** only release candidates are published, and GitHub's `releases/latest` skips them, so the commands above answer 404. Use the newest release candidate instead:
+
+```bash
+curl -fsSL https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.3/install.sh | bash # x-release-please-version
+```
+
+```powershell
+irm https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.3/install.ps1 | iex # x-release-please-version
+```
+
 Then open `http://<your-server-ip>:8420`. The first visit asks you to create the administrator account. Run the script with `--help` (or `-Help` on Windows) to see options such as a specific version, a dry run, or uninstall. The installer checks the wheel against the release's `SHA256SUMS` before installing it.
 
 **Upgrade:** run the install command again. It installs the latest release over the old one (or pass `--version <x.y.z>`; `-Version` on Windows) and keeps your data.
