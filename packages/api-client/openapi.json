@@ -14404,7 +14404,7 @@
           "tunnel_port": {
             "type": "integer",
             "title": "Tunnel Port",
-            "default": 8420
+            "default": 80
           },
           "tunnel_secrets_set": {
             "items": {

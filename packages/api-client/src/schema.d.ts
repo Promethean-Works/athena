@@ -5460,7 +5460,7 @@ export interface components {
             tunnel_auto_start: boolean;
             /**
              * Tunnel Port
-             * @default 8420
+             * @default 80
              */
             tunnel_port: number;
             /**

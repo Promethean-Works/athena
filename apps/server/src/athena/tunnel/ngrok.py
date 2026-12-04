@@ -202,7 +202,7 @@ class NgrokTunnelProvider(TunnelProvider):
         self,
         job: Any,
         enabled: bool,
-        port: int = 8420,
+        port: int = 80,
         provider_config: dict | None = None,
     ) -> None:
         """Configure systemd/launchd/Task Scheduler for auto-start.
