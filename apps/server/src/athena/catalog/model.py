@@ -130,6 +130,7 @@ class ProfileMeta(BaseModel):
 
 class CommandInstall(BaseModel):
     """How a ``kind: command`` app is installed on the host (argv only, never a shell)."""
+
     argv: list[str] = Field(min_length=1)
     """Command + arguments to install (e.g. ``["brew", "install", "foo"]``)."""
     detect: list[str] | None = None
