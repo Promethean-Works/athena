@@ -327,7 +327,7 @@ export function TunnelCard() {
   // Typed fields stay a draft until Save: typing used to send a request per
   // keystroke and lock the field while each one ran.
   const [config, setConfig] = React.useState<Config>({})
-  const [port, setPort] = React.useState("8420")
+  const [port, setPort] = React.useState("80")
 
   const refreshStatus = React.useCallback(async () => {
     const { data } = await api.GET("/api/tunnel/status")
@@ -336,7 +336,7 @@ export function TunnelCard() {
 
   const loadDraft = (data: SystemSettings) => {
     setConfig(data.tunnel_config ?? {})
-    setPort(String(data.tunnel_port ?? 8420))
+    setPort(String(data.tunnel_port ?? 80))
   }
 
   React.useEffect(() => {
@@ -358,7 +358,7 @@ export function TunnelCard() {
   const dirty =
     settings !== null &&
     (!sameJson(config, settings.tunnel_config ?? {}) ||
-      portNumber !== (settings.tunnel_port ?? 8420))
+      portNumber !== (settings.tunnel_port ?? 80))
 
   async function save(
     next: Partial<SystemSettings>,

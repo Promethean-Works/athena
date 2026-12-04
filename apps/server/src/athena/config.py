@@ -17,7 +17,7 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-DEFAULT_PORT = 8420
+DEFAULT_PORT = 80
 
 
 def default_data_dir() -> Path:
