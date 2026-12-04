@@ -62,6 +62,8 @@ class App(SQLModel, table=True):
     """Compose project name: lowercase letters, digits, dash and underscore."""
     source: str = Field(default="compose", max_length=16)
     """How it was created: "compose", "docker-run" or "catalog"."""
+    kind: str = Field(default="compose", max_length=16)
+    """Install kind: "compose" (Docker), "command" (argv) or "package" (host manager)."""
     catalog_id: str | None = Field(default=None, max_length=128)
     """For catalog installs: "<catalog>/<app id>", e.g. "builtin/jellyfin"."""
     created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime(timezone=True))
