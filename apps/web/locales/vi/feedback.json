@@ -43,6 +43,7 @@
     "prepareFailed": "Không thể chuẩn bị báo cáo",
     "logsFailed": "Không thể tải nhật ký: {{error}}",
     "appNotFound": "không tìm thấy ứng dụng",
-    "noContainers": "Không tìm thấy container nào của ứng dụng này."
+    "noContainers": "Không tìm thấy container nào của ứng dụng này.",
+    "includeLogs_one": "Include the last {{count}} log line"
   }
 }

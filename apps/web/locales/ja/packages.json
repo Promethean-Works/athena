@@ -53,7 +53,8 @@
     "uninstallTitle": "{{name}} をアンインストールしますか？",
     "uninstallDescription": "このサーバーから削除されます。依存するパッケージも削除される場合があります。",
     "upgradeAllTitle": "{{manager}} のパッケージをすべてアップグレードしますか？",
-    "upgradeAllDescription_other": "{{count}} 個のパッケージがアップグレードされます。時間がかかる場合があります。"
+    "upgradeAllDescription_other": "{{count}} 個のパッケージがアップグレードされます。時間がかかる場合があります。",
+    "upgradeAllDescription_one": "{{count}} package will be upgraded. This can take a while."
   },
   "details": {
     "button": "詳細",

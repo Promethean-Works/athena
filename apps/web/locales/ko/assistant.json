@@ -67,7 +67,8 @@
     "outputTokens": "출력 토큰",
     "tokens_other": "토큰 {{formatted}}개",
     "limitReached": "이 대화가 지출 한도에 도달했어요. 새 대화를 시작하거나 <settings>설정 → AI</settings>에서 한도를 올리세요.",
-    "limitNotApplicable": "지출 한도({{limit}})를 이 모델에는 적용할 수 없어요."
+    "limitNotApplicable": "지출 한도({{limit}})를 이 모델에는 적용할 수 없어요.",
+    "tokens_one": "{{formatted}} token"
   },
   "steps": {
     "thinking": "생각 중",
@@ -96,27 +97,78 @@
         "running": "이 서버가 할 수 있는 일을 확인하는 중",
         "done": "이 서버가 할 수 있는 일을 확인함"
       },
-      "getSystemStats": { "running": "시스템 통계를 읽는 중", "done": "시스템 통계를 읽음" },
-      "listApps": { "running": "앱 목록을 가져오는 중", "done": "앱 목록을 가져옴" },
-      "appLogs": { "running": "앱 로그를 읽는 중", "done": "앱 로그를 읽음" },
-      "listFileLocations": { "running": "파일 위치 목록을 가져오는 중", "done": "파일 위치 목록을 가져옴" },
-      "listFiles": { "running": "파일 목록을 가져오는 중", "done": "파일 목록을 가져옴" },
-      "readFile": { "running": "파일을 읽는 중", "done": "파일을 읽음" },
-      "writeFile": { "running": "파일을 쓰는 중", "done": "파일을 씀" },
-      "editFile": { "running": "파일을 편집하는 중", "done": "파일을 편집함" },
-      "listDirectory": { "running": "폴더 목록을 가져오는 중", "done": "폴더 목록을 가져옴" },
-      "createDirectory": { "running": "폴더를 만드는 중", "done": "폴더를 만듦" },
-      "searchStore": { "running": "앱 스토어를 검색하는 중", "done": "앱 스토어를 검색함" },
-      "readToolResult": { "running": "저장된 도구 결과를 읽는 중", "done": "저장된 도구 결과를 읽음" },
-      "askUserQuestion": { "running": "답변을 기다리는 중", "done": "질문함" },
-      "advisor": { "running": "조언자에게 묻는 중", "done": "조언자에게 물음" },
+      "getSystemStats": {
+        "running": "시스템 통계를 읽는 중",
+        "done": "시스템 통계를 읽음"
+      },
+      "listApps": {
+        "running": "앱 목록을 가져오는 중",
+        "done": "앱 목록을 가져옴"
+      },
+      "appLogs": {
+        "running": "앱 로그를 읽는 중",
+        "done": "앱 로그를 읽음"
+      },
+      "listFileLocations": {
+        "running": "파일 위치 목록을 가져오는 중",
+        "done": "파일 위치 목록을 가져옴"
+      },
+      "listFiles": {
+        "running": "파일 목록을 가져오는 중",
+        "done": "파일 목록을 가져옴"
+      },
+      "readFile": {
+        "running": "파일을 읽는 중",
+        "done": "파일을 읽음"
+      },
+      "writeFile": {
+        "running": "파일을 쓰는 중",
+        "done": "파일을 씀"
+      },
+      "editFile": {
+        "running": "파일을 편집하는 중",
+        "done": "파일을 편집함"
+      },
+      "listDirectory": {
+        "running": "폴더 목록을 가져오는 중",
+        "done": "폴더 목록을 가져옴"
+      },
+      "createDirectory": {
+        "running": "폴더를 만드는 중",
+        "done": "폴더를 만듦"
+      },
+      "searchStore": {
+        "running": "앱 스토어를 검색하는 중",
+        "done": "앱 스토어를 검색함"
+      },
+      "readToolResult": {
+        "running": "저장된 도구 결과를 읽는 중",
+        "done": "저장된 도구 결과를 읽음"
+      },
+      "askUserQuestion": {
+        "running": "답변을 기다리는 중",
+        "done": "질문함"
+      },
+      "advisor": {
+        "running": "조언자에게 묻는 중",
+        "done": "조언자에게 물음"
+      },
       "runWorkflow": {
         "running": "도우미들이 함께 정보를 찾는 중",
         "done": "도우미들이 함께 정보를 찾았어요"
       },
-      "getStoreApp": { "running": "스토어 앱을 읽는 중", "done": "스토어 앱을 읽음" },
-      "listPackageManagers": { "running": "패키지 관리자 목록을 가져오는 중", "done": "패키지 관리자 목록을 가져옴" },
-      "searchPackages": { "running": "패키지를 검색하는 중", "done": "패키지를 검색함" },
+      "getStoreApp": {
+        "running": "스토어 앱을 읽는 중",
+        "done": "스토어 앱을 읽음"
+      },
+      "listPackageManagers": {
+        "running": "패키지 관리자 목록을 가져오는 중",
+        "done": "패키지 관리자 목록을 가져옴"
+      },
+      "searchPackages": {
+        "running": "패키지를 검색하는 중",
+        "done": "패키지를 검색함"
+      },
       "listUpgradablePackages": {
         "running": "패키지 업데이트를 확인하는 중",
         "done": "패키지 업데이트를 확인함"

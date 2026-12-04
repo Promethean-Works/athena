@@ -67,7 +67,8 @@
     "outputTokens": "輸出 token",
     "tokens_other": "{{formatted}} 個 token",
     "limitReached": "此對話已達花費上限。請開始新對話，或在<settings>「設定」→「AI」</settings>中提高上限。",
-    "limitNotApplicable": "花費上限（{{limit}}）不適用於此模型。"
+    "limitNotApplicable": "花費上限（{{limit}}）不適用於此模型。",
+    "tokens_one": "{{formatted}} token"
   },
   "steps": {
     "thinking": "思考中",
@@ -96,27 +97,78 @@
         "running": "正在檢查這台伺服器能做什麼",
         "done": "已檢查這台伺服器能做什麼"
       },
-      "getSystemStats": { "running": "正在讀取系統統計資料", "done": "已讀取系統統計資料" },
-      "listApps": { "running": "正在列出應用程式", "done": "已列出應用程式" },
-      "appLogs": { "running": "正在讀取應用程式記錄", "done": "已讀取應用程式記錄" },
-      "listFileLocations": { "running": "正在列出檔案位置", "done": "已列出檔案位置" },
-      "listFiles": { "running": "正在列出檔案", "done": "已列出檔案" },
-      "readFile": { "running": "正在讀取檔案", "done": "已讀取檔案" },
-      "writeFile": { "running": "正在寫入檔案", "done": "已寫入檔案" },
-      "editFile": { "running": "正在編輯檔案", "done": "已編輯檔案" },
-      "listDirectory": { "running": "正在列出資料夾", "done": "已列出資料夾" },
-      "createDirectory": { "running": "正在建立資料夾", "done": "已建立資料夾" },
-      "searchStore": { "running": "正在搜尋應用程式商店", "done": "已搜尋應用程式商店" },
-      "readToolResult": { "running": "正在讀取已儲存的工具結果", "done": "已讀取已儲存的工具結果" },
-      "askUserQuestion": { "running": "正在等待你的回答", "done": "已詢問你" },
-      "advisor": { "running": "正在詢問顧問", "done": "已詢問顧問" },
+      "getSystemStats": {
+        "running": "正在讀取系統統計資料",
+        "done": "已讀取系統統計資料"
+      },
+      "listApps": {
+        "running": "正在列出應用程式",
+        "done": "已列出應用程式"
+      },
+      "appLogs": {
+        "running": "正在讀取應用程式記錄",
+        "done": "已讀取應用程式記錄"
+      },
+      "listFileLocations": {
+        "running": "正在列出檔案位置",
+        "done": "已列出檔案位置"
+      },
+      "listFiles": {
+        "running": "正在列出檔案",
+        "done": "已列出檔案"
+      },
+      "readFile": {
+        "running": "正在讀取檔案",
+        "done": "已讀取檔案"
+      },
+      "writeFile": {
+        "running": "正在寫入檔案",
+        "done": "已寫入檔案"
+      },
+      "editFile": {
+        "running": "正在編輯檔案",
+        "done": "已編輯檔案"
+      },
+      "listDirectory": {
+        "running": "正在列出資料夾",
+        "done": "已列出資料夾"
+      },
+      "createDirectory": {
+        "running": "正在建立資料夾",
+        "done": "已建立資料夾"
+      },
+      "searchStore": {
+        "running": "正在搜尋應用程式商店",
+        "done": "已搜尋應用程式商店"
+      },
+      "readToolResult": {
+        "running": "正在讀取已儲存的工具結果",
+        "done": "已讀取已儲存的工具結果"
+      },
+      "askUserQuestion": {
+        "running": "正在等待你的回答",
+        "done": "已詢問你"
+      },
+      "advisor": {
+        "running": "正在詢問顧問",
+        "done": "已詢問顧問"
+      },
       "runWorkflow": {
         "running": "小幫手們正在一起查詢資料",
         "done": "小幫手們已一起查詢資料"
       },
-      "getStoreApp": { "running": "正在讀取商店應用程式", "done": "已讀取商店應用程式" },
-      "listPackageManagers": { "running": "正在列出套件管理員", "done": "已列出套件管理員" },
-      "searchPackages": { "running": "正在搜尋套件", "done": "已搜尋套件" },
+      "getStoreApp": {
+        "running": "正在讀取商店應用程式",
+        "done": "已讀取商店應用程式"
+      },
+      "listPackageManagers": {
+        "running": "正在列出套件管理員",
+        "done": "已列出套件管理員"
+      },
+      "searchPackages": {
+        "running": "正在搜尋套件",
+        "done": "已搜尋套件"
+      },
       "listUpgradablePackages": {
         "running": "正在檢查套件更新",
         "done": "已檢查套件更新"

@@ -51,7 +51,8 @@
     "name": "이름",
     "nameHint": "파일에 표시될 이름이에요. 예: gdrive, backups",
     "storage": "스토리지",
-    "advanced": "고급 설정 ({{count}})"
+    "advanced": "고급 설정 ({{count}})",
+    "settingCount_one": "{{count}} setting"
   },
   "sync": {
     "title": "폴더 동기화",
@@ -66,6 +67,9 @@
     "alreadyMatch": "폴더가 이미 일치해요.",
     "syncAndDelete": "동기화하고 {{count}}개 삭제",
     "sync": "동기화",
-    "check": "변경 사항 확인"
+    "check": "변경 사항 확인",
+    "willDelete_one": "{{count}} file will be deleted from {{dest}}",
+    "willCopy_one": "{{count}} file will be copied.",
+    "willCopyTo_one": "{{count}} file will be copied to {{dest}}."
   }
 }

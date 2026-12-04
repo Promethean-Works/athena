@@ -98,7 +98,8 @@
       "update": "アップデート",
       "restarting": "再起動中…",
       "updatingTo": "{{latest}} にアップデート中です。Athena が戻るとこのページが再読み込みされます。",
-      "lateBody": "ホストが遅い場合は時間がかかることがあります。停止したままの場合は、データフォルダーのアップデートログ (logs/update.log) を確認してください。"
+      "lateBody": "ホストが遅い場合は時間がかかることがあります。停止したままの場合は、データフォルダーのアップデートログ (logs/update.log) を確認してください。",
+      "terminals_one": "{{count}} open terminal"
     }
   },
   "restartLateBody": "ホストが遅い場合は時間がかかることがあります。停止したままの場合は、データフォルダーのログ (logs/athena.log) を確認してください。",

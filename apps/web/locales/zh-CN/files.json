@@ -11,7 +11,8 @@
     "trash": "它会进入服务器的回收站，你可以在桌面环境中恢复。",
     "permanentLabel": "永久删除",
     "cancel": "取消",
-    "confirm": "删除"
+    "confirm": "删除",
+    "titleMany_one": "Delete {{count}} item?"
   },
   "view": {
     "deleteFailed": "无法删除",
@@ -72,7 +73,10 @@
     "renameTitle": "重命名 {{name}}",
     "create": "创建",
     "shareFolder": "共享文件夹",
-    "myFiles": "My files"
+    "myFiles": "My files",
+    "deletedMany_one": "Deleted {{count}} item",
+    "selected_one": "{{count}} selected",
+    "truncated_one": "Only the first {{n}} entry is shown."
   },
   "preview": {
     "cantOpen": "无法在此打开此文件",
@@ -163,7 +167,8 @@
     "mountUnavailable": "暂时无法从这台电脑共享云文件夹",
     "mountDescription": "共享前，Athena 需要先把这个云文件夹挂载到这台电脑上。云存储比磁盘慢，所有打开共享的人都会感受到。",
     "mountReadOnly": "只读（推荐）",
-    "mountAction": "挂载并共享"
+    "mountAction": "挂载并共享",
+    "expiryDays_one": "In {{count}} day"
   },
   "sharesView": {
     "files": "文件",
@@ -175,7 +180,9 @@
     "used": "使用情况",
     "actions": "操作",
     "uploads_other": "{{count}} 次上传",
-    "downloads_other": "{{count}} 次下载"
+    "downloads_other": "{{count}} 次下载",
+    "uploads_one": "{{count}} upload",
+    "downloads_one": "{{count}} download"
   },
   "transfer": {
     "conflictRename": "全部保留（添加编号）",
@@ -191,7 +198,8 @@
     "ifNameTaken": "如果名称已存在",
     "cancel": "取消",
     "copyHere": "复制到此处",
-    "moveHere": "移动到此处"
+    "moveHere": "移动到此处",
+    "items_one": "{{count}} item"
   },
   "picker": {
     "locations": "位置",

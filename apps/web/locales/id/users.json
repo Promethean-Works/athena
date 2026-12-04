@@ -31,5 +31,6 @@
   "resetDone": "Kata sandi {{name}} disetel ulang",
   "roleAdmin": "Administrator",
   "roleUser": "Pengguna",
-  "passwordHint_other": "Minimal {{count}} karakter."
+  "passwordHint_other": "Minimal {{count}} karakter.",
+  "passwordHint_one": "At least {{count}} character."
 }

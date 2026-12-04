@@ -23,7 +23,8 @@
       "minLength_other": "至少 {{count}} 個字元。",
       "confirm": "確認新密碼",
       "mismatch": "兩次輸入的密碼不一致。",
-      "submit": "變更密碼"
+      "submit": "變更密碼",
+      "minLength_one": "At least {{count}} character."
     }
   },
   "copyField": {
@@ -73,7 +74,8 @@
     "running_other": "{{list}} 正在這台伺服器上執行。其模型在你自己的硬體上運作，不會有任何資料離開伺服器。",
     "useNamed": "使用這台伺服器上的 {{name}}",
     "usePort": "使用連接埠 {{port}} 上的 AI 伺服器",
-    "useThis": "使用此 AI 伺服器"
+    "useThis": "使用此 AI 伺服器",
+    "running_one": "{{list}} is running on this server. Its models run on your own hardware and nothing leaves the server."
   },
   "webdav": {
     "title": "網路分享（WebDAV）",
@@ -255,7 +257,8 @@
       "expires": "到期時間",
       "expiresIn_other": "{{count}} 天後；會自動續期",
       "names": "名稱",
-      "alsoAt": "也可使用"
+      "alsoAt": "也可使用",
+      "expiresIn_one": "in {{count}} day; renewed automatically"
     },
     "saveFailed": "無法儲存",
     "requestFailed": "無法申請憑證",

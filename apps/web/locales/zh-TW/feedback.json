@@ -43,6 +43,7 @@
     "prepareFailed": "無法準備回報",
     "logsFailed": "無法載入記錄：{{error}}",
     "appNotFound": "找不到應用程式",
-    "noContainers": "找不到此應用程式的容器。"
+    "noContainers": "找不到此應用程式的容器。",
+    "includeLogs_one": "Include the last {{count}} log line"
   }
 }
