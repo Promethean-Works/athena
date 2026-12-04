@@ -23,7 +23,8 @@
       "minLength_other": "至少 {{count}} 个字符。",
       "confirm": "确认新密码",
       "mismatch": "两次输入的密码不一致。",
-      "submit": "修改密码"
+      "submit": "修改密码",
+      "minLength_one": "At least {{count}} character."
     }
   },
   "copyField": {
@@ -73,7 +74,8 @@
     "running_other": "{{list}}正在此服务器上运行。它们的模型在你自己的硬件上运行，没有任何内容离开服务器。",
     "useNamed": "使用此服务器上的 {{name}}",
     "usePort": "使用端口 {{port}} 上的 AI 服务器",
-    "useThis": "使用此 AI 服务器"
+    "useThis": "使用此 AI 服务器",
+    "running_one": "{{list}} is running on this server. Its models run on your own hardware and nothing leaves the server."
   },
   "webdav": {
     "title": "网络共享（WebDAV）",
@@ -255,7 +257,8 @@
       "expires": "过期时间",
       "expiresIn_other": "{{count}} 天后；自动续期",
       "names": "名称",
-      "alsoAt": "另见"
+      "alsoAt": "另见",
+      "expiresIn_one": "in {{count}} day; renewed automatically"
     },
     "saveFailed": "无法保存",
     "requestFailed": "无法申请证书",

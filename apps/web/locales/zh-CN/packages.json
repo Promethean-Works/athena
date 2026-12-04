@@ -53,7 +53,8 @@
     "uninstallTitle": "卸载 {{name}}？",
     "uninstallDescription": "它将从此服务器中移除。依赖它的软件包也可能被一并移除。",
     "upgradeAllTitle": "升级所有 {{manager}} 软件包？",
-    "upgradeAllDescription_other": "将升级 {{count}} 个软件包。这可能需要一些时间。"
+    "upgradeAllDescription_other": "将升级 {{count}} 个软件包。这可能需要一些时间。",
+    "upgradeAllDescription_one": "{{count}} package will be upgraded. This can take a while."
   },
   "details": {
     "button": "详情",

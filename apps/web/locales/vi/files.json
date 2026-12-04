@@ -11,7 +11,8 @@
     "trash": "Mục được chuyển vào thùng rác của máy chủ, bạn có thể khôi phục từ màn hình desktop.",
     "permanentLabel": "Xóa vĩnh viễn",
     "cancel": "Hủy",
-    "confirm": "Xóa"
+    "confirm": "Xóa",
+    "titleMany_one": "Delete {{count}} item?"
   },
   "view": {
     "deleteFailed": "Không thể xóa",
@@ -72,7 +73,10 @@
     "renameTitle": "Đổi tên {{name}}",
     "create": "Tạo",
     "shareFolder": "Chia sẻ thư mục",
-    "myFiles": "My files"
+    "myFiles": "My files",
+    "deletedMany_one": "Deleted {{count}} item",
+    "selected_one": "{{count}} selected",
+    "truncated_one": "Only the first {{n}} entry is shown."
   },
   "preview": {
     "cantOpen": "Không thể mở tệp này tại đây",
@@ -163,7 +167,8 @@
     "mountUnavailable": "Chưa thể chia sẻ thư mục đám mây từ máy tính này",
     "mountDescription": "Athena phải gắn (mount) thư mục đám mây này vào máy tính trước khi chia sẻ. Bộ nhớ đám mây chậm hơn ổ đĩa với mọi người mở chia sẻ.",
     "mountReadOnly": "Chỉ đọc (khuyến nghị)",
-    "mountAction": "Gắn và chia sẻ"
+    "mountAction": "Gắn và chia sẻ",
+    "expiryDays_one": "In {{count}} day"
   },
   "sharesView": {
     "files": "Tệp",
@@ -175,7 +180,9 @@
     "used": "Đã dùng",
     "actions": "Thao tác",
     "uploads_other": "{{count}} lượt tải lên",
-    "downloads_other": "{{count}} lượt tải xuống"
+    "downloads_other": "{{count}} lượt tải xuống",
+    "uploads_one": "{{count}} upload",
+    "downloads_one": "{{count}} download"
   },
   "transfer": {
     "conflictRename": "Giữ cả hai (thêm số)",
@@ -191,7 +198,8 @@
     "ifNameTaken": "Nếu trùng tên",
     "cancel": "Hủy",
     "copyHere": "Sao chép vào đây",
-    "moveHere": "Di chuyển vào đây"
+    "moveHere": "Di chuyển vào đây",
+    "items_one": "{{count}} item"
   },
   "picker": {
     "locations": "Vị trí",

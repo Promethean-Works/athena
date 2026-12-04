@@ -44,7 +44,8 @@
     "emptyDescription": "Triển khai một tệp compose hoặc chuyển đổi lệnh <code>docker run</code>.",
     "containerCount_other": "{{count}} container",
     "fromDockerRun": "từ docker run",
-    "actionsFor": "Thao tác cho {{name}}"
+    "actionsFor": "Thao tác cho {{name}}",
+    "containerCount_one": "{{count}} container"
   },
   "containerState": {
     "running": "đang chạy",

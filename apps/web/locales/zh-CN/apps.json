@@ -44,7 +44,8 @@
     "emptyDescription": "部署 compose 文件，或转换 <code>docker run</code> 命令。",
     "containerCount_other": "{{count}} 个容器",
     "fromDockerRun": "来自 docker run",
-    "actionsFor": "{{name}} 的操作"
+    "actionsFor": "{{name}} 的操作",
+    "containerCount_one": "{{count}} container"
   },
   "containerState": {
     "running": "运行中",

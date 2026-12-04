@@ -31,5 +31,6 @@
   "resetDone": "已重設 {{name}} 的密碼",
   "roleAdmin": "管理員",
   "roleUser": "使用者",
-  "passwordHint_other": "至少 {{count}} 個字元。"
+  "passwordHint_other": "至少 {{count}} 個字元。",
+  "passwordHint_one": "At least {{count}} character."
 }

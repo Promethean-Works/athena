@@ -162,6 +162,8 @@
     "everyWeekdays": "毎週 {{days}} {{time}}",
     "onDayOfMonth": "毎月 {{day}} 日 {{time}}",
     "everyYear": "毎年 {{month}} {{day}} {{time}}",
-    "utc": "{{description}} (UTC)"
+    "utc": "{{description}} (UTC)",
+    "everyMinutes_one": "Every {{count}} minute",
+    "everyHoursAtMinute_one": "Every {{count}} hour at minute {{minute}}"
   }
 }

@@ -20,7 +20,12 @@
     "noMatchTitle": "沒有符合的應用程式",
     "noMatchHidden_other": "已隱藏 {{count}} 個符合的應用程式，因為它們沒有適用於此伺服器 CPU 的映像檔。",
     "noMatchHint": "試試其他搜尋或分類。",
-    "showMatches_other": "顯示"
+    "showMatches_other": "顯示",
+    "totalCount_one": "{{count}} app, each a compose project Athena sets up for you.",
+    "showingUnsupported_one": "Showing {{count}} app that can't run on this server's CPU.",
+    "hiddenUnsupported_one": "{{count}} app is hidden because it has no image for this server's CPU.",
+    "noMatchHidden_one": "{{count}} matching app is hidden because it has no image for this server's CPU.",
+    "showMatches_one": "Show it"
   },
   "card": {
     "installed": "已安裝"
@@ -102,6 +107,8 @@
     "removeTitle": "要移除 {{name}} 嗎？",
     "removeDescription": "它的應用程式會從商店消失。你已從中安裝的應用程式會繼續執行。",
     "cancel": "取消",
-    "remove": "移除"
+    "remove": "移除",
+    "summaryBuiltin_one": "{{count}} app · ships with Athena",
+    "summaryUpdated_one": "{{count}} app · updated {{when}}"
   }
 }

@@ -98,7 +98,8 @@
       "update": "更新",
       "restarting": "重新啟動中…",
       "updatingTo": "正在更新到 {{latest}}。Athena 恢復後，此頁面會自動重新載入。",
-      "lateBody": "在較慢的主機上可能需要更久。若一直無法恢復，請查看資料資料夾中的更新記錄（logs/update.log）。"
+      "lateBody": "在較慢的主機上可能需要更久。若一直無法恢復，請查看資料資料夾中的更新記錄（logs/update.log）。",
+      "terminals_one": "{{count}} open terminal"
     }
   },
   "restartLateBody": "在較慢的主機上可能需要更久。若一直無法恢復，請查看資料資料夾中的記錄（logs/athena.log）。",

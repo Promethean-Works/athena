@@ -67,7 +67,8 @@
     "outputTokens": "Token đầu ra",
     "tokens_other": "{{formatted}} token",
     "limitReached": "Cuộc trò chuyện này đã đạt giới hạn chi tiêu. Hãy bắt đầu cuộc trò chuyện mới, hoặc tăng giới hạn trong <settings>Cài đặt → AI</settings>.",
-    "limitNotApplicable": "Giới hạn chi tiêu ({{limit}}) không áp dụng được cho mô hình này."
+    "limitNotApplicable": "Giới hạn chi tiêu ({{limit}}) không áp dụng được cho mô hình này.",
+    "tokens_one": "{{formatted}} token"
   },
   "steps": {
     "thinking": "Đang suy nghĩ",
@@ -96,27 +97,78 @@
         "running": "Đang kiểm tra khả năng của máy chủ này",
         "done": "Đã kiểm tra khả năng của máy chủ này"
       },
-      "getSystemStats": { "running": "Đang đọc số liệu hệ thống", "done": "Đã đọc số liệu hệ thống" },
-      "listApps": { "running": "Đang liệt kê ứng dụng", "done": "Đã liệt kê ứng dụng" },
-      "appLogs": { "running": "Đang đọc nhật ký ứng dụng", "done": "Đã đọc nhật ký ứng dụng" },
-      "listFileLocations": { "running": "Đang liệt kê vị trí tệp", "done": "Đã liệt kê vị trí tệp" },
-      "listFiles": { "running": "Đang liệt kê tệp", "done": "Đã liệt kê tệp" },
-      "readFile": { "running": "Đang đọc một tệp", "done": "Đã đọc một tệp" },
-      "writeFile": { "running": "Đang ghi một tệp", "done": "Đã ghi một tệp" },
-      "editFile": { "running": "Đang sửa một tệp", "done": "Đã sửa một tệp" },
-      "listDirectory": { "running": "Đang liệt kê một thư mục", "done": "Đã liệt kê một thư mục" },
-      "createDirectory": { "running": "Đang tạo một thư mục", "done": "Đã tạo một thư mục" },
-      "searchStore": { "running": "Đang tìm trong cửa hàng ứng dụng", "done": "Đã tìm trong cửa hàng ứng dụng" },
-      "readToolResult": { "running": "Đang đọc kết quả công cụ đã lưu", "done": "Đã đọc kết quả công cụ đã lưu" },
-      "askUserQuestion": { "running": "Đang chờ câu trả lời của bạn", "done": "Đã hỏi bạn" },
-      "advisor": { "running": "Đang hỏi cố vấn", "done": "Đã hỏi cố vấn" },
+      "getSystemStats": {
+        "running": "Đang đọc số liệu hệ thống",
+        "done": "Đã đọc số liệu hệ thống"
+      },
+      "listApps": {
+        "running": "Đang liệt kê ứng dụng",
+        "done": "Đã liệt kê ứng dụng"
+      },
+      "appLogs": {
+        "running": "Đang đọc nhật ký ứng dụng",
+        "done": "Đã đọc nhật ký ứng dụng"
+      },
+      "listFileLocations": {
+        "running": "Đang liệt kê vị trí tệp",
+        "done": "Đã liệt kê vị trí tệp"
+      },
+      "listFiles": {
+        "running": "Đang liệt kê tệp",
+        "done": "Đã liệt kê tệp"
+      },
+      "readFile": {
+        "running": "Đang đọc một tệp",
+        "done": "Đã đọc một tệp"
+      },
+      "writeFile": {
+        "running": "Đang ghi một tệp",
+        "done": "Đã ghi một tệp"
+      },
+      "editFile": {
+        "running": "Đang sửa một tệp",
+        "done": "Đã sửa một tệp"
+      },
+      "listDirectory": {
+        "running": "Đang liệt kê một thư mục",
+        "done": "Đã liệt kê một thư mục"
+      },
+      "createDirectory": {
+        "running": "Đang tạo một thư mục",
+        "done": "Đã tạo một thư mục"
+      },
+      "searchStore": {
+        "running": "Đang tìm trong cửa hàng ứng dụng",
+        "done": "Đã tìm trong cửa hàng ứng dụng"
+      },
+      "readToolResult": {
+        "running": "Đang đọc kết quả công cụ đã lưu",
+        "done": "Đã đọc kết quả công cụ đã lưu"
+      },
+      "askUserQuestion": {
+        "running": "Đang chờ câu trả lời của bạn",
+        "done": "Đã hỏi bạn"
+      },
+      "advisor": {
+        "running": "Đang hỏi cố vấn",
+        "done": "Đã hỏi cố vấn"
+      },
       "runWorkflow": {
         "running": "Các trợ thủ đang cùng tra cứu",
         "done": "Các trợ thủ đã cùng tra cứu"
       },
-      "getStoreApp": { "running": "Đang đọc một ứng dụng trong cửa hàng", "done": "Đã đọc một ứng dụng trong cửa hàng" },
-      "listPackageManagers": { "running": "Đang liệt kê trình quản lý gói", "done": "Đã liệt kê trình quản lý gói" },
-      "searchPackages": { "running": "Đang tìm gói", "done": "Đã tìm gói" },
+      "getStoreApp": {
+        "running": "Đang đọc một ứng dụng trong cửa hàng",
+        "done": "Đã đọc một ứng dụng trong cửa hàng"
+      },
+      "listPackageManagers": {
+        "running": "Đang liệt kê trình quản lý gói",
+        "done": "Đã liệt kê trình quản lý gói"
+      },
+      "searchPackages": {
+        "running": "Đang tìm gói",
+        "done": "Đã tìm gói"
+      },
       "listUpgradablePackages": {
         "running": "Đang kiểm tra bản cập nhật gói",
         "done": "Đã kiểm tra bản cập nhật gói"

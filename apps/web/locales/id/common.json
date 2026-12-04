@@ -98,7 +98,8 @@
       "update": "Perbarui",
       "restarting": "Memulai ulang…",
       "updatingTo": "Memperbarui ke {{latest}}. Halaman ini dimuat ulang saat Athena kembali.",
-      "lateBody": "Bisa lebih lama pada host yang lambat. Jika tetap mati, periksa log pembaruan di folder data (logs/update.log)."
+      "lateBody": "Bisa lebih lama pada host yang lambat. Jika tetap mati, periksa log pembaruan di folder data (logs/update.log).",
+      "terminals_one": "{{count}} open terminal"
     }
   },
   "restartLateBody": "Bisa lebih lama pada host yang lambat. Jika tetap mati, periksa log di folder data (logs/athena.log).",

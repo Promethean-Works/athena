@@ -51,7 +51,8 @@
     "name": "Nama",
     "nameHint": "Nama yang tampil di File, mis. gdrive atau backups.",
     "storage": "Penyimpanan",
-    "advanced": "Pengaturan lanjutan ({{count}})"
+    "advanced": "Pengaturan lanjutan ({{count}})",
+    "settingCount_one": "{{count}} setting"
   },
   "sync": {
     "title": "Sinkronkan folder",
@@ -66,6 +67,9 @@
     "alreadyMatch": "Folder sudah sama.",
     "syncAndDelete": "Sinkronkan dan hapus {{count}}",
     "sync": "Sinkronkan",
-    "check": "Periksa perubahan"
+    "check": "Periksa perubahan",
+    "willDelete_one": "{{count}} file will be deleted from {{dest}}",
+    "willCopy_one": "{{count}} file will be copied.",
+    "willCopyTo_one": "{{count}} file will be copied to {{dest}}."
   }
 }

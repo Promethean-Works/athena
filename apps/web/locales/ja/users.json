@@ -31,5 +31,6 @@
   "resetDone": "{{name}} のパスワードをリセットしました",
   "roleAdmin": "管理者",
   "roleUser": "ユーザー",
-  "passwordHint_other": "{{count}}文字以上にしてください。"
+  "passwordHint_other": "{{count}}文字以上にしてください。",
+  "passwordHint_one": "At least {{count}} character."
 }

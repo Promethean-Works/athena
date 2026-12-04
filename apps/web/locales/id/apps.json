@@ -44,7 +44,8 @@
     "emptyDescription": "Deploy file compose atau konversi perintah <code>docker run</code>.",
     "containerCount_other": "{{count}} kontainer",
     "fromDockerRun": "dari docker run",
-    "actionsFor": "Aksi untuk {{name}}"
+    "actionsFor": "Aksi untuk {{name}}",
+    "containerCount_one": "{{count}} container"
   },
   "containerState": {
     "running": "berjalan",
