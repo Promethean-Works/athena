@@ -44,7 +44,7 @@ class SystemSettings(BaseModel):
     tunnel_auto_start: bool = True
     """Auto-start tunnel on boot when enabled."""
 
-    tunnel_port: int = 8420
+    tunnel_port: int = 80
     """Local port to expose via tunnel."""
 
     tunnel_secrets_set: list[str] = []
