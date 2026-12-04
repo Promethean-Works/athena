@@ -6,6 +6,7 @@ import * as React from "react"
 import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import {
+  ArrowLeftIcon,
   CheckIcon,
   ChevronDownIcon,
   CpuIcon,
@@ -66,13 +67,41 @@ import { AppIcon } from "@/components/store/app-icon"
 import { useAuth } from "@/components/auth-provider"
 import { InstallForm } from "@/components/store/install-form"
 import { StoreCover } from "@/components/store/store-cover"
-import { storeAppHref, SupportBadge } from "@/components/store/store-browser"
+import {
+  storeAppHref,
+  storeListingHref,
+  SupportBadge,
+} from "@/components/store/store-browser"
 import i18n from "@/lib/i18n"
 
 type Detail = Schemas["StoreAppDetail"]
 type StoreApp = Schemas["StoreApp"]
 
 export function StoreAppView({ catalog, id }: { catalog: string; id: string }) {
+  const { t } = useTranslation("nav")
+  // Back to the listing the user came from, search and category included.
+  const [backHref, setBackHref] = React.useState("/store/")
+  React.useEffect(() => setBackHref(storeListingHref()), [])
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          render={<Link href={backHref} />}
+          nativeButton={false}
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          {t("store")}
+        </Button>
+      </div>
+      <StoreAppDetail catalog={catalog} id={id} />
+    </div>
+  )
+}
+
+function StoreAppDetail({ catalog, id }: { catalog: string; id: string }) {
   const { t } = useTranslation("store")
   const { user } = useAuth()
   const [app, setApp] = React.useState<Detail | null>(null)

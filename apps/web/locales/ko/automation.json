@@ -162,6 +162,8 @@
     "everyWeekdays": "매주 {{days}} {{time}}",
     "onDayOfMonth": "매월 {{day}}일 {{time}}",
     "everyYear": "매년 {{month}} {{day}} {{time}}",
-    "utc": "{{description}} (UTC)"
+    "utc": "{{description}} (UTC)",
+    "everyMinutes_one": "Every {{count}} minute",
+    "everyHoursAtMinute_one": "Every {{count}} hour at minute {{minute}}"
   }
 }

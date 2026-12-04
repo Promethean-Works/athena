@@ -43,6 +43,7 @@
     "prepareFailed": "신고를 준비할 수 없어요",
     "logsFailed": "로그를 불러올 수 없어요: {{error}}",
     "appNotFound": "앱을 찾을 수 없음",
-    "noContainers": "이 앱의 컨테이너를 찾을 수 없어요."
+    "noContainers": "이 앱의 컨테이너를 찾을 수 없어요.",
+    "includeLogs_one": "Include the last {{count}} log line"
   }
 }

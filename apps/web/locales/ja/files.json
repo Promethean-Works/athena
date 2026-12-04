@@ -11,7 +11,8 @@
     "trash": "サーバーのゴミ箱に移動します。デスクトップから復元できます。",
     "permanentLabel": "完全に削除",
     "cancel": "キャンセル",
-    "confirm": "削除"
+    "confirm": "削除",
+    "titleMany_one": "Delete {{count}} item?"
   },
   "view": {
     "deleteFailed": "削除できませんでした",
@@ -72,7 +73,10 @@
     "renameTitle": "{{name}} の名前を変更",
     "create": "作成",
     "shareFolder": "フォルダーを共有",
-    "myFiles": "My files"
+    "myFiles": "My files",
+    "deletedMany_one": "Deleted {{count}} item",
+    "selected_one": "{{count}} selected",
+    "truncated_one": "Only the first {{n}} entry is shown."
   },
   "preview": {
     "cantOpen": "このファイルはここでは開けません",
@@ -163,7 +167,8 @@
     "mountUnavailable": "このコンピューターからはまだクラウドのフォルダーを共有できません",
     "mountDescription": "共有する前に、Athena がこのクラウドのフォルダーをこのコンピューターにマウントする必要があります。クラウドストレージはディスクより遅く、共有を開く全員に影響します。",
     "mountReadOnly": "読み取り専用（推奨）",
-    "mountAction": "マウントして共有"
+    "mountAction": "マウントして共有",
+    "expiryDays_one": "In {{count}} day"
   },
   "sharesView": {
     "files": "ファイル",
@@ -175,7 +180,9 @@
     "used": "利用状況",
     "actions": "操作",
     "uploads_other": "アップロード {{count}} 件",
-    "downloads_other": "ダウンロード {{count}} 件"
+    "downloads_other": "ダウンロード {{count}} 件",
+    "uploads_one": "{{count}} upload",
+    "downloads_one": "{{count}} download"
   },
   "transfer": {
     "conflictRename": "両方を残す（番号を付加）",
@@ -191,7 +198,8 @@
     "ifNameTaken": "同じ名前がある場合",
     "cancel": "キャンセル",
     "copyHere": "ここにコピー",
-    "moveHere": "ここに移動"
+    "moveHere": "ここに移動",
+    "items_one": "{{count}} item"
   },
   "picker": {
     "locations": "場所",

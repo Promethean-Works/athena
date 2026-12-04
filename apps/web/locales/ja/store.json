@@ -20,7 +20,12 @@
     "noMatchTitle": "一致するアプリはありません",
     "noMatchHidden_other": "このサーバーの CPU 用のイメージがないため、一致する {{count}} 個のアプリを非表示にしています。",
     "noMatchHint": "別の検索語またはカテゴリをお試しください。",
-    "showMatches_other": "表示する"
+    "showMatches_other": "表示する",
+    "totalCount_one": "{{count}} app, each a compose project Athena sets up for you.",
+    "showingUnsupported_one": "Showing {{count}} app that can't run on this server's CPU.",
+    "hiddenUnsupported_one": "{{count}} app is hidden because it has no image for this server's CPU.",
+    "noMatchHidden_one": "{{count}} matching app is hidden because it has no image for this server's CPU.",
+    "showMatches_one": "Show it"
   },
   "card": {
     "installed": "インストール済み"
@@ -102,6 +107,8 @@
     "removeTitle": "{{name}} を削除しますか？",
     "removeDescription": "このカタログのアプリはストアから消えます。すでにインストールしたアプリは引き続き実行されます。",
     "cancel": "キャンセル",
-    "remove": "削除"
+    "remove": "削除",
+    "summaryBuiltin_one": "{{count}} app · ships with Athena",
+    "summaryUpdated_one": "{{count}} app · updated {{when}}"
   }
 }

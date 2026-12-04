@@ -20,7 +20,7 @@ class TunnelStatus:
 class TunnelConfig:
     """Configuration for a tunnel provider."""
 
-    port: int = 8420
+    port: int = 80
     provider_config: dict | None = None
 
 
@@ -72,7 +72,7 @@ class TunnelProvider(ABC):
         self,
         job: Any,
         enabled: bool,
-        port: int = 8420,
+        port: int = 80,
         provider_config: dict | None = None,
     ) -> None:
         """Enable/disable auto-start service (systemd/launchd/Task Scheduler).

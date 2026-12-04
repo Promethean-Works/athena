@@ -44,7 +44,8 @@
     "emptyDescription": "Compose 파일을 배포하거나 <code>docker run</code> 명령을 변환하세요.",
     "containerCount_other": "컨테이너 {{count}}개",
     "fromDockerRun": "docker run에서 생성",
-    "actionsFor": "{{name}} 작업"
+    "actionsFor": "{{name}} 작업",
+    "containerCount_one": "{{count}} container"
   },
   "containerState": {
     "running": "실행 중",

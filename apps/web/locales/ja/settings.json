@@ -23,7 +23,8 @@
       "minLength_other": "{{count}} 文字以上で入力してください。",
       "confirm": "新しいパスワードを確認",
       "mismatch": "パスワードが一致しません。",
-      "submit": "パスワードを変更"
+      "submit": "パスワードを変更",
+      "minLength_one": "At least {{count}} character."
     }
   },
   "copyField": {
@@ -73,7 +74,8 @@
     "running_other": "{{list}} がこのサーバーで実行されています。モデルは自分のハードウェアで動作し、データがサーバーの外に出ることはありません。",
     "useNamed": "このサーバーの {{name}} を使用",
     "usePort": "ポート {{port}} の AI サーバーを使用",
-    "useThis": "この AI サーバーを使用"
+    "useThis": "この AI サーバーを使用",
+    "running_one": "{{list}} is running on this server. Its models run on your own hardware and nothing leaves the server."
   },
   "webdav": {
     "title": "ネットワーク共有 (WebDAV)",
@@ -255,7 +257,8 @@
       "expires": "有効期限",
       "expiresIn_other": "{{count}} 日後（自動更新）",
       "names": "名前",
-      "alsoAt": "その他のアドレス"
+      "alsoAt": "その他のアドレス",
+      "expiresIn_one": "in {{count}} day; renewed automatically"
     },
     "saveFailed": "保存できませんでした",
     "requestFailed": "証明書を取得できませんでした",

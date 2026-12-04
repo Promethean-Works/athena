@@ -7976,6 +7976,11 @@
             "type": "string",
             "title": "Source"
           },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "compose"
+          },
           "catalog_id": {
             "anyOf": [
               {
@@ -8116,6 +8121,11 @@
           "source": {
             "type": "string",
             "title": "Source"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "compose"
           },
           "catalog_id": {
             "anyOf": [
@@ -14404,7 +14414,7 @@
           "tunnel_port": {
             "type": "integer",
             "title": "Tunnel Port",
-            "default": 8420
+            "default": 80
           },
           "tunnel_secrets_set": {
             "items": {

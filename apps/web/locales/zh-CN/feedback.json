@@ -43,6 +43,7 @@
     "prepareFailed": "无法准备报告",
     "logsFailed": "无法加载日志：{{error}}",
     "appNotFound": "未找到应用",
-    "noContainers": "未找到此应用的容器。"
+    "noContainers": "未找到此应用的容器。",
+    "includeLogs_one": "Include the last {{count}} log line"
   }
 }

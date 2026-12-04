@@ -43,6 +43,7 @@
     "prepareFailed": "Tidak dapat menyiapkan laporan",
     "logsFailed": "Tidak dapat memuat log: {{error}}",
     "appNotFound": "aplikasi tidak ditemukan",
-    "noContainers": "Tidak ada kontainer untuk aplikasi ini."
+    "noContainers": "Tidak ada kontainer untuk aplikasi ini.",
+    "includeLogs_one": "Include the last {{count}} log line"
   }
 }

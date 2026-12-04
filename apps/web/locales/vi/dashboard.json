@@ -92,7 +92,8 @@
     "plansFailed_other": "{{count}} kế hoạch thất bại",
     "noFailures": "Không có lỗi gần đây",
     "nextRuns": "Các lần chạy theo lịch tiếp theo",
-    "noScheduled": "Không có lần chạy theo lịch"
+    "noScheduled": "Không có lần chạy theo lịch",
+    "plansFailed_one": "{{count}} plan failed"
   },
   "containers": {
     "title": "Container",
@@ -129,7 +130,8 @@
     "stop": "Dừng",
     "start": "Khởi động",
     "updateImages": "Cập nhật image",
-    "remove": "Gỡ"
+    "remove": "Gỡ",
+    "containerCount_one": "{{count}} container"
   },
   "grid": {
     "pickedUp": "Đã nhấc thẻ {{title}}.",
@@ -189,7 +191,9 @@
     "writeRate": "G {{rate}}",
     "gpuCount_other": "{{count}} GPU",
     "noGpu": "không báo cáo GPU",
-    "vramOf": "{{used}}/{{total}}"
+    "vramOf": "{{used}}/{{total}}",
+    "cores_one": "{{count}} core",
+    "gpuCount_one": "{{count}} GPU"
   },
   "power": {
     "title": "Nguồn điện",

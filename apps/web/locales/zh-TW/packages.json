@@ -53,7 +53,8 @@
     "uninstallTitle": "要解除安裝 {{name}} 嗎？",
     "uninstallDescription": "它會從此伺服器移除。依賴它的套件也可能一併移除。",
     "upgradeAllTitle": "要升級所有 {{manager}} 套件嗎？",
-    "upgradeAllDescription_other": "將升級 {{count}} 個套件，可能需要一段時間。"
+    "upgradeAllDescription_other": "將升級 {{count}} 個套件，可能需要一段時間。",
+    "upgradeAllDescription_one": "{{count}} package will be upgraded. This can take a while."
   },
   "details": {
     "button": "詳細資料",

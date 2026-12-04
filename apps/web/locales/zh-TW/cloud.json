@@ -51,7 +51,8 @@
     "name": "名稱",
     "nameHint": "在「檔案」中顯示的名稱，例如 gdrive 或 backups。",
     "storage": "儲存空間",
-    "advanced": "進階設定（{{count}}）"
+    "advanced": "進階設定（{{count}}）",
+    "settingCount_one": "{{count}} setting"
   },
   "sync": {
     "title": "同步資料夾",
@@ -66,6 +67,9 @@
     "alreadyMatch": "兩個資料夾已經一致。",
     "syncAndDelete": "同步並刪除 {{count}} 個",
     "sync": "同步",
-    "check": "檢查變更"
+    "check": "檢查變更",
+    "willDelete_one": "{{count}} file will be deleted from {{dest}}",
+    "willCopy_one": "{{count}} file will be copied.",
+    "willCopyTo_one": "{{count}} file will be copied to {{dest}}."
   }
 }

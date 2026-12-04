@@ -162,6 +162,8 @@
     "everyWeekdays": "Mỗi {{days}} lúc {{time}}",
     "onDayOfMonth": "Vào ngày {{day}} hằng tháng lúc {{time}}",
     "everyYear": "Mỗi năm vào ngày {{day}} {{month}} lúc {{time}}",
-    "utc": "{{description}} (UTC)"
+    "utc": "{{description}} (UTC)",
+    "everyMinutes_one": "Every {{count}} minute",
+    "everyHoursAtMinute_one": "Every {{count}} hour at minute {{minute}}"
   }
 }

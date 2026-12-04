@@ -31,5 +31,6 @@
   "resetDone": "{{name}} 님의 비밀번호를 재설정했어요",
   "roleAdmin": "관리자",
   "roleUser": "사용자",
-  "passwordHint_other": "{{count}}자 이상이어야 해요."
+  "passwordHint_other": "{{count}}자 이상이어야 해요.",
+  "passwordHint_one": "At least {{count}} character."
 }

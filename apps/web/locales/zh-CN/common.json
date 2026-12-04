@@ -98,7 +98,8 @@
       "update": "更新",
       "restarting": "正在重启…",
       "updatingTo": "正在更新到 {{latest}}。Athena 恢复后此页面会自动刷新。",
-      "lateBody": "在较慢的主机上可能需要更长时间。如果一直无法恢复，请查看数据文件夹中的更新日志（logs/update.log）。"
+      "lateBody": "在较慢的主机上可能需要更长时间。如果一直无法恢复，请查看数据文件夹中的更新日志（logs/update.log）。",
+      "terminals_one": "{{count}} open terminal"
     }
   },
   "restartLateBody": "在较慢的主机上可能需要更长时间。如果一直无法恢复，请查看数据文件夹中的日志（logs/athena.log）。",
