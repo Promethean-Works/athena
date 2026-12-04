@@ -46,6 +46,12 @@ export function JobDialog({
       onFinished?.(status === "succeeded")
     }
   }, [job, status, onFinished])
+  // Auto-close the dialog 10 seconds after the job finishes.
+  React.useEffect(() => {
+    if (!job || !status) return
+    const timer = window.setTimeout(() => onClose(), 10000)
+    return () => window.clearTimeout(timer)
+  }, [job, status, onClose])
 
   const running = !status && stream.phase !== "error"
   const progress = stream.progress ?? job?.progress ?? null
