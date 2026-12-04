@@ -746,7 +746,7 @@ async def restore_app(body: RestoreAppIn, request: Request, user: Authed, db: Db
         if existing is not None:
             return
         with Session(engine) as session:
-            session.add(App(name=target, source=source, catalog_id=catalog_id))
+            session.add(App(name=target, source=source, kind="compose", catalog_id=catalog_id))
             session.commit()
 
     async def job_body(job):  # type: ignore[no-untyped-def]
