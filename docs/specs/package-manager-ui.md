@@ -69,3 +69,5 @@ All in one branch and one PR (maintainer's rule), one commit per part:
 - **Linux: offer Flatpak/Snap installs?** Recommendation: yes via the distro's own manager (`apt install flatpak`), as a later add-on if part 3 grows; Homebrew/Linuxbrew first.
 - **Homebrew index vs. `brew search --desc`?** Recommendation: the local API index (instant, offline); `--desc` takes ~10 s.
 - **Details icons for apt/dnf?** They have none; recommendation: letter avatar, no AppStream lookups for now.
+
+- **Export/import an installed-package list?** Recommendation: yes, as a later add-on, not part of the current spec. Each manager exports its own format (Homebrew `Brewfile`, apt `dpkg --get-selections`, Scoop JSON, Chocolatey `packages.config`); Athena stores the list (and optionally in a backup destination) and offers "reinstall from list" on a new host. Motivation: Athena's backup excludes host software by design, so a lightweight restore of just the package set fills the gap. Needs new routes `GET /api/packages/export` and `POST /api/packages/import`, plus a UI action on the Packages page.
