@@ -3092,6 +3092,11 @@ export interface components {
             name: string;
             /** Source */
             source: string;
+            /**
+             * Kind
+             * @default compose
+             */
+            kind: string;
             /** Catalog Id */
             catalog_id?: string | null;
             /** Web Port */
@@ -3144,6 +3149,11 @@ export interface components {
             name: string;
             /** Source */
             source: string;
+            /**
+             * Kind
+             * @default compose
+             */
+            kind: string;
             /** Catalog Id */
             catalog_id?: string | null;
             /** Web Port */
