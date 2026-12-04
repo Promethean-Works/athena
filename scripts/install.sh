@@ -20,7 +20,7 @@
 set -euo pipefail
 
 REPO="Promethean-Works/athena"
-PORT=8420
+PORT=80
 HOMEBREW_SCRIPT="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 
 VERSION=""
