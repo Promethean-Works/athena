@@ -337,8 +337,15 @@ export function TunnelCard() {
   const [port, setPort] = React.useState("80")
 
   const refreshStatus = React.useCallback(async () => {
-    const { data } = await api.GET("/api/tunnel/status")
-    if (data) setStatus(data)
+    const [statusRes, settingsRes] = await Promise.all([
+      api.GET("/api/tunnel/status"),
+      api.GET("/api/settings/system"),
+    ])
+    if (statusRes.data) setStatus(statusRes.data)
+    if (settingsRes.data) {
+      setSettings(settingsRes.data)
+      loadDraft(settingsRes.data)
+    }
   }, [])
 
   const loadDraft = (data: SystemSettings) => {
