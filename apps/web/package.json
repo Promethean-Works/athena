@@ -18,9 +18,9 @@
     "@workspace/api-client": "workspace:*",
     "@workspace/ui": "workspace:*",
     "embla-carousel-autoplay": "^8.6.0",
-    "i18next": "^27.2.9",
+    "i18next": "^27.2.10",
     "js-yaml": "^5.5.0",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.85.0",
     "next": "16.4.6",
     "next-themes": "^0.4.6",
     "qrcode.react": "^4.2.0",
@@ -28,9 +28,9 @@
     "react-dom": "19.3.1",
     "react-i18next": "^18.0.3",
     "react-markdown": "^10.1.0",
-    "recharts": "3.11.1",
+    "recharts": "3.11.3",
     "remark-gfm": "^4.0.1",
-    "shadcn": "4.23.0"
+    "shadcn": "4.23.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
