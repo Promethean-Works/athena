@@ -22,6 +22,11 @@ def _job(request: Request, job_id: str, user: Authed) -> Job:
     return job
 
 
+@router.get("", operation_id="listJobs")
+def list_jobs(request: Request, user: Authed) -> list[JobOut]:
+    return [j.out() for j in manager(request).list_jobs(user.user.is_admin, user.user.id)]
+
+
 @router.get("/{job_id}", operation_id="getJob")
 def get_job(job_id: str, request: Request, user: Authed) -> JobOut:
     return _job(request, job_id, user).out()
