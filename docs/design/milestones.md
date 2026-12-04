@@ -27,3 +27,4 @@ Ideas with no milestone yet. Move one into `docs/STATUS.md` → Next when it's p
 - a CI check that `themes.css` matches the registry (needs network; run `pnpm gen:theme` after shadcn upgrades for now), and switching shadcn styles at runtime (§5.4).
 - auto-refreshing catalogs on a schedule, stripping missing host devices from imported apps, and Docker Hub login for pulls (rate limits).
 - per-container stats, verifying temperatures on a real Linux host, importing existing compose projects not created by Athena, and Windows path translation for WSL bind mounts.
+- **Unified app manager** (`docs/specs/unified-app-manager.md`): one place for Docker, command-line and package installs, with install-method badges and command apps (e.g. pinned `install.sh`).
