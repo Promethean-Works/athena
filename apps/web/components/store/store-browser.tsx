@@ -58,16 +58,30 @@ export function storeAppHref(app: { catalog: string; id: string }) {
   return `/store/view/?catalog=${encodeURIComponent(app.catalog)}&id=${encodeURIComponent(app.id)}`
 }
 
+// The store listing (with its search and category) the user last saw, so an
+// app page can lead back to it.
+const LISTING_KEY = "athena.store.listing"
+
+export function storeListingHref(): string {
+  try {
+    return window.sessionStorage.getItem(LISTING_KEY) ?? "/store/"
+  } catch {
+    return "/store/"
+  }
+}
+
 export function StoreBrowser() {
   const { t } = useTranslation("store")
   const { user } = useAuth()
   // Deep links such as /store/?q=git open with the search already filled in.
-  const initialQuery = useSearchParams().get("q") ?? ""
+  const params = useSearchParams()
+  const initialQuery = params.get("q") ?? ""
+  const initialCategory = params.get("category") ?? "all"
   const [apps, setApps] = React.useState<StoreApp[] | null>(null)
   const [categories, setCategories] = React.useState<Category[]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [query, setQuery] = React.useState(initialQuery)
-  const [category, setCategory] = React.useState<string>("all")
+  const [category, setCategory] = React.useState<string>(initialCategory)
   // Apps with no image for this host's CPU are hidden until asked for.
   const [showUnsupported, setShowUnsupported] = React.useState(false)
 
@@ -79,9 +93,33 @@ export function StoreBrowser() {
       if (appsRes.data) setApps(appsRes.data)
       else
         setError(errorMessage(appsRes.error, i18n.t("store:browser.loadError")))
-      if (catsRes.data) setCategories(catsRes.data)
+      if (catsRes.data) {
+        const cats = catsRes.data
+        setCategories(cats)
+        // A stale ?category= (renamed or removed) would filter to nothing.
+        setCategory((c) =>
+          c === "all" || cats.some((cat) => cat.id === c) ? c : "all"
+        )
+      }
     })
   }, [])
+
+  // Keep the search and category in the URL, so going back to the store (the
+  // browser's Back or the app page's back link) shows the same listing.
+  React.useEffect(() => {
+    const search = new URLSearchParams()
+    if (query.trim()) search.set("q", query.trim())
+    if (category !== "all") search.set("category", category)
+    const qs = search.toString() ? `?${search.toString()}` : ""
+    if (window.location.search !== qs) {
+      window.history.replaceState(null, "", `${window.location.pathname}${qs}`)
+    }
+    try {
+      window.sessionStorage.setItem(LISTING_KEY, `/store/${qs}`)
+    } catch {
+      // Storage can be off (private mode); the back link then opens /store/.
+    }
+  }, [query, category])
 
   const runnable = React.useMemo(
     () =>
