@@ -33,3 +33,15 @@ async def detect_installed(argv: list[str]) -> bool:
 def validate_argv(argv: list[str]) -> None:
     if not argv or not all(isinstance(x, str) and x.strip() for x in argv):
         raise ValueError("argv must be a non-empty list of non-empty strings")
+
+
+async def install(job: Job, argv: list[str], cwd: Path | None = None) -> None:
+    await run_argv(job, argv, cwd=cwd)
+
+
+async def uninstall(job: Job, argv: list[str], cwd: Path | None = None) -> None:
+    await run_argv(job, argv, cwd=cwd)
+
+
+async def update(job: Job, argv: list[str], cwd: Path | None = None) -> None:
+    await run_argv(job, argv, cwd=cwd)
