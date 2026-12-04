@@ -35,6 +35,7 @@ AppStatus = Literal["running", "partial", "stopped", "not_deployed"]
 class AppOut(BaseModel):
     name: str
     source: str
+    kind: str = "compose"
     catalog_id: str | None = None
     """Store app id for apps installed from a catalog."""
     web_port: int | None = None
@@ -153,6 +154,7 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
     return AppOut(
         name=app.name,
         source=app.source,
+        kind=app.kind,
         catalog_id=app.catalog_id,
         web_port=_web_port(request, app, entry),
         title=entry.meta.title if entry else None,
@@ -347,7 +349,7 @@ def deploy_new_app(
         store.write_env(name, env_text)
     if files:
         store.write_files(name, files)
-    db.add(App(name=name, source=source, catalog_id=catalog_id))
+    db.add(App(name=name, source=source, kind="compose", catalog_id=catalog_id))
     db.commit()
     audit.record(
         db,

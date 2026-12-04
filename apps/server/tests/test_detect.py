@@ -1,8 +1,10 @@
 import os
 from pathlib import Path
 
+import pytest
 from fake_probe import FakeProbe
 
+from athena.platform.capabilities import OsName
 from athena.platform.detect import detect
 from athena.platform.probe import RunResult
 
@@ -429,3 +431,29 @@ def test_macports_is_found_outside_path_and_asks_for_the_password() -> None:
     cap = caps(probe)["packages.macports"]
     assert (cap.status, cap.detail, cap.elevation) == ("ready", "Version: 2.12.7", None)
     assert caps(FakeProbe(os="darwin"))["packages.macports"].status == "missing"
+
+
+@pytest.mark.parametrize(
+    ("os_name", "path", "env"),
+    [
+        # The standalone app keeps its CLI inside the bundle.
+        ("darwin", "/Applications/Tailscale.app/Contents/MacOS/Tailscale", {}),
+        # Homebrew on Apple silicon, off a launchd service's PATH.
+        ("darwin", "/opt/homebrew/bin/tailscale", {}),
+        # The MSI adds its folder to PATH, but not for a server already running.
+        ("windows", r"D:\Apps\Tailscale\tailscale.exe", {"PROGRAMFILES": r"D:\Apps"}),
+        ("windows", r"C:\Program Files\Tailscale\tailscale.exe", {}),
+    ],
+)
+def test_tailscale_installed_off_path_is_detected(os_name: OsName, path: str, env: dict) -> None:
+    from athena.platform.detect import detect_tunnel_tailscale
+
+    status = '{"BackendState": "Running", "CurrentTailnet": {"MagicDNSSuffix": "t.ts.net"}}'
+    probe = FakeProbe(
+        os=os_name,
+        paths={path},
+        env=env,
+        commands={(path, "status", "--json"): RunResult(0, status, "")},
+    )
+    assert detect_tunnel_tailscale(probe).status == "ready"
+    assert detect_tunnel_tailscale(FakeProbe(os=os_name)).status == "missing"

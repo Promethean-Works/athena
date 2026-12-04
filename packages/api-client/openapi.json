@@ -8001,6 +8001,11 @@
             "type": "string",
             "title": "Source"
           },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "compose"
+          },
           "catalog_id": {
             "anyOf": [
               {
@@ -8141,6 +8146,11 @@
           "source": {
             "type": "string",
             "title": "Source"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "compose"
           },
           "catalog_id": {
             "anyOf": [

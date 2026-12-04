@@ -11,7 +11,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
 
 from athena import __version__
@@ -690,15 +690,33 @@ def _installed_binary(probe: Probe, name: str) -> str | None:
     if found := probe.which(name):
         return found
     suffix = ".exe" if probe.os == "windows" else ""
-    candidates = [probe.home() / ".local" / "bin" / f"{name}{suffix}"]
+    candidates: list[PurePath] = [probe.home() / ".local" / "bin" / f"{name}{suffix}"]
     if probe.os == "windows":
         candidates.append(probe.home() / "scoop" / "shims" / f"{name}.exe")
     else:
         candidates.insert(0, Path("/usr/local/bin") / name)
+    if probe.os == "darwin":
+        # Homebrew on Apple silicon; a launchd service's PATH often lacks it.
+        candidates.insert(1, Path("/opt/homebrew/bin") / name)
+    if name == "tailscale":
+        candidates += tailscale_paths(probe.os, probe.getenv("PROGRAMFILES"))
     for candidate in candidates:
         if probe.exists(candidate):
             return str(candidate)
     return None
+
+
+def tailscale_paths(os_name: str, program_files: str | None) -> list[PurePath]:
+    """Where Tailscale's own installers put the CLI, off PATH for a running service.
+
+    macOS: the standalone app (tailscale.com/download) keeps it inside the bundle.
+    Windows: the MSI (and winget, which runs it) adds this folder to PATH, but a
+    process started before the install keeps its old PATH."""
+    if os_name == "darwin":
+        return [PurePosixPath("/Applications/Tailscale.app/Contents/MacOS/Tailscale")]
+    if os_name == "windows":
+        return [PureWindowsPath(program_files or r"C:\Program Files", "Tailscale", "tailscale.exe")]
+    return []
 
 
 def detect_tunnel_cloudflare(probe: Probe) -> Capability:
@@ -723,7 +741,7 @@ def detect_tunnel_cloudflare(probe: Probe) -> Capability:
 
 
 def detect_tunnel_tailscale(probe: Probe) -> Capability:
-    path = probe.which("tailscale")
+    path = _installed_binary(probe, "tailscale")
     if not path:
         return Capability(
             id="tunnel.tailscale",
@@ -756,7 +774,10 @@ def detect_tunnel_tailscale(probe: Probe) -> Capability:
         label="Tailscale Funnel",
         status="stopped",
         provider="tailscale",
-        detail="Tailscale installed but not logged in (run: tailscale up)",
+        detail=(
+            "Tailscale installed but not running or not logged in "
+            "(start the Tailscale service, then run: tailscale up)"
+        ),
     )
 
 

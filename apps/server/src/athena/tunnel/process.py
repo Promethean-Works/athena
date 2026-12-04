@@ -15,19 +15,24 @@ import subprocess
 import sys
 import threading
 import time
-from pathlib import Path
+from collections.abc import Iterable
+from pathlib import Path, PurePath
 
 _TAIL = 50
 
 
-def find_binary(name: str) -> str | None:
-    """`name` on PATH, or where the providers' `install()` puts it (maybe not on PATH)."""
+def find_binary(name: str, extra: Iterable[PurePath] = ()) -> str | None:
+    """`name` on PATH, or where the providers' `install()` puts it (maybe not on PATH).
+
+    `extra` adds places only one tool uses, such as an app bundle (`tailscale_paths`)."""
     if found := shutil.which(name):
         return found
     for candidate in (
         Path("/usr/local/bin") / name,
+        Path("/opt/homebrew/bin") / name,
         Path.home() / ".local" / "bin" / name,
         Path.home() / "scoop" / "shims" / f"{name}.exe",
+        *(Path(p) for p in extra),
     ):
         if candidate.is_file():
             return str(candidate)
