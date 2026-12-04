@@ -51,7 +51,8 @@
     "name": "Tên",
     "nameHint": "Cách hiển thị trong Tệp, ví dụ gdrive hoặc backups.",
     "storage": "Lưu trữ",
-    "advanced": "Cài đặt nâng cao ({{count}})"
+    "advanced": "Cài đặt nâng cao ({{count}})",
+    "settingCount_one": "{{count}} setting"
   },
   "sync": {
     "title": "Đồng bộ thư mục",
@@ -66,6 +67,9 @@
     "alreadyMatch": "Các thư mục đã khớp nhau.",
     "syncAndDelete": "Đồng bộ và xóa {{count}}",
     "sync": "Đồng bộ",
-    "check": "Kiểm tra thay đổi"
+    "check": "Kiểm tra thay đổi",
+    "willDelete_one": "{{count}} file will be deleted from {{dest}}",
+    "willCopy_one": "{{count}} file will be copied.",
+    "willCopyTo_one": "{{count}} file will be copied to {{dest}}."
   }
 }

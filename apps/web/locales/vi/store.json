@@ -20,7 +20,12 @@
     "noMatchTitle": "Không có ứng dụng phù hợp",
     "noMatchHidden_other": "{{count}} ứng dụng phù hợp bị ẩn vì không có image cho CPU của máy chủ này.",
     "noMatchHint": "Thử tìm kiếm hoặc danh mục khác.",
-    "showMatches_other": "Hiện chúng"
+    "showMatches_other": "Hiện chúng",
+    "totalCount_one": "{{count}} app, each a compose project Athena sets up for you.",
+    "showingUnsupported_one": "Showing {{count}} app that can't run on this server's CPU.",
+    "hiddenUnsupported_one": "{{count}} app is hidden because it has no image for this server's CPU.",
+    "noMatchHidden_one": "{{count}} matching app is hidden because it has no image for this server's CPU.",
+    "showMatches_one": "Show it"
   },
   "card": {
     "installed": "Đã cài đặt"
@@ -102,6 +107,8 @@
     "removeTitle": "Gỡ {{name}}?",
     "removeDescription": "Các ứng dụng của nó biến mất khỏi cửa hàng. Ứng dụng bạn đã cài từ đó vẫn tiếp tục chạy.",
     "cancel": "Hủy",
-    "remove": "Gỡ"
+    "remove": "Gỡ",
+    "summaryBuiltin_one": "{{count}} app · ships with Athena",
+    "summaryUpdated_one": "{{count}} app · updated {{when}}"
   }
 }

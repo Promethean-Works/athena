@@ -11,7 +11,8 @@
     "trash": "Dipindahkan ke tempat sampah server, tempat Anda dapat memulihkannya dari desktop.",
     "permanentLabel": "Hapus permanen",
     "cancel": "Batal",
-    "confirm": "Hapus"
+    "confirm": "Hapus",
+    "titleMany_one": "Delete {{count}} item?"
   },
   "view": {
     "deleteFailed": "Tidak dapat menghapus",
@@ -72,7 +73,10 @@
     "renameTitle": "Ubah nama {{name}}",
     "create": "Buat",
     "shareFolder": "Bagikan folder",
-    "myFiles": "My files"
+    "myFiles": "My files",
+    "deletedMany_one": "Deleted {{count}} item",
+    "selected_one": "{{count}} selected",
+    "truncated_one": "Only the first {{n}} entry is shown."
   },
   "preview": {
     "cantOpen": "File ini tidak dapat dibuka di sini",
@@ -163,7 +167,8 @@
     "mountUnavailable": "Folder cloud belum dapat dibagikan dari komputer ini",
     "mountDescription": "Athena harus me-mount folder cloud ini di komputer ini sebelum membagikannya. Penyimpanan cloud lebih lambat daripada disk bagi semua orang yang membuka berbagi.",
     "mountReadOnly": "Hanya baca (disarankan)",
-    "mountAction": "Mount dan bagikan"
+    "mountAction": "Mount dan bagikan",
+    "expiryDays_one": "In {{count}} day"
   },
   "sharesView": {
     "files": "File",
@@ -175,7 +180,9 @@
     "used": "Digunakan",
     "actions": "Aksi",
     "uploads_other": "{{count}} unggahan",
-    "downloads_other": "{{count}} unduhan"
+    "downloads_other": "{{count}} unduhan",
+    "uploads_one": "{{count}} upload",
+    "downloads_one": "{{count}} download"
   },
   "transfer": {
     "conflictRename": "Simpan keduanya (tambah angka)",
@@ -191,7 +198,8 @@
     "ifNameTaken": "Jika nama sudah dipakai",
     "cancel": "Batal",
     "copyHere": "Salin ke sini",
-    "moveHere": "Pindahkan ke sini"
+    "moveHere": "Pindahkan ke sini",
+    "items_one": "{{count}} item"
   },
   "picker": {
     "locations": "Lokasi",

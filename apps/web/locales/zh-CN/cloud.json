@@ -51,7 +51,8 @@
     "name": "名称",
     "nameHint": "它在“文件”中显示的名称，例如 gdrive 或 backups。",
     "storage": "存储",
-    "advanced": "高级设置（{{count}}）"
+    "advanced": "高级设置（{{count}}）",
+    "settingCount_one": "{{count}} setting"
   },
   "sync": {
     "title": "同步文件夹",
@@ -66,6 +67,9 @@
     "alreadyMatch": "两个文件夹已经一致。",
     "syncAndDelete": "同步并删除 {{count}} 个",
     "sync": "同步",
-    "check": "检查更改"
+    "check": "检查更改",
+    "willDelete_one": "{{count}} file will be deleted from {{dest}}",
+    "willCopy_one": "{{count}} file will be copied.",
+    "willCopyTo_one": "{{count}} file will be copied to {{dest}}."
   }
 }

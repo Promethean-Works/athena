@@ -43,6 +43,7 @@
     "prepareFailed": "レポートを準備できませんでした",
     "logsFailed": "ログを読み込めませんでした: {{error}}",
     "appNotFound": "アプリが見つかりません",
-    "noContainers": "このアプリのコンテナが見つかりません。"
+    "noContainers": "このアプリのコンテナが見つかりません。",
+    "includeLogs_one": "Include the last {{count}} log line"
   }
 }

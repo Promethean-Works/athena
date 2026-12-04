@@ -20,7 +20,12 @@
     "noMatchTitle": "Tidak ada aplikasi yang cocok",
     "noMatchHidden_other": "{{count}} aplikasi yang cocok disembunyikan karena tidak memiliki image untuk CPU server ini.",
     "noMatchHint": "Coba pencarian atau kategori lain.",
-    "showMatches_other": "Tampilkan"
+    "showMatches_other": "Tampilkan",
+    "totalCount_one": "{{count}} app, each a compose project Athena sets up for you.",
+    "showingUnsupported_one": "Showing {{count}} app that can't run on this server's CPU.",
+    "hiddenUnsupported_one": "{{count}} app is hidden because it has no image for this server's CPU.",
+    "noMatchHidden_one": "{{count}} matching app is hidden because it has no image for this server's CPU.",
+    "showMatches_one": "Show it"
   },
   "card": {
     "installed": "Terpasang"
@@ -102,6 +107,8 @@
     "removeTitle": "Hapus {{name}}?",
     "removeDescription": "Aplikasinya hilang dari toko. Aplikasi yang sudah Anda pasang darinya tetap berjalan.",
     "cancel": "Batal",
-    "remove": "Hapus"
+    "remove": "Hapus",
+    "summaryBuiltin_one": "{{count}} app · ships with Athena",
+    "summaryUpdated_one": "{{count}} app · updated {{when}}"
   }
 }

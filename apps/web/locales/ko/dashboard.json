@@ -92,7 +92,8 @@
     "plansFailed_other": "플랜 {{count}}개 실패",
     "noFailures": "최근 실패 없음",
     "nextRuns": "다음 예약 실행",
-    "noScheduled": "예약된 실행 없음"
+    "noScheduled": "예약된 실행 없음",
+    "plansFailed_one": "{{count}} plan failed"
   },
   "containers": {
     "title": "컨테이너",
@@ -129,7 +130,8 @@
     "stop": "중지",
     "start": "시작",
     "updateImages": "이미지 업데이트",
-    "remove": "삭제"
+    "remove": "삭제",
+    "containerCount_one": "{{count}} container"
   },
   "grid": {
     "pickedUp": "{{title}} 카드를 집었어요.",
@@ -189,7 +191,9 @@
     "writeRate": "W {{rate}}",
     "gpuCount_other": "GPU {{count}}개",
     "noGpu": "보고된 GPU 없음",
-    "vramOf": "{{total}} 중 {{used}}"
+    "vramOf": "{{total}} 중 {{used}}",
+    "cores_one": "{{count}} core",
+    "gpuCount_one": "{{count}} GPU"
   },
   "power": {
     "title": "전원",

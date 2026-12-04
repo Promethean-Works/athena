@@ -31,5 +31,6 @@
   "resetDone": "Đã đặt lại mật khẩu cho {{name}}",
   "roleAdmin": "Quản trị viên",
   "roleUser": "Người dùng",
-  "passwordHint_other": "Ít nhất {{count}} ký tự."
+  "passwordHint_other": "Ít nhất {{count}} ký tự.",
+  "passwordHint_one": "At least {{count}} character."
 }

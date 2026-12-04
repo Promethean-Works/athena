@@ -23,7 +23,8 @@
       "minLength_other": "Minimal {{count}} karakter.",
       "confirm": "Konfirmasi kata sandi baru",
       "mismatch": "Kata sandi tidak cocok.",
-      "submit": "Ubah kata sandi"
+      "submit": "Ubah kata sandi",
+      "minLength_one": "At least {{count}} character."
     }
   },
   "copyField": {
@@ -73,7 +74,8 @@
     "running_other": "{{list}} berjalan di server ini. Modelnya berjalan di perangkat Anda sendiri dan tidak ada yang keluar dari server.",
     "useNamed": "Gunakan {{name}} di server ini",
     "usePort": "Gunakan server AI di port {{port}}",
-    "useThis": "Gunakan server AI ini"
+    "useThis": "Gunakan server AI ini",
+    "running_one": "{{list}} is running on this server. Its models run on your own hardware and nothing leaves the server."
   },
   "webdav": {
     "title": "Berbagi jaringan (WebDAV)",
@@ -255,7 +257,8 @@
       "expires": "Kedaluwarsa",
       "expiresIn_other": "dalam {{count}} hari; diperpanjang otomatis",
       "names": "Nama",
-      "alsoAt": "Juga di"
+      "alsoAt": "Juga di",
+      "expiresIn_one": "in {{count}} day; renewed automatically"
     },
     "saveFailed": "Tidak dapat menyimpan",
     "requestFailed": "Tidak dapat meminta sertifikat",

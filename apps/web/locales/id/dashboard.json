@@ -92,7 +92,8 @@
     "plansFailed_other": "{{count}} rencana gagal",
     "noFailures": "Tidak ada kegagalan baru-baru ini",
     "nextRuns": "Eksekusi terjadwal berikutnya",
-    "noScheduled": "Tidak ada eksekusi terjadwal"
+    "noScheduled": "Tidak ada eksekusi terjadwal",
+    "plansFailed_one": "{{count}} plan failed"
   },
   "containers": {
     "title": "Kontainer",
@@ -129,7 +130,8 @@
     "stop": "Hentikan",
     "start": "Mulai",
     "updateImages": "Perbarui image",
-    "remove": "Hapus"
+    "remove": "Hapus",
+    "containerCount_one": "{{count}} container"
   },
   "grid": {
     "pickedUp": "Kartu {{title}} diangkat.",
@@ -189,7 +191,9 @@
     "writeRate": "T {{rate}}",
     "gpuCount_other": "{{count}} GPU",
     "noGpu": "tidak ada GPU dilaporkan",
-    "vramOf": "{{used}} dari {{total}}"
+    "vramOf": "{{used}} dari {{total}}",
+    "cores_one": "{{count}} core",
+    "gpuCount_one": "{{count}} GPU"
   },
   "power": {
     "title": "Daya",

@@ -23,7 +23,8 @@
       "minLength_other": "Tối thiểu {{count}} ký tự.",
       "confirm": "Xác nhận mật khẩu mới",
       "mismatch": "Mật khẩu không khớp.",
-      "submit": "Đổi mật khẩu"
+      "submit": "Đổi mật khẩu",
+      "minLength_one": "At least {{count}} character."
     }
   },
   "copyField": {
@@ -73,7 +74,8 @@
     "running_other": "{{list}} đang chạy trên máy chủ này. Các mô hình chạy trên phần cứng của bạn và không có gì rời khỏi máy chủ.",
     "useNamed": "Dùng {{name}} trên máy chủ này",
     "usePort": "Dùng máy chủ AI ở cổng {{port}}",
-    "useThis": "Dùng máy chủ AI này"
+    "useThis": "Dùng máy chủ AI này",
+    "running_one": "{{list}} is running on this server. Its models run on your own hardware and nothing leaves the server."
   },
   "webdav": {
     "title": "Chia sẻ mạng (WebDAV)",
@@ -255,7 +257,8 @@
       "expires": "Hết hạn",
       "expiresIn_other": "sau {{count}} ngày; tự động gia hạn",
       "names": "Tên",
-      "alsoAt": "Cũng tại"
+      "alsoAt": "Cũng tại",
+      "expiresIn_one": "in {{count}} day; renewed automatically"
     },
     "saveFailed": "Không thể lưu",
     "requestFailed": "Không thể yêu cầu chứng chỉ",

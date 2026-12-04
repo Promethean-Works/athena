@@ -31,5 +31,6 @@
   "resetDone": "已重置 {{name}} 的密码",
   "roleAdmin": "管理员",
   "roleUser": "用户",
-  "passwordHint_other": "至少 {{count}} 个字符。"
+  "passwordHint_other": "至少 {{count}} 个字符。",
+  "passwordHint_one": "At least {{count}} character."
 }

@@ -92,7 +92,8 @@
     "plansFailed_other": "{{count}} 件のプランが失敗",
     "noFailures": "最近の失敗はありません",
     "nextRuns": "次回のスケジュール実行",
-    "noScheduled": "スケジュールされた実行はありません"
+    "noScheduled": "スケジュールされた実行はありません",
+    "plansFailed_one": "{{count}} plan failed"
   },
   "containers": {
     "title": "コンテナ",
@@ -129,7 +130,8 @@
     "stop": "停止",
     "start": "起動",
     "updateImages": "イメージを更新",
-    "remove": "削除"
+    "remove": "削除",
+    "containerCount_one": "{{count}} container"
   },
   "grid": {
     "pickedUp": "{{title}} カードを持ち上げました。",
@@ -189,7 +191,9 @@
     "writeRate": "書 {{rate}}",
     "gpuCount_other": "{{count}} 基の GPU",
     "noGpu": "GPU が報告されていません",
-    "vramOf": "{{total}} 中 {{used}}"
+    "vramOf": "{{total}} 中 {{used}}",
+    "cores_one": "{{count}} core",
+    "gpuCount_one": "{{count}} GPU"
   },
   "power": {
     "title": "電源",

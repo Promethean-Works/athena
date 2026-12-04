@@ -98,7 +98,8 @@
       "update": "Cập nhật",
       "restarting": "Đang khởi động lại…",
       "updatingTo": "Đang cập nhật lên {{latest}}. Trang sẽ tải lại khi Athena hoạt động trở lại.",
-      "lateBody": "Có thể lâu hơn trên máy chủ chậm. Nếu vẫn không hoạt động, hãy kiểm tra nhật ký cập nhật trong thư mục dữ liệu (logs/update.log)."
+      "lateBody": "Có thể lâu hơn trên máy chủ chậm. Nếu vẫn không hoạt động, hãy kiểm tra nhật ký cập nhật trong thư mục dữ liệu (logs/update.log).",
+      "terminals_one": "{{count}} open terminal"
     }
   },
   "restartLateBody": "Có thể lâu hơn trên máy chủ chậm. Nếu vẫn không hoạt động, hãy kiểm tra nhật ký trong thư mục dữ liệu (logs/athena.log).",

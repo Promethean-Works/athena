@@ -51,7 +51,8 @@
     "name": "名前",
     "nameHint": "ファイルでの表示名です。例: gdrive、backups",
     "storage": "ストレージ",
-    "advanced": "詳細設定 ({{count}})"
+    "advanced": "詳細設定 ({{count}})",
+    "settingCount_one": "{{count}} setting"
   },
   "sync": {
     "title": "フォルダーを同期",
@@ -66,6 +67,9 @@
     "alreadyMatch": "フォルダーはすでに一致しています。",
     "syncAndDelete": "同期して {{count}} 件を削除",
     "sync": "同期",
-    "check": "変更を確認"
+    "check": "変更を確認",
+    "willDelete_one": "{{count}} file will be deleted from {{dest}}",
+    "willCopy_one": "{{count}} file will be copied.",
+    "willCopyTo_one": "{{count}} file will be copied to {{dest}}."
   }
 }

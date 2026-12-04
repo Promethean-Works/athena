@@ -92,7 +92,8 @@
     "plansFailed_other": "{{count}} 個計畫失敗",
     "noFailures": "近期沒有失敗",
     "nextRuns": "下次排程執行",
-    "noScheduled": "沒有排程執行"
+    "noScheduled": "沒有排程執行",
+    "plansFailed_one": "{{count}} plan failed"
   },
   "containers": {
     "title": "容器",
@@ -129,7 +130,8 @@
     "stop": "停止",
     "start": "啟動",
     "updateImages": "更新映像檔",
-    "remove": "移除"
+    "remove": "移除",
+    "containerCount_one": "{{count}} container"
   },
   "grid": {
     "pickedUp": "已拿起「{{title}}」卡片。",
@@ -189,7 +191,9 @@
     "writeRate": "寫 {{rate}}",
     "gpuCount_other": "{{count}} 個 GPU",
     "noGpu": "未回報 GPU",
-    "vramOf": "{{used}} / {{total}}"
+    "vramOf": "{{used}} / {{total}}",
+    "cores_one": "{{count}} core",
+    "gpuCount_one": "{{count}} GPU"
   },
   "power": {
     "title": "電源",

@@ -162,6 +162,8 @@
     "everyWeekdays": "Setiap {{days}} pukul {{time}}",
     "onDayOfMonth": "Pada tanggal {{day}} setiap bulan pukul {{time}}",
     "everyYear": "Setiap tahun pada {{day}} {{month}} pukul {{time}}",
-    "utc": "{{description}} (UTC)"
+    "utc": "{{description}} (UTC)",
+    "everyMinutes_one": "Every {{count}} minute",
+    "everyHoursAtMinute_one": "Every {{count}} hour at minute {{minute}}"
   }
 }

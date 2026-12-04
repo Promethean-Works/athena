@@ -67,7 +67,8 @@
     "outputTokens": "出力トークン",
     "tokens_other": "{{formatted}} トークン",
     "limitReached": "このチャットは利用上限に達しました。新しいチャットを開始するか、<settings>設定 → AI</settings> で上限を引き上げてください。",
-    "limitNotApplicable": "利用上限 ({{limit}}) はこのモデルには適用できません。"
+    "limitNotApplicable": "利用上限 ({{limit}}) はこのモデルには適用できません。",
+    "tokens_one": "{{formatted}} token"
   },
   "steps": {
     "thinking": "考え中",
@@ -96,27 +97,78 @@
         "running": "このサーバーでできることを確認中",
         "done": "このサーバーでできることを確認しました"
       },
-      "getSystemStats": { "running": "システム統計を読み取り中", "done": "システム統計を読み取りました" },
-      "listApps": { "running": "アプリを一覧表示中", "done": "アプリを一覧表示しました" },
-      "appLogs": { "running": "アプリのログを読み取り中", "done": "アプリのログを読み取りました" },
-      "listFileLocations": { "running": "ファイルの場所を一覧表示中", "done": "ファイルの場所を一覧表示しました" },
-      "listFiles": { "running": "ファイルを一覧表示中", "done": "ファイルを一覧表示しました" },
-      "readFile": { "running": "ファイルを読み取り中", "done": "ファイルを読み取りました" },
-      "writeFile": { "running": "ファイルを書き込み中", "done": "ファイルを書き込みました" },
-      "editFile": { "running": "ファイルを編集中", "done": "ファイルを編集しました" },
-      "listDirectory": { "running": "フォルダーを一覧表示中", "done": "フォルダーを一覧表示しました" },
-      "createDirectory": { "running": "フォルダーを作成中", "done": "フォルダーを作成しました" },
-      "searchStore": { "running": "アプリストアを検索中", "done": "アプリストアを検索しました" },
-      "readToolResult": { "running": "保存されたツールの結果を読み取り中", "done": "保存されたツールの結果を読み取りました" },
-      "askUserQuestion": { "running": "回答を待っています", "done": "質問しました" },
-      "advisor": { "running": "アドバイザーに質問中", "done": "アドバイザーに質問しました" },
+      "getSystemStats": {
+        "running": "システム統計を読み取り中",
+        "done": "システム統計を読み取りました"
+      },
+      "listApps": {
+        "running": "アプリを一覧表示中",
+        "done": "アプリを一覧表示しました"
+      },
+      "appLogs": {
+        "running": "アプリのログを読み取り中",
+        "done": "アプリのログを読み取りました"
+      },
+      "listFileLocations": {
+        "running": "ファイルの場所を一覧表示中",
+        "done": "ファイルの場所を一覧表示しました"
+      },
+      "listFiles": {
+        "running": "ファイルを一覧表示中",
+        "done": "ファイルを一覧表示しました"
+      },
+      "readFile": {
+        "running": "ファイルを読み取り中",
+        "done": "ファイルを読み取りました"
+      },
+      "writeFile": {
+        "running": "ファイルを書き込み中",
+        "done": "ファイルを書き込みました"
+      },
+      "editFile": {
+        "running": "ファイルを編集中",
+        "done": "ファイルを編集しました"
+      },
+      "listDirectory": {
+        "running": "フォルダーを一覧表示中",
+        "done": "フォルダーを一覧表示しました"
+      },
+      "createDirectory": {
+        "running": "フォルダーを作成中",
+        "done": "フォルダーを作成しました"
+      },
+      "searchStore": {
+        "running": "アプリストアを検索中",
+        "done": "アプリストアを検索しました"
+      },
+      "readToolResult": {
+        "running": "保存されたツールの結果を読み取り中",
+        "done": "保存されたツールの結果を読み取りました"
+      },
+      "askUserQuestion": {
+        "running": "回答を待っています",
+        "done": "質問しました"
+      },
+      "advisor": {
+        "running": "アドバイザーに質問中",
+        "done": "アドバイザーに質問しました"
+      },
       "runWorkflow": {
         "running": "ヘルパーが協力して調べています",
         "done": "ヘルパーが協力して調べました"
       },
-      "getStoreApp": { "running": "ストアのアプリを読み取り中", "done": "ストアのアプリを読み取りました" },
-      "listPackageManagers": { "running": "パッケージマネージャーを一覧表示中", "done": "パッケージマネージャーを一覧表示しました" },
-      "searchPackages": { "running": "パッケージを検索中", "done": "パッケージを検索しました" },
+      "getStoreApp": {
+        "running": "ストアのアプリを読み取り中",
+        "done": "ストアのアプリを読み取りました"
+      },
+      "listPackageManagers": {
+        "running": "パッケージマネージャーを一覧表示中",
+        "done": "パッケージマネージャーを一覧表示しました"
+      },
+      "searchPackages": {
+        "running": "パッケージを検索中",
+        "done": "パッケージを検索しました"
+      },
       "listUpgradablePackages": {
         "running": "パッケージのアップデートを確認中",
         "done": "パッケージのアップデートを確認しました"

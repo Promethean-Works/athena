@@ -44,7 +44,8 @@
     "emptyDescription": "compose ファイルをデプロイするか、<code>docker run</code> コマンドを変換してください。",
     "containerCount_other": "{{count}} 個のコンテナ",
     "fromDockerRun": "docker run から",
-    "actionsFor": "{{name}} の操作"
+    "actionsFor": "{{name}} の操作",
+    "containerCount_one": "{{count}} container"
   },
   "containerState": {
     "running": "実行中",

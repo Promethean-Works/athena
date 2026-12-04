@@ -11,7 +11,8 @@
     "trash": "서버의 휴지통으로 이동하며, 데스크톱에서 복원할 수 있어요.",
     "permanentLabel": "영구 삭제",
     "cancel": "취소",
-    "confirm": "삭제"
+    "confirm": "삭제",
+    "titleMany_one": "Delete {{count}} item?"
   },
   "view": {
     "deleteFailed": "삭제할 수 없어요",
@@ -72,7 +73,10 @@
     "renameTitle": "{{name}} 이름 바꾸기",
     "create": "만들기",
     "shareFolder": "폴더 공유",
-    "myFiles": "My files"
+    "myFiles": "My files",
+    "deletedMany_one": "Deleted {{count}} item",
+    "selected_one": "{{count}} selected",
+    "truncated_one": "Only the first {{n}} entry is shown."
   },
   "preview": {
     "cantOpen": "여기서는 이 파일을 열 수 없어요",
@@ -163,7 +167,8 @@
     "mountUnavailable": "이 컴퓨터에서는 아직 클라우드 폴더를 공유할 수 없습니다",
     "mountDescription": "공유하기 전에 Athena가 이 클라우드 폴더를 이 컴퓨터에 마운트해야 합니다. 클라우드 저장소는 디스크보다 느려서 공유를 여는 모든 사람에게 영향을 줍니다.",
     "mountReadOnly": "읽기 전용(권장)",
-    "mountAction": "마운트 후 공유"
+    "mountAction": "마운트 후 공유",
+    "expiryDays_one": "In {{count}} day"
   },
   "sharesView": {
     "files": "파일",
@@ -175,7 +180,9 @@
     "used": "사용",
     "actions": "작업",
     "uploads_other": "업로드 {{count}}회",
-    "downloads_other": "다운로드 {{count}}회"
+    "downloads_other": "다운로드 {{count}}회",
+    "uploads_one": "{{count}} upload",
+    "downloads_one": "{{count}} download"
   },
   "transfer": {
     "conflictRename": "둘 다 유지 (번호 추가)",
@@ -191,7 +198,8 @@
     "ifNameTaken": "이름이 이미 있을 때",
     "cancel": "취소",
     "copyHere": "여기에 복사",
-    "moveHere": "여기로 이동"
+    "moveHere": "여기로 이동",
+    "items_one": "{{count}} item"
   },
   "picker": {
     "locations": "위치",
