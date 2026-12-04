@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.0-rc.6](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.5...v0.1.0-rc.6) (2026-12-04)
+
+
+### Features
+
+* **apps:** expose kind in AppOut (part 3a) ([#378](https://github.com/Promethean-Works/athena/issues/378)) ([d62fce7](https://github.com/Promethean-Works/athena/commit/d62fce71413cbd7f8816c0bf7bc43be37dbe3b4a))
+* unified app manager parts 1-2 (schema + command lifecycle) ([#376](https://github.com/Promethean-Works/athena/issues/376)) ([68037ae](https://github.com/Promethean-Works/athena/commit/68037ae28a7dbf7df8040abefccd9a38f2928dc9))
+* **web:** auto-close job dialog 10s after completion ([#374](https://github.com/Promethean-Works/athena/issues/374)) ([d8d6c1d](https://github.com/Promethean-Works/athena/commit/d8d6c1d6dfca4d42e064ec91f72e1593a4d7a600))
+* **web:** back link from a store app page to the store listing ([#384](https://github.com/Promethean-Works/athena/issues/384)) ([d4f328f](https://github.com/Promethean-Works/athena/commit/d4f328f2278c56879bc384a9819ec213bdd0e615))
+
+
+### Bug Fixes
+
+* **i18n:** fill empty plural-form values across locales ([#383](https://github.com/Promethean-Works/athena/issues/383)) ([4d42bca](https://github.com/Promethean-Works/athena/commit/4d42bca749f0fc446f5072113e49ef6efb1128c6))
+
 ## [0.1.0-rc.5](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.4...v0.1.0-rc.5) (2026-12-04)
 
 
