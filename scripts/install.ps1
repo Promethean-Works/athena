@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $Repo = 'Promethean-Works/athena'
-$Port = 8420
+$Port = 80
 $InstallRoot = Join-Path $env:LOCALAPPDATA 'Athena\app'
 $DataDir = Join-Path $env:LOCALAPPDATA 'Athena\data'
 $BinDir = Join-Path $InstallRoot 'bin'
