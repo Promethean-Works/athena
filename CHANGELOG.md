@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-rc.5](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.4...v0.1.0-rc.5) (2026-12-04)
+
+
+### Features
+
+* **installer:** install Homebrew on macOS and put Athena on PATH ([#369](https://github.com/Promethean-Works/athena/issues/369)) ([e770b12](https://github.com/Promethean-Works/athena/commit/e770b122e9637a45ddb7e1456ab879292b0b5bab))
+
 ## [0.1.0-rc.4](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.3...v0.1.0-rc.4) (2026-12-03)
 
 
