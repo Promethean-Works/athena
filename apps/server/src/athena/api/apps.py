@@ -35,6 +35,7 @@ AppStatus = Literal["running", "partial", "stopped", "not_deployed"]
 class AppOut(BaseModel):
     name: str
     source: str
+    kind: str = "compose"
     catalog_id: str | None = None
     """Store app id for apps installed from a catalog."""
     web_port: int | None = None
