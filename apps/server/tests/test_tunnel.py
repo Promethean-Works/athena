@@ -237,3 +237,102 @@ def test_ngrok_install_without_a_package_manager_explains_what_to_do(monkeypatch
         asyncio.run(ngrok.NgrokTunnelProvider().install(object()))
     assert not hasattr(ngrok, "extract_ngrok")
     assert "urlretrieve" not in Path(ngrok.__file__).read_text(encoding="utf-8")
+
+
+class InstallingProvider(FakeProvider):
+    """Installs by putting the binary where the fake host's detection looks."""
+
+    def __init__(self, host: dict, fail: bool = False) -> None:
+        super().__init__()
+        self.host = host
+        self.fail = fail
+
+    async def install(self, job) -> None:
+        self.host["installed"] = True
+        if self.fail:
+            raise RuntimeError("a step after the install failed")
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_status_sees_a_tunnel_tool_once_its_install_finishes(
+    tmp_path: Path, monkeypatch, fail: bool
+) -> None:
+    # The install job didn't re-run detection, so the status kept saying
+    # "not_installed" until Athena restarted.
+    import time
+
+    from fake_probe import FakeProbe
+
+    from athena.platform.detect import detect
+    from athena.platform.probe import RunResult
+    from athena.platform.store import CapabilityStore
+    from athena.tunnel import TUNNEL_PROVIDERS
+
+    host = {"installed": False}
+
+    def detector():
+        binaries = {"cloudflared": "/usr/local/bin/cloudflared"} if host["installed"] else {}
+        version = {("/usr/local/bin/cloudflared", "version"): RunResult(0, "cloudflared 1", "")}
+        return detect(FakeProbe(os="darwin", binaries=binaries, commands=version))
+
+    monkeypatch.setitem(TUNNEL_PROVIDERS, "tunnel.cloudflare", InstallingProvider(host, fail))
+    with TestClient(make_app(tmp_path, store=CapabilityStore(detector=detector))) as c:
+        signed_in(c)
+        _write_raw(c, {"tunnel_enabled": True, "tunnel_provider": "cloudflare"})
+        before = c.get("/api/tunnel/status").json()
+        assert before["capability_status"] == "not_installed"
+
+        job_id = c.post("/api/tunnel/install", json={"provider": "cloudflare"}).json()["job_id"]
+        for _ in range(100):
+            job = c.get(f"/api/jobs/{job_id}").json()
+            if job["status"] != "running":
+                break
+            time.sleep(0.05)
+        assert job["status"] == ("failed" if fail else "succeeded"), job
+
+        after = c.get("/api/tunnel/status").json()
+        assert after["capability_status"] == "stopped"
+        manifest = c.get("/api/system/capabilities").json()
+        cap = next(x for x in manifest["capabilities"] if x["id"] == "tunnel.cloudflare")
+        assert cap["status"] == "ready"
+
+
+def test_tailscale_is_installed_by_a_package_manager(monkeypatch) -> None:
+    from athena.tunnel import tailscale
+
+    found = {"brew": "/opt/homebrew/bin/brew", "winget": "C:/winget.exe"}
+    monkeypatch.setattr(tailscale.shutil, "which", found.get)
+    # The formula, not the cask: the cask is a .pkg that asks for a sudo password.
+    assert tailscale.install_command("Darwin") == ["/opt/homebrew/bin/brew", "install", "tailscale"]
+    winget = tailscale.install_command("Windows")
+    assert winget is not None
+    assert winget[:4] == ["C:/winget.exe", "install", "--id", "Tailscale.Tailscale"]
+    assert "--accept-package-agreements" in winget  # or winget waits for a "Y"
+    assert tailscale.install_command("Linux") is None  # the install script instead
+    monkeypatch.setattr(tailscale.shutil, "which", lambda _name: None)
+    assert tailscale.install_command("Darwin") is None
+
+
+def test_tailscale_install_never_runs_the_linux_script_on_macos(monkeypatch) -> None:
+    # tailscale.com/install.sh supports Linux only; macOS used to run it and fail.
+    import asyncio
+
+    from athena.tunnel import tailscale
+
+    monkeypatch.setattr(tailscale.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(tailscale, "install_command", lambda _system=None: None)
+    monkeypatch.setattr(tailscale, "_fetch_script", lambda: pytest.fail("fetched install.sh"))
+    with pytest.raises(RuntimeError, match=r"Homebrew.*tailscale\.com/download"):
+        asyncio.run(tailscale.TailscaleTunnelProvider().install(object()))
+
+
+def test_tailscale_install_on_linux_without_root_explains_what_to_do(monkeypatch) -> None:
+    import asyncio
+
+    from athena.tunnel import tailscale
+
+    monkeypatch.setattr(tailscale.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(tailscale.os, "geteuid", lambda: 1000, raising=False)
+    monkeypatch.setattr(tailscale, "_fetch_script", lambda: pytest.fail("fetched install.sh"))
+    with pytest.raises(RuntimeError, match="needs root"):
+        asyncio.run(tailscale.TailscaleTunnelProvider().install(object()))

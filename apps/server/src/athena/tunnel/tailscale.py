@@ -3,19 +3,65 @@
 import asyncio
 import json
 import logging
+import os
+import platform
+import shutil
 import subprocess
+import urllib.request
 from typing import Any
 
+from athena.platform.detect import tailscale_paths
+from athena.platform.probe import current_os
 from athena.tunnel.base import TunnelConfig, TunnelProvider, TunnelStatus
+from athena.tunnel.process import find_binary
 
 log = logging.getLogger(__name__)
 
 
 _TIMEOUT = 30
+INSTALL_SCRIPT = "https://tailscale.com/install.sh"
 
 
-def _run(argv: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+def binary() -> str:
+    """The tailscale CLI: on PATH, from Homebrew, or inside the app bundle or the MSI's
+    folder. Plain "tailscale" when none is found, so the error names the tool."""
+    extra = tailscale_paths(current_os(), os.environ.get("PROGRAMFILES"))
+    return find_binary("tailscale", extra) or "tailscale"
+
+
+def _run(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+    """Run `tailscale <args>`."""
+    return subprocess.run([binary(), *args], capture_output=True, text=True, timeout=timeout)
+
+
+def install_command(system: str | None = None) -> list[str] | None:
+    """The package-manager command that installs Tailscale here, or None.
+
+    macOS: the Homebrew formula (open source, BSD-3-Clause, no password). The cask
+    is a .pkg that needs sudo, which Athena can't answer as a service. Its daemon
+    still needs root, so the job tells the admin how to start it. Windows: winget.
+    Linux has no single package manager: `install()` runs Tailscale's install script.
+    """
+    system = (system or platform.system()).lower()
+    if system == "darwin" and (brew := shutil.which("brew")):
+        return [brew, "install", "tailscale"]
+    if system == "windows" and (winget := shutil.which("winget")):
+        return [
+            winget,
+            "install",
+            "--id",
+            "Tailscale.Tailscale",
+            "--exact",
+            "--silent",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+        ]
+    return None
+
+
+def _fetch_script() -> str:
+    with urllib.request.urlopen(INSTALL_SCRIPT, timeout=_TIMEOUT) as response:
+        return response.read().decode("utf-8")
 
 
 def funnel_url_from(serve_config: dict) -> str | None:
@@ -31,7 +77,7 @@ def funnel_url_from(serve_config: dict) -> str | None:
 
 
 def _funnel_url() -> str | None:
-    result = _run(["tailscale", "funnel", "status", "--json"], _TIMEOUT)
+    result = _run(["funnel", "status", "--json"], _TIMEOUT)
     if result.returncode != 0 or not result.stdout.strip():
         return None
     return funnel_url_from(json.loads(result.stdout))
@@ -55,9 +101,7 @@ class TailscaleTunnelProvider(TunnelProvider):
         interrupted, and the job would never finish.
         """
         await job.log(f"Turning on Tailscale Funnel for http://localhost:{config.port}")
-        result = await asyncio.to_thread(
-            _run, ["tailscale", "funnel", "--bg", str(config.port)], _TIMEOUT
-        )
+        result = await asyncio.to_thread(_run, ["funnel", "--bg", str(config.port)], _TIMEOUT)
         if result.returncode != 0:
             raise RuntimeError(
                 f"Failed to start Tailscale Funnel: {result.stderr or result.stdout}"
@@ -69,16 +113,14 @@ class TailscaleTunnelProvider(TunnelProvider):
 
     async def stop(self, job: Any) -> None:
         """Turn off Tailscale Funnel on HTTPS port 443 (where `funnel --bg` puts it)."""
-        result = await asyncio.to_thread(
-            _run, ["tailscale", "funnel", "--https=443", "off"], _TIMEOUT
-        )
+        result = await asyncio.to_thread(_run, ["funnel", "--https=443", "off"], _TIMEOUT)
         if result.returncode != 0:
             raise RuntimeError(f"Failed to stop Tailscale Funnel: {result.stderr or result.stdout}")
 
     def status(self) -> TunnelStatus:
         """Check Tailscale Funnel status."""
         try:
-            result = _run(["tailscale", "status", "--json"], _TIMEOUT)
+            result = _run(["status", "--json"], _TIMEOUT)
             if result.returncode != 0:
                 return TunnelStatus(
                     running=False,
@@ -128,49 +170,38 @@ class TailscaleTunnelProvider(TunnelProvider):
         }
 
     async def install(self, job: Any) -> None:
-        """Install Tailscale using the official install script."""
-        import platform
-        import urllib.request
+        """Install Tailscale: Homebrew on macOS, winget on Windows, the official script
+        on Linux (as root: the script would ask for a sudo password otherwise)."""
+        from athena.jobs import run_or_fail
 
         system = platform.system().lower()
-
-        if system == "windows":
-            # Windows: use winget or download MSI
-            await job.log("Installing Tailscale on Windows...")
-            result = subprocess.run(
-                ["winget", "install", "--id", "Tailscale.Tailscale", "--silent"],
-                capture_output=True,
-                text=True,
-            )
-            if result.returncode != 0:
-                # Fallback to scoop
-                result = subprocess.run(
-                    ["scoop", "install", "tailscale"],
-                    capture_output=True,
-                    text=True,
-                )
-            if result.returncode != 0:
+        if system == "linux":
+            if not (hasattr(os, "geteuid") and os.geteuid() == 0):
                 raise RuntimeError(
-                    "Failed to install Tailscale. Please install manually from https://tailscale.com/download"
+                    "Installing Tailscale needs root, and Athena isn't running as root. "
+                    "Install it from https://tailscale.com/download/linux, then try again."
                 )
+            await job.log(f"Downloading {INSTALL_SCRIPT}")
+            script = await asyncio.to_thread(_fetch_script)
+            await run_or_fail(job, ["sh", "-s"], "Tailscale install script", stdin=script)
         else:
-            # Linux/macOS: use official install script
-            await job.log("Downloading Tailscale install script...")
-            script_url = "https://tailscale.com/install.sh"
-            with urllib.request.urlopen(script_url) as response:
-                script = response.read()
+            argv = install_command(system)
+            if argv is None:
+                manager = "Homebrew" if system == "darwin" else "winget"
+                raise RuntimeError(
+                    f"Athena installs Tailscale with {manager}, which isn't installed here. "
+                    "Install Tailscale from https://tailscale.com/download, then try again."
+                )
+            await job.log(f"Installing Tailscale with {os.path.basename(argv[0])}")
+            await run_or_fail(job, argv, "Installing Tailscale")
 
-            await job.log("Running Tailscale install script...")
-            result = subprocess.run(
-                ["sh"],
-                input=script,
-                capture_output=True,
-                text=True,
+        if system == "darwin":
+            await job.log(
+                "Tailscale installed. Its daemon needs root: run "
+                "`sudo brew services start tailscale`, then `tailscale up` to sign in."
             )
-            if result.returncode != 0:
-                raise RuntimeError(f"Tailscale install failed: {result.stderr}")
-
-        await job.log("Tailscale installed. Run 'tailscale up' to authenticate.")
+        else:
+            await job.log("Tailscale installed. Run `tailscale up` to sign in.")
 
     async def configure_service(
         self,
