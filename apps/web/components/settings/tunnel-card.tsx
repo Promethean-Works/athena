@@ -55,7 +55,10 @@ import { Switch } from "@workspace/ui/components/switch"
 import { toast } from "@workspace/ui/components/toast"
 
 import { useAuth } from "@/components/auth-provider"
-import { useCapability } from "@/components/capabilities-provider"
+import {
+  useCapabilities,
+  useCapability,
+} from "@/components/capabilities-provider"
 import { JobDialog } from "@/components/job-dialog"
 import { patchSystemSettings } from "@/components/settings/system-settings"
 import { CopyField } from "@/components/settings/copy-field"
@@ -319,6 +322,10 @@ export function TunnelCard() {
   const tailscale = useCapability("tunnel.tailscale")
   const ngrok = useCapability("tunnel.ngrok")
   const hasTunnelCapability = Boolean(cloudflare || tailscale || ngrok)
+  const { refresh: refreshCapabilities } = useCapabilities()
+  // Set while an install job runs: when it ends, the app's capability list
+  // (host capabilities, other pages) is re-read so the new tool shows there too.
+  const installing = React.useRef(false)
 
   const [status, setStatus] = React.useState<TunnelStatus | null>(null)
   const [settings, setSettings] = React.useState<SystemSettings | null>(null)
@@ -402,6 +409,7 @@ export function TunnelCard() {
   ) {
     const { data, error } = await request
     if (!data?.job_id) {
+      installing.current = false
       toast.add({
         type: "error",
         title: failure,
@@ -631,12 +639,13 @@ export function TunnelCard() {
             <Button
               variant="outline"
               disabled={!canEdit}
-              onClick={() =>
+              onClick={() => {
+                installing.current = true
                 void runJob(
                   api.POST("/api/tunnel/install", { body: { provider } }),
                   t("tunnel.installFailed")
                 )
-              }
+              }}
             >
               <DownloadIcon data-icon="inline-start" />
               {t("tunnel.install", { name: PROVIDER_LABELS[provider] })}
@@ -679,7 +688,13 @@ export function TunnelCard() {
       <JobDialog
         job={job}
         onClose={() => setJob(null)}
-        onFinished={() => void refreshStatus()}
+        onFinished={() => {
+          if (installing.current) {
+            installing.current = false
+            void refreshCapabilities()
+          }
+          void refreshStatus()
+        }}
       />
     </Card>
   )

@@ -213,6 +213,7 @@ async def install_tunnel_binary(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown provider")
 
     jobs = _jobs(request)
+    store: CapabilityStore = request.app.state.capabilities
 
     async def install_job(job: Job) -> None:
         try:
@@ -221,6 +222,15 @@ async def install_tunnel_binary(
         except Exception as e:
             await job.log(f"Install failed: {e}")
             raise
+        finally:
+            # The status route reads the cached manifest, which still says "missing"
+            # until detection runs again. Re-run it even after a failure: the tool may
+            # be there anyway (a step after the install failed). A detection error
+            # must not replace the install's own outcome.
+            try:
+                await store.refresh()
+            except Exception:
+                log.exception("capability detection after the tunnel install failed")
 
     job = jobs.start(
         f"Install {provider.label}",
