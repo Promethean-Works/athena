@@ -38,6 +38,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 FieldType = Literal["text", "password", "port", "path", "number", "boolean", "select"]
+AppKind = Literal["compose", "command", "package"]
 Category = Literal[
     "ai",
     "media",
@@ -127,6 +128,27 @@ class ProfileMeta(BaseModel):
     ``${KEY:-default}``, so the app behaves as without the part when it is off."""
 
 
+class CommandInstall(BaseModel):
+    """How a ``kind: command`` app is installed on the host (argv only, never a shell)."""
+    argv: list[str] = Field(min_length=1)
+    """Command + arguments to install (e.g. ``["brew", "install", "foo"]``)."""
+    detect: list[str] | None = None
+    """Command that exits 0 when the app is already installed."""
+    uninstall: list[str] | None = None
+    """Command + arguments to remove it."""
+    update: list[str] | None = None
+    """Command + arguments to update it (optional)."""
+
+    @field_validator("argv", "detect", "uninstall", "update")
+    @classmethod
+    def argv_is_nonempty_strings(cls, value):
+        if value is None:
+            return value
+        if not value or not all(isinstance(x, str) and x.strip() for x in value):
+            raise ValueError("argv must be a non-empty list of non-empty strings")
+        return value
+
+
 class AppMeta(BaseModel):
     title: str
     description: str
@@ -136,6 +158,10 @@ class AppMeta(BaseModel):
     web_port: str | int | None = None
     """An env key holding the web port, or a fixed port number."""
     web_path: str = "/"
+    kind: AppKind = "compose"
+    """How the app is installed: compose (Docker), command (argv), or package (host manager)."""
+    install: CommandInstall | None = None
+    """Install details for ``kind: command`` apps."""
     platforms: list[str] = Field(default_factory=lambda: ["linux/amd64", "linux/arm64"])
     env: list[EnvField] = Field(default_factory=list)
 
@@ -296,8 +322,11 @@ def _mounts_docker_socket(service: dict[str, Any]) -> bool:
 
 def _images_of(doc: dict[str, Any], app_id: str) -> list[str]:
     services = doc.get("services") or {}
+    if not services:
+        return []
     images = sorted({s.get("image", "") for s in services.values() if isinstance(s, dict)} - {""})
-    if not images:
+    raw = doc.get("x-athena") or {}
+    if not images and raw.get("kind") != "command":
         raise InvalidCatalogAppError(f"{app_id}: no images")
     return images
 
@@ -364,6 +393,10 @@ def parse_app(app_id: str, catalog: str, docs: list[tuple[str, str, dict[str, An
         meta = AppMeta.model_validate(raw)
     except ValidationError as exc:
         raise InvalidCatalogAppError(f"{app_id}: invalid x-athena: {exc}") from exc
+    if meta.kind == "command" and meta.install is None:
+        raise InvalidCatalogAppError(f"{app_id}: kind 'command' requires an install block")
+    if meta.kind != "command" and meta.install is not None:
+        raise InvalidCatalogAppError(f"{app_id}: install block only valid for kind 'command'")
 
     variants = [_variant(app_id, "default", default_text, default_doc)]
     for name, text, doc in docs[1:]:
