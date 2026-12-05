@@ -72,12 +72,14 @@ async def list_sessions(request: Request, db: DbSession, user: Authed) -> list[S
     reg = request.app.state.terminal_sessions
     out = []
     for sess in reg.list_for(user.user.username):
-        out.append(SessionOut(
-            id=sess.id,
-            target=sess.target,
-            created_at=sess.created_at,
-            alive=sess.is_alive(),
-        ))
+        out.append(
+            SessionOut(
+                id=sess.id,
+                target=sess.target,
+                created_at=sess.created_at,
+                alive=sess.is_alive(),
+            )
+        )
     return out
 
 
@@ -89,9 +91,7 @@ async def create_session(
     user: Authed,
 ) -> SessionOut:
     _require_admin_user(user.user)
-    if not system_settings.load(
-        request.app.state.settings_file
-    ).terminal_enabled:
+    if not system_settings.load(request.app.state.settings_file).terminal_enabled:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             "The terminal is turned off in Settings -> System",
@@ -130,6 +130,7 @@ async def create_session(
         created_at=sess.created_at,
         alive=True,
     )
+
 
 @router.delete("/sessions/{session_id}", status_code=204)
 async def kill_session(session_id: str, request: Request, db: DbSession, user: Authed) -> None:
@@ -177,8 +178,7 @@ async def _plan(ws: WebSocket, target: str) -> Plan:
     if term is None or not term.available:
         raise Closed(
             4409,
-            (term.detail if term else None)
-            or "This host has no terminal support",
+            (term.detail if term else None) or "This host has no terminal support",
         )
     if target == "host":
         return Plan(ws.app.state.terminal_shell(), "host")
@@ -202,8 +202,7 @@ async def _plan_ws(request: Request, target: str) -> Plan:
     if term is None or not term.available:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            (term.detail if term else None)
-            or "This host has no terminal support",
+            (term.detail if term else None) or "This host has no terminal support",
         )
     if target == "host":
         return Plan(request.app.state.terminal_shell(), "host")
@@ -240,9 +239,7 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
                 raise Closed(4403, "Missing or invalid CSRF token")
             if not user.is_admin:
                 raise Closed(4403, "Only admins can open a terminal")
-            if not system_settings.load(
-                ws.app.state.settings_file
-            ).terminal_enabled:
+            if not system_settings.load(ws.app.state.settings_file).terminal_enabled:
                 raise Closed(4409, "The terminal is turned off in Settings → System")
             plan = await _plan(ws, target)
             if len(registry) >= MAX_SESSIONS:
@@ -294,7 +291,7 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
         pass
     finally:
         if pty is not None:
-            await registry.remove(sess.id) if 'sess' in locals() else None
+            await registry.remove(sess.id) if "sess" in locals() else None
             await pty.close()
 
 
