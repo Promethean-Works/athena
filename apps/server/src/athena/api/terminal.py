@@ -96,7 +96,7 @@ def _signed_in(db: Session, token: str | None) -> bool:
 @router.websocket("/ws")
 async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
     await ws.accept()
-    sessions: dict[int, asyncio.Event] = ws.app.state.terminal_sessions
+    registry = ws.app.state.terminal_sessions
     token = ws.cookies.get(COOKIE_NAME)
     pty: PtySession | None = None
     try:
@@ -113,7 +113,7 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
             if not system_settings.load(ws.app.state.settings_file).terminal_enabled:
                 raise Closed(4409, "The terminal is turned off in Settings → System")
             plan = await _plan(ws, target)
-            if len(sessions) >= MAX_SESSIONS:
+            if len(registry) >= MAX_SESSIONS:
                 raise Closed(4429, f"Too many terminals open (the limit is {MAX_SESSIONS})")
             username = user.username
 
@@ -127,16 +127,20 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
             )
         except Exception as exc:  # OSError, or pywinpty's own error on Windows
             raise Closed(4500, f"Couldn't start {plan.argv[0]}: {exc}") from exc
-        stop = sessions[pty.pid] = asyncio.Event()
+        from athena.terminal.sessions import TerminalSession as _TS
+        sess = await registry.create(target=plan.target, username=username, argv=plan.argv, pty=pty)
+        stop = sess.stop_event
         with Session(ws.app.state.db.engine) as db:
             audit.record(db, username, "terminal.open", plan.target)
         started = time.monotonic()
-        await ws.send_text(json.dumps({"type": "ready", "command": plan.argv[0]}))
+        await ws.send_text(json.dumps({"type": "ready", "command": plan.argv[0], "session": sess.id}))
         detail = "closed by the browser"
         try:
             code = await _bridge(ws, pty, token, stop)
             if code is not None:
                 detail = f"exit {code}"
+                sess.exited_code = code
+                sess.exited_at = time.monotonic()
         except Closed as closed:
             detail = closed.reason
             raise
@@ -151,7 +155,7 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
         pass
     finally:
         if pty is not None:
-            sessions.pop(pty.pid, None)
+            await registry.remove(sess.id) if 'sess' in locals() else None
             await pty.close()
 
 
@@ -167,8 +171,13 @@ async def _hello(ws: WebSocket) -> AuthMessage:
 
 def close_all(app) -> None:
     """End every open terminal (the terminal was just turned off)."""
-    for stop in app.state.terminal_sessions.values():
-        stop.set()
+    for sess in app.state.terminal_sessions.all():
+        sess.killed = True
+        sess.stop_event.set()
+        try:
+            sess.pty.terminate()
+        except Exception:
+            pass
 
 
 async def _bridge(
