@@ -69,7 +69,7 @@ Skills live in `.agents/skills/<name>/SKILL.md`; if your agent doesn't load skil
 
 - While iterating, run focused checks: `cd apps/server && uv run pytest -q -k <name>`, `uv run ruff check`, `pnpm lint && pnpm typecheck`.
 - Before pushing: `scripts/check.sh` for the parts you touched (`repo` for docs; `--strict` fails on skips). Windows-only failures show up only in CI.
-- Turn on the git hooks once per clone: `git config core.hooksPath .githooks` (pre-commit refuses `main` and the base checkout; pre-push runs the touched parts of `scripts/check.sh`).
+- Turn on the git hooks once per clone: `git config core.hooksPath .githooks` (pre-commit refuses `main` and the base checkout).
 - UI changes users see or do are browser-verified with `athena-ui-verify`.
 - `node scripts/check-docs.mjs` fails when an agent doc names something that doesn't exist, or a file read every session outgrows its size limit. Fix docs in the same PR as a rename; end a line with `<!-- docs-check: ignore -->` to mention something absent on purpose.
 
