@@ -389,6 +389,31 @@
         }
       }
     },
+    "/api/jobs": {
+      "get": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "List Jobs",
+        "operationId": "listJobs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listjobs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs/{job_id}": {
       "get": {
         "tags": [
@@ -10761,6 +10786,13 @@
             "type": "boolean",
             "title": "Cancellable",
             "default": false
+          },
+          "command_lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Command Lines"
           }
         },
         "type": "object",

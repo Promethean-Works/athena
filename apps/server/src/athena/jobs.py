@@ -41,6 +41,8 @@ class JobOut(BaseModel):
     progress: JobProgress | None = None
     cancellable: bool = False
     """POST /api/jobs/{id}/cancel stops it."""
+    command_lines: list[str] = Field(default_factory=list)
+    """Shell-style command lines this job has run (and is running)."""
 
 
 class Job:
@@ -65,6 +67,7 @@ class Job:
         started the job is open to plain users: install and restore logs are for admins."""
         self.user_id = user_id
         """The user who started the job. Only that user and admins can see the job."""
+        self.command_lines: list[str] = []
         self.cancel_hook: Callable[[], Awaitable[None]] | None = None
         """Called by `cancel()` to stop the work in progress. The body also checks
         `cancelled` between steps."""
@@ -83,6 +86,7 @@ class Job:
             finished_at=self.finished_at,
             progress=self.progress,
             cancellable=self.cancellable and self.status == "running",
+            command_lines=list(self.command_lines),
         )
 
     async def log(self, line: str) -> None:
@@ -158,6 +162,7 @@ class Job:
 
         `stdin` is written once and then closed (a password for `sudo -S`); it is never logged.
         """
+        self.command_lines.append(" ".join(argv))
         await self.log(f"$ {' '.join(argv)}")
         try:
             proc = await asyncio.create_subprocess_exec(
@@ -226,6 +231,13 @@ class JobManager:
 
     def running(self) -> list[Job]:
         return [j for j in self._jobs.values() if j.status == "running"]
+
+    def list_jobs(self, user_is_admin: bool, user_id: str | None) -> list[Job]:
+        result = []
+        for job in self._jobs.values():
+            if user_is_admin or job.user_visible or job.user_id == user_id:
+                result.append(job)
+        return result
 
     def _prune(self) -> None:
         finished = [j for j in self._jobs.values() if j.status != "running"]
