@@ -17,8 +17,8 @@ from athena.packages.base import (
     PackageError,
     PackageField,
     PackageManager,
-    PackageSource,
     PackageRef,
+    PackageSource,
     UpgradablePackage,
     column_table,
     nonblank,
@@ -153,7 +153,9 @@ class Winget(PackageManager):
         for line in out.splitlines():
             parts = line.split()
             if len(parts) >= 2 and parts[0].lower() not in ("name",):
-                sources.append(PackageSource(name=parts[0], url=parts[1] if len(parts) > 1 else None))
+                sources.append(
+                    PackageSource(name=parts[0], url=parts[1] if len(parts) > 1 else None)
+                )
         return sources
 
     def add_source_argv(self, name: str, url: str | None = None) -> list[str]:
