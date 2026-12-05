@@ -49,8 +49,8 @@ class AppOut(BaseModel):
     total: int
     ports: list[str]
     """Host ports published by the app's containers, e.g. "8080→80/tcp"."""
-    created_at: datetime
-    updated_at: datetime
+    update_available: bool = False
+    """Whether the catalog now ships a newer image than what's installed."""
 
 
 class AppDetail(AppOut):
@@ -151,6 +151,15 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
     ports = sorted({p for c in mine for p in c.ports})
     # The catalog can be removed after install; the app then just loses its icon and title.
     entry = _catalog_entry(request, app)
+    try:
+        installed_compose = _store(request).read(app.name)
+    except Exception:
+        installed_compose = ""
+    update_available = False
+    if entry is not None:
+        from athena.apps.updates import has_update
+
+        update_available = has_update(installed_compose, entry)
     return AppOut(
         name=app.name,
         source=app.source,
@@ -163,6 +172,7 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
         running=running,
         total=len(mine),
         ports=ports,
+        update_available=update_available,
         created_at=app.created_at,
         updated_at=app.updated_at,
     )
@@ -407,6 +417,41 @@ async def update_compose(
     audit.record(db, user.user.username, "app.edit", name)
     return _start_job(
         request, name, f"Redeploy {name}", _deploy_body(runtime, store, name, path, False)
+    )
+
+
+class UpdateVersionIn(BaseModel):
+    compose: str = Field(max_length=256 * 1024)
+
+
+@router.post(
+    "/{name}/update-version",
+    operation_id="updateAppVersion",
+    dependencies=[require_admin],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def update_version(
+    name: AppName,
+    body: UpdateVersionIn,
+    request: Request,
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> JobOut:
+    """Bump an app to a new compose (typically the catalog's current) and redeploy with pull."""
+    app = _get_app(db, name)
+    try:
+        parse_compose(body.compose)
+    except InvalidComposeError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    store = _store(request)
+    path = store.write(name, body.compose)
+    app.updated_at = datetime.now(UTC)
+    db.add(app)
+    db.commit()
+    audit.record(db, user.user.username, "app.update_version", name)
+    return _start_job(
+        request, name, f"Update {name}", _deploy_body(runtime, store, name, path, True)
     )
 
 
