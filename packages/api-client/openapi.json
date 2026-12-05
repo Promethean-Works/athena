@@ -1388,6 +1388,61 @@
         }
       }
     },
+    "/api/apps/{name}/update-version": {
+      "post": {
+        "tags": [
+          "apps"
+        ],
+        "summary": "Update Version",
+        "description": "Bump an app to a new compose (typically the catalog's current) and redeploy with pull.",
+        "operationId": "updateAppVersion",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVersionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/apps/{name}/env": {
       "put": {
         "tags": [
@@ -8075,15 +8130,10 @@
             "type": "array",
             "title": "Ports"
           },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
+          "update_available": {
+            "type": "boolean",
+            "title": "Update Available",
+            "default": false
           },
           "compose": {
             "type": "string",
@@ -8129,8 +8179,6 @@
           "running",
           "total",
           "ports",
-          "created_at",
-          "updated_at",
           "compose",
           "env",
           "containers"
@@ -8221,15 +8269,10 @@
             "type": "array",
             "title": "Ports"
           },
-          "created_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Updated At"
+          "update_available": {
+            "type": "boolean",
+            "title": "Update Available",
+            "default": false
           }
         },
         "type": "object",
@@ -8239,9 +8282,7 @@
           "status",
           "running",
           "total",
-          "ports",
-          "created_at",
-          "updated_at"
+          "ports"
         ],
         "title": "AppOut"
       },
@@ -15173,6 +15214,20 @@
           "phase"
         ],
         "title": "UpdateStatus"
+      },
+      "UpdateVersionIn": {
+        "properties": {
+          "compose": {
+            "type": "string",
+            "maxLength": 262144,
+            "title": "Compose"
+          }
+        },
+        "type": "object",
+        "required": [
+          "compose"
+        ],
+        "title": "UpdateVersionIn"
       },
       "UpgradablePackage": {
         "properties": {
