@@ -17,6 +17,7 @@ from athena.packages.base import (
     PackageError,
     PackageField,
     PackageManager,
+    PackageSource,
     PackageRef,
     UpgradablePackage,
     column_table,
@@ -104,6 +105,7 @@ def parse_winget_show(text: str, name: str) -> PackageDetails:
 
 class Winget(PackageManager):
     id = "winget"
+    supports_sources = True
     label = "WinGet"
     logo_url = "https://github.com/microsoft.png"
     icon_hosts = ("githubusercontent.com",)  # where github.com redirects avatars
@@ -143,6 +145,25 @@ class Winget(PackageManager):
 
     def _target(self, name: str) -> list[str]:
         return ["--id", name, "--exact", "--silent", *_WINGET_FLAGS]
+
+    async def list_sources(self) -> "list[PackageSource]":
+        from athena.packages.base import PackageSource
+        out = await self._read(["winget", "source", "list", *_WINGET_FLAGS], "winget source list")
+        sources = []
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[0].lower() not in ("name",):
+                sources.append(PackageSource(name=parts[0], url=parts[1] if len(parts) > 1 else None))
+        return sources
+
+    def add_source_argv(self, name: str, url: str | None = None) -> list[str]:
+        argv = ["winget", "source", "add", "--name", name, *_WINGET_FLAGS]
+        if url:
+            argv += ["--arg", url]
+        return argv
+
+    def remove_source_argv(self, name: str) -> list[str]:
+        return ["winget", "source", "remove", "--name", name, *_WINGET_FLAGS]
 
     def install_argv(self, name: str, source: str | None = None) -> list[str]:
         return ["winget", "install", *self._target(name), "--accept-package-agreements"]
@@ -223,6 +244,7 @@ def parse_scoop_info(text: str, name: str) -> PackageDetails:
 
 class Scoop(PackageManager):
     id = "scoop"
+    supports_sources = True
     label = "Scoop"
     logo_url = "https://scoop.sh/favicon.ico"
     can_refresh = True
@@ -257,6 +279,25 @@ class Scoop(PackageManager):
 
     def refresh_argv(self) -> list[str]:
         return ["scoop", "update"]
+
+    async def list_sources(self) -> "list[PackageSource]":
+        from athena.packages.base import PackageSource
+        out = await self.run(["scoop", "bucket", "list"], "scoop bucket list")
+        sources = []
+        for line in out.splitlines():
+            name = line.strip()
+            if name and not name.startswith("Name"):
+                sources.append(PackageSource(name=name))
+        return sources
+
+    def add_source_argv(self, name: str, url: str | None = None) -> list[str]:
+        argv = ["scoop", "bucket", "add", name]
+        if url:
+            argv.append(url)
+        return argv
+
+    def remove_source_argv(self, name: str) -> list[str]:
+        return ["scoop", "bucket", "rm", name]
 
 
 # ------------------------------------------------------------------ Chocolatey
