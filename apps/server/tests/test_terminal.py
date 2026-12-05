@@ -320,7 +320,7 @@ def test_signing_out_closes_open_terminals(client_for) -> None:
         assert json.loads(ws.receive_text())["type"] == "ready"
         assert client.post("/api/auth/logout").status_code == 204
         assert closed_with(ws) == (4401, "Signed out")
-    assert client.app.state.terminal_sessions == {}
+    assert len(client.app.state.terminal_sessions) == 0
 
 
 def test_turning_it_off_closes_open_terminals(client_for) -> None:
