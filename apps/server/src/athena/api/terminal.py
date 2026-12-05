@@ -85,10 +85,10 @@ async def list_sessions(request: Request, db: DbSession, user: Authed) -> list[S
 
 @router.post("/sessions", response_model=SessionOut, status_code=201)
 async def create_session(
-    body: CreateSessionIn,
     request: Request,
     db: DbSession,
     user: Authed,
+    body: CreateSessionIn = CreateSessionIn(),
 ) -> SessionOut:
     _require_admin_user(user.user)
     if not system_settings.load(request.app.state.settings_file).terminal_enabled:

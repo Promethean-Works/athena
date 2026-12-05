@@ -89,3 +89,6 @@ class TerminalSessionRegistry:
 
     def __len__(self) -> int:
         return len(self._sessions)
+
+    def __setitem__(self, sid, value) -> None:
+        self._sessions[sid] = value
