@@ -8000,6 +8000,112 @@
           }
         }
       }
+    },
+    "/api/terminal/sessions": {
+      "get": {
+        "tags": [
+          "terminal"
+        ],
+        "summary": "List Sessions",
+        "operationId": "list_sessions_api_terminal_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Sessions Api Terminal Sessions Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Create Session",
+        "operationId": "create_session_api_terminal_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateSessionIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/terminal/sessions/{session_id}": {
+      "delete": {
+        "tags": [
+          "terminal"
+        ],
+        "summary": "Kill Session",
+        "operationId": "kill_session_api_terminal_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9574,6 +9680,31 @@
           "warnings"
         ],
         "title": "ConvertOut"
+      },
+      "CreateSessionIn": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "title": "Target",
+            "default": "host"
+          },
+          "cols": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Cols",
+            "default": 80
+          },
+          "rows": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Rows",
+            "default": 24
+          }
+        },
+        "type": "object",
+        "title": "CreateSessionIn"
       },
       "Credentials": {
         "properties": {
@@ -13582,6 +13713,34 @@
           "description"
         ],
         "title": "RuntimeOption"
+      },
+      "SessionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "created_at": {
+            "type": "number",
+            "title": "Created At"
+          },
+          "alive": {
+            "type": "boolean",
+            "title": "Alive"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "target",
+          "created_at",
+          "alive"
+        ],
+        "title": "SessionOut"
       },
       "SettingsFileOut": {
         "properties": {

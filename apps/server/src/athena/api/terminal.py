@@ -26,12 +26,12 @@ import logging
 import time
 from dataclasses import dataclass
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field, ValidationError
 from sqlmodel import Session
 
 from athena import audit, system_settings
-from athena.auth.deps import COOKIE_NAME
+from athena.auth.deps import COOKIE_NAME, Authed, DbSession
 from athena.auth.service import session_for_token
 from athena.containers.runtime import RuntimeUnavailableError, runtime_from
 from athena.containers.service import ContainerNotFoundError, check_ref
@@ -46,6 +46,110 @@ MAX_SESSIONS = 10
 AUTH_TIMEOUT = 10.0
 SESSION_CHECK_SECONDS = 60.0
 MAX_INPUT = 64 * 1024
+
+
+class CreateSessionIn(BaseModel):
+    target: str = "host"
+    cols: int = Field(default=80, ge=1, le=1000)
+    rows: int = Field(default=24, ge=1, le=1000)
+
+
+class SessionOut(BaseModel):
+    id: str
+    target: str
+    created_at: float
+    alive: bool
+
+
+def _require_admin_user(user) -> None:
+    if not user.is_admin:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can open a terminal")
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+async def list_sessions(request: Request, db: DbSession, user: Authed) -> list[SessionOut]:
+    _require_admin_user(user.user)
+    reg = request.app.state.terminal_sessions
+    out = []
+    for sess in reg.list_for(user.user.username):
+        out.append(
+            SessionOut(
+                id=sess.id,
+                target=sess.target,
+                created_at=sess.created_at,
+                alive=sess.is_alive(),
+            )
+        )
+    return out
+
+
+@router.post("/sessions", response_model=SessionOut, status_code=201)
+async def create_session(
+    request: Request,
+    db: DbSession,
+    user: Authed,
+    body: CreateSessionIn | None = None,
+) -> SessionOut:
+    _require_admin_user(user.user)
+    if body is None:
+        body = CreateSessionIn()
+    if not system_settings.load(request.app.state.settings_file).terminal_enabled:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "The terminal is turned off in Settings -> System",
+        )
+    reg = request.app.state.terminal_sessions
+    if len(reg) >= MAX_SESSIONS:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Too many terminals open (the limit is {MAX_SESSIONS})",
+        )
+    plan = await _plan_ws(request, body.target)
+    try:
+        pty = PtySession(
+            plan.argv,
+            cols=body.cols,
+            rows=body.rows,
+            cwd=shells.home(),
+            env=shells.shell_env(),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            f"Couldn't start {plan.argv[0]}: {exc}",
+        ) from exc
+    sess = await reg.create(
+        target=plan.target,
+        username=user.user.username,
+        argv=plan.argv,
+        pty=pty,
+    )
+    with Session(request.app.state.db.engine) as s:
+        audit.record(s, user.user.username, "terminal.open", plan.target)
+    return SessionOut(
+        id=sess.id,
+        target=sess.target,
+        created_at=sess.created_at,
+        alive=True,
+    )
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+async def kill_session(session_id: str, request: Request, db: DbSession, user: Authed) -> None:
+    _require_admin_user(user.user)
+    reg = request.app.state.terminal_sessions
+    sess = reg.get(session_id)
+    if sess is None or sess.username != user.user.username:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Terminal session not found")
+    sess.killed = True
+    sess.stop_event.set()
+    with contextlib.suppress(Exception):
+        sess.pty.terminate()
+    await reg.remove(session_id)
+    with contextlib.suppress(Exception):
+        await sess.pty.close()
+    with Session(request.app.state.db.engine) as s:
+        audit.record(s, user.user.username, "terminal.close", sess.target, "killed by user")
 
 
 class Closed(Exception):  # a control-flow signal for closing the socket
@@ -74,7 +178,10 @@ async def _plan(ws: WebSocket, target: str) -> Plan:
     caps = {c.id: c for c in (await store.get()).capabilities}
     term = caps.get("terminal.host")
     if term is None or not term.available:
-        raise Closed(4409, (term.detail if term else None) or "This host has no terminal support")
+        raise Closed(
+            4409,
+            (term.detail if term else None) or "This host has no terminal support",
+        )
     if target == "host":
         return Plan(ws.app.state.terminal_shell(), "host")
     if target.startswith("container:"):
@@ -89,6 +196,30 @@ async def _plan(ws: WebSocket, target: str) -> Plan:
     raise Closed(4404, f"Unknown terminal target: {target[:64]!r}")
 
 
+async def _plan_ws(request: Request, target: str) -> Plan:
+    # adapter: build a fake-ish plan using request instead of ws
+    store: CapabilityStore = request.app.state.capabilities
+    caps = {c.id: c for c in (await store.get()).capabilities}
+    term = caps.get("terminal.host")
+    if term is None or not term.available:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            (term.detail if term else None) or "This host has no terminal support",
+        )
+    if target == "host":
+        return Plan(request.app.state.terminal_shell(), "host")
+    if target.startswith("container:"):
+        try:
+            ref = check_ref(target.removeprefix("container:"))
+            runtime = runtime_from(caps.get("containers"))
+        except ContainerNotFoundError as exc:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+        except RuntimeUnavailableError as exc:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+        return Plan(shells.container_shell(runtime, ref), f"container:{ref}")
+    raise HTTPException(status.HTTP_404_NOT_FOUND, f"Unknown terminal target: {target[:64]!r}")
+
+
 def _signed_in(db: Session, token: str | None) -> bool:
     return bool(token) and session_for_token(db, token) is not None
 
@@ -96,7 +227,7 @@ def _signed_in(db: Session, token: str | None) -> bool:
 @router.websocket("/ws")
 async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
     await ws.accept()
-    sessions: dict[int, asyncio.Event] = ws.app.state.terminal_sessions
+    registry = ws.app.state.terminal_sessions
     token = ws.cookies.get(COOKIE_NAME)
     pty: PtySession | None = None
     try:
@@ -113,7 +244,7 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
             if not system_settings.load(ws.app.state.settings_file).terminal_enabled:
                 raise Closed(4409, "The terminal is turned off in Settings → System")
             plan = await _plan(ws, target)
-            if len(sessions) >= MAX_SESSIONS:
+            if len(registry) >= MAX_SESSIONS:
                 raise Closed(4429, f"Too many terminals open (the limit is {MAX_SESSIONS})")
             username = user.username
 
@@ -127,16 +258,27 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
             )
         except Exception as exc:  # OSError, or pywinpty's own error on Windows
             raise Closed(4500, f"Couldn't start {plan.argv[0]}: {exc}") from exc
-        stop = sessions[pty.pid] = asyncio.Event()
+        sess = await registry.create(target=plan.target, username=username, argv=plan.argv, pty=pty)
+        stop = sess.stop_event
         with Session(ws.app.state.db.engine) as db:
             audit.record(db, username, "terminal.open", plan.target)
         started = time.monotonic()
-        await ws.send_text(json.dumps({"type": "ready", "command": plan.argv[0]}))
+        await ws.send_text(
+            json.dumps(
+                {
+                    "type": "ready",
+                    "command": plan.argv[0],
+                    "session": sess.id,
+                }
+            )
+        )
         detail = "closed by the browser"
         try:
             code = await _bridge(ws, pty, token, stop)
             if code is not None:
                 detail = f"exit {code}"
+                sess.exited_code = code
+                sess.exited_at = time.monotonic()
         except Closed as closed:
             detail = closed.reason
             raise
@@ -151,7 +293,7 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
         pass
     finally:
         if pty is not None:
-            sessions.pop(pty.pid, None)
+            await registry.remove(sess.id) if "sess" in locals() else None
             await pty.close()
 
 
@@ -167,8 +309,11 @@ async def _hello(ws: WebSocket) -> AuthMessage:
 
 def close_all(app) -> None:
     """End every open terminal (the terminal was just turned off)."""
-    for stop in app.state.terminal_sessions.values():
-        stop.set()
+    for sess in app.state.terminal_sessions.all():
+        sess.killed = True
+        sess.stop_event.set()
+        with contextlib.suppress(Exception):
+            sess.pty.terminate()
 
 
 async def _bridge(

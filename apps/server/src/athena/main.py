@@ -205,7 +205,9 @@ def create_app(
     app.state.package_runner = run_command
     app.state.package_jobs = {}
     app.state.terminal_shell = shells.host_shell
-    app.state.terminal_sessions = {}
+    from athena.terminal.sessions import TerminalSessionRegistry
+
+    app.state.terminal_sessions = TerminalSessionRegistry()
     app.state.terminal_session_check = terminal_api.SESSION_CHECK_SECONDS
     # Started on the first cloud call, so hosts that never use it don't run rclone.
     app.state.rclone = rclone or Rclone(settings.data_dir)
