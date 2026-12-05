@@ -287,7 +287,11 @@ async def add_source(
     status_code=status.HTTP_202_ACCEPTED,
 )
 async def remove_source(
-    manager: ManagerId, name: PackageName, request: Request, user: AdminUser, db: DbSession,
+    manager: ManagerId,
+    name: PackageName,
+    request: Request,
+    user: AdminUser,
+    db: DbSession,
     password: str | None = Query(default=None),
 ) -> JobOut:
     pm, pwd = await _change_manager(request, manager, password)

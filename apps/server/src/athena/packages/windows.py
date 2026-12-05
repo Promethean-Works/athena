@@ -148,6 +148,7 @@ class Winget(PackageManager):
 
     async def list_sources(self) -> "list[PackageSource]":
         from athena.packages.base import PackageSource
+
         out = await self._read(["winget", "source", "list", *_WINGET_FLAGS], "winget source list")
         sources = []
         for line in out.splitlines():
@@ -284,6 +285,7 @@ class Scoop(PackageManager):
 
     async def list_sources(self) -> "list[PackageSource]":
         from athena.packages.base import PackageSource
+
         out = await self.run(["scoop", "bucket", "list"], "scoop bucket list")
         sources = []
         for line in out.splitlines():
