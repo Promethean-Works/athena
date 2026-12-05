@@ -55,6 +55,15 @@ import {
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
 import { toast } from "@workspace/ui/components/toast"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@workspace/ui/components/dialog"
 
 import { JobDialog } from "@/components/job-dialog"
 import {
@@ -68,6 +77,7 @@ type Job = Schemas["JobOut"]
 type Installed = Schemas["InstalledPackage"]
 type Upgradable = Schemas["UpgradablePackage"]
 type Found = Schemas["PackageRef"]
+type PackageSource = Schemas["PackageSource"]
 
 const SHOWN = 200 // rows rendered at once; apt systems list thousands of packages
 
@@ -218,6 +228,12 @@ export function ManagerPanel({ manager }: { manager: Manager }) {
   const [searchError, setSearchError] = React.useState<string | null>(null)
   const [lastQuery, setLastQuery] = React.useState("")
   const [details, setDetails] = React.useState<DetailsTarget | null>(null)
+  const sources = useList<PackageSource[]>(() =>
+    api.GET("/api/packages/{manager}/sources", path)
+  )
+  const [addOpen, setAddOpen] = React.useState(false)
+  const [newName, setNewName] = React.useState("")
+  const [newUrl, setNewUrl] = React.useState("")
 
   const started = (
     result: { data?: Job; error?: unknown },
@@ -309,9 +325,34 @@ export function ManagerPanel({ manager }: { manager: Manager }) {
       )
     )
 
+  const addSource = async () => {
+    const result = await api.POST("/api/packages/{manager}/sources", {
+      ...path,
+      body: { name: newName.trim(), url: newUrl.trim() || null },
+    })
+    if (result.data) {
+      setJob(result.data)
+      setAddOpen(false)
+      setNewName("")
+      setNewUrl("")
+    } else {
+      toast.add({ type: "error", title: t("sources.addFailed"), description: errorMessage(result.error) })
+    }
+  }
+  const removeSource = (name: string) =>
+    withPassword(async (password) =>
+      started(
+        await api.DELETE("/api/packages/{manager}/sources/{name}", {
+          params: { path: { manager: id, name }, query: { password } },
+        }),
+        t("sources.removeFailed", { name })
+      )
+    )
+
   const afterJob = React.useCallback(() => {
     void installed.load()
     void updates.load()
+    void sources.load()
     if (lastQuery) void runSearch(lastQuery)
     // runSearch only reads state setters and the stable manager id.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -383,6 +424,7 @@ export function ManagerPanel({ manager }: { manager: Manager }) {
             {updateCount ? <Badge>{updateCount}</Badge> : null}
           </TabsTrigger>
           <TabsTrigger value="search">{t("tabs.search")}</TabsTrigger>
+          <TabsTrigger value="sources">{t("tabs.sources")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="installed" className="flex flex-col gap-3 pt-2">
@@ -662,6 +704,87 @@ export function ManagerPanel({ manager }: { manager: Manager }) {
                 ))}
               </TableBody>
             </Table>
+          )}
+        </TabsContent>
+
+        <TabsContent value="sources" className="flex flex-col gap-3 pt-2">
+          {sources.error ? (
+            <ListError error={sources.error} />
+          ) : !sources.data ? (
+            <Skeleton className="h-24 w-full" />
+          ) : (
+            <>
+              <div className="flex justify-end">
+                <Dialog open={addOpen} onOpenChange={setAddOpen}>
+                  <DialogTrigger render={<Button size="sm" />}>
+                    {t("sources.add")}
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{t("sources.addTitle")}</DialogTitle>
+                      <DialogDescription>{t("sources.addDescription")}</DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-3">
+                      <Input
+                        aria-label={t("sources.name")}
+                        placeholder={t("sources.name")}
+                        value={newName}
+                        onChange={(e) => setNewName(e.target.value)}
+                      />
+                      <Input
+                        aria-label={t("sources.url")}
+                        placeholder={t("sources.url")}
+                        value={newUrl}
+                        onChange={(e) => setNewUrl(e.target.value)}
+                      />
+                    </div>
+                    <DialogFooter>
+                      <Button
+                        onClick={() => void addSource()}
+                        disabled={!newName.trim()}
+                      >
+                        {t("sources.add")}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+              {sources.data.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  {t("sources.empty")}
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>{t("sources.name")}</TableHead>
+                      <TableHead>{t("sources.url")}</TableHead>
+                      <TableHead className="w-0" />
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {sources.data.map((src) => (
+                      <TableRow key={src.name}>
+                        <TableCell className="font-medium">{src.name}</TableCell>
+                        <TableCell className="font-mono text-xs text-muted-foreground">
+                          {src.url ?? "—"}
+                        </TableCell>
+                        <TableCell>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t("sources.remove", { name: src.name })}
+                            onClick={() => removeSource(src.name)}
+                          >
+                            <Trash2Icon />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </>
           )}
         </TabsContent>
       </Tabs>

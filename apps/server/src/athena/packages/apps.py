@@ -16,6 +16,7 @@ from athena.packages.base import (
     PackageField,
     PackageManager,
     PackageRef,
+    PackageSource,
     UpgradablePackage,
     column_table,
     human_kib,
@@ -173,6 +174,7 @@ def parse_brew_details(text: str, source: str | None = None) -> PackageDetails:
 
 class Brew(PackageManager):
     id = "brew"
+    supports_sources = True
     label = "Homebrew"
     logo_url = "https://brew.sh/assets/img/homebrew-256x256.png"
     can_refresh = True
@@ -243,6 +245,24 @@ class Brew(PackageManager):
 
     def refresh_argv(self) -> list[str]:
         return ["brew", "update"]
+
+    async def list_sources(self) -> "list[PackageSource]":
+        from athena.packages.base import PackageSource
+
+        out = await self.run(["brew", "tap"], "brew tap")
+        sources = []
+        for line in nonblank(out):
+            sources.append(PackageSource(name=line.strip()))
+        return sources
+
+    def add_source_argv(self, name: str, url: str | None = None) -> list[str]:
+        argv = ["brew", "tap", name]
+        if url:
+            argv.append(url)
+        return argv
+
+    def remove_source_argv(self, name: str) -> list[str]:
+        return ["brew", "untap", name]
 
 
 # ------------------------------------------------------------------ Flatpak
@@ -343,6 +363,7 @@ def parse_flatpak_info(
 
 class Flatpak(PackageManager):
     id = "flatpak"
+    supports_sources = True
     label = "Flatpak"
     logo_url = "https://flatpak.org/favicon.ico"
     icon_hosts = ("flathub.org",)
@@ -391,6 +412,26 @@ class Flatpak(PackageManager):
         for u in ups:
             u.version = current.get(u.name)
         return ups
+
+    async def list_sources(self) -> "list[PackageSource]":
+        from athena.packages.base import PackageSource
+
+        out = await self.run(["flatpak", "remotes", "--columns=name,url"], "flatpak remotes")
+        sources = []
+        for line in nonblank(out):
+            cells = [c.strip() for c in line.split("	")]
+            name = cells[0] if cells else line.strip()
+            url = cells[1] if len(cells) > 1 else None
+            sources.append(PackageSource(name=name, url=url or None))
+        return sources
+
+    def add_source_argv(self, name: str, url: str | None = None) -> list[str]:
+        if not url:
+            raise ValueError("url required")
+        return ["flatpak", "remote-add", "--if-not-exists", name, url]
+
+    def remove_source_argv(self, name: str) -> list[str]:
+        return ["flatpak", "remote-delete", name]
 
     def install_argv(self, name: str, source: str | None = None) -> list[str]:
         return ["flatpak", "install", *self._Y, source or "flathub", name]
