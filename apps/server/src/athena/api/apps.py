@@ -420,6 +420,41 @@ async def update_compose(
     )
 
 
+class UpdateVersionIn(BaseModel):
+    compose: str = Field(max_length=256 * 1024)
+
+
+@router.post(
+    "/{name}/update-version",
+    operation_id="updateAppVersion",
+    dependencies=[require_admin],
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def update_version(
+    name: AppName,
+    body: UpdateVersionIn,
+    request: Request,
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> JobOut:
+    """Bump an app to a new compose (typically the catalog's current) and redeploy with pull."""
+    app = _get_app(db, name)
+    try:
+        parse_compose(body.compose)
+    except InvalidComposeError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    store = _store(request)
+    path = store.write(name, body.compose)
+    app.updated_at = datetime.now(UTC)
+    db.add(app)
+    db.commit()
+    audit.record(db, user.user.username, "app.update_version", name)
+    return _start_job(
+        request, name, f"Update {name}", _deploy_body(runtime, store, name, path, True)
+    )
+
+
 class EnvIn(BaseModel):
     env: str = Field(max_length=64 * 1024)
 

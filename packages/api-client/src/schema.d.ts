@@ -681,6 +681,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/apps/{name}/update-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Update Version
+         * @description Bump an app to a new compose (typically the catalog's current) and redeploy with pull.
+         */
+        post: operations["updateAppVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/apps/{name}/env": {
         parameters: {
             query?: never;
@@ -3117,15 +3137,10 @@ export interface components {
             /** Ports */
             ports: string[];
             /**
-             * Created At
-             * Format: date-time
+             * Update Available
+             * @default false
              */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
+            update_available: boolean;
             /** Compose */
             compose: string;
             /** Env */
@@ -3174,15 +3189,10 @@ export interface components {
             /** Ports */
             ports: string[];
             /**
-             * Created At
-             * Format: date-time
+             * Update Available
+             * @default false
              */
-            created_at: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
+            update_available: boolean;
         };
         /** Appearance */
         Appearance: {
@@ -5697,6 +5707,11 @@ export interface components {
             /** Backup Plan */
             backup_plan?: string | null;
         };
+        /** UpdateVersionIn */
+        UpdateVersionIn: {
+            /** Compose */
+            compose: string;
+        };
         /** UpgradablePackage */
         UpgradablePackage: {
             /** Name */
@@ -6949,6 +6964,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateAppVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Validation Error */
