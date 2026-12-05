@@ -1,0 +1,41 @@
+x-athena:
+  title: Inkweld
+  description: Self-hosted collaborative writing platform for novelists and worldbuilders.
+  tagline: Collaborative writing for novelists and worldbuilders.
+  tags: [Writing, Worldbuilding, Collaboration]
+  license: MIT
+  category: productivity
+  platforms: [linux/amd64, linux/arm64]
+  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/inkweld.svg
+  homepage: https://github.com/bobbyquantum/inkweld
+  web_port: WEB_PORT
+  features:
+    - Real-time collaborative writing with presence and cursors
+    - Worldbuilding elements, relationships, and @mentions
+    - Maps, timelines, relationship charts, and canvas
+    - Export to PDF, EPUB, Markdown, and HTML
+  env:
+    - key: WEB_PORT
+      label: Web port
+      type: port
+      default: "8333"
+    - key: SESSION_SECRET
+      label: Session secret
+      type: password
+      generate: hex32
+    - key: HOST
+      label: Host
+      default: "0.0.0.0"
+      advanced: true
+
+services:
+  inkweld:
+    image: ghcr.io/bobbyquantum/inkweld:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT}:8333"
+    environment:
+      HOST: ${HOST}
+      SESSION_SECRET: ${SESSION_SECRET}
+    volumes:
+      - ${ATHENA_APP_DATA}/data:/data

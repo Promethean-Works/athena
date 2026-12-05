@@ -1,0 +1,41 @@
+x-athena:
+  title: DreamForge
+  description: Self-hosted fiction worldbuilding and writing app. Markdown-first.
+  tagline: Worldbuilding and fiction writing.
+  tags: [Writing, Worldbuilding, Fiction]
+  license: MIT
+  category: productivity
+  platforms: [linux/amd64, linux/arm64]
+  icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/dreamforge.svg
+  homepage: https://github.com/sola-ryu/dreamforge2
+  web_port: WEB_PORT
+  env:
+    - key: WEB_PORT
+      label: Web port
+      type: port
+      default: "3047"
+    - key: ADMIN_EMAIL
+      label: Admin email
+      default: "admin@dreamforge.local"
+    - key: ADMIN_PASSWORD
+      label: Admin password
+      type: password
+      generate: secret
+    - key: PUBLIC_ALLOW_REGISTRATION
+      label: Allow registration
+      type: boolean
+      default: "false"
+
+services:
+  dreamforge:
+    image: ghcr.io/sola-ryu/dreamforge2:latest
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT}:3000"
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PUBLIC_ALLOW_REGISTRATION: ${PUBLIC_ALLOW_REGISTRATION}
+      ORIGIN: "http://localhost:${WEB_PORT}"
+    volumes:
+      - ${ATHENA_APP_DATA}/data:/data
