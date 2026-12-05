@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.0-rc.7](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.6...v0.1.0-rc.7) (2026-12-05)
+
+
+### Features
+
+* **apps:** add update_available badge plumbing (app-updates part 1) ([#394](https://github.com/Promethean-Works/athena/issues/394)) ([a249bd1](https://github.com/Promethean-Works/athena/commit/a249bd1c889680f429b15e3bc8e37d5548185c01))
+* **catalog:** add Inkweld and DreamForge writing/worldbuilding apps ([#393](https://github.com/Promethean-Works/athena/issues/393)) ([182bf66](https://github.com/Promethean-Works/athena/commit/182bf6600b01e6fa797d98ac97ec642df9465f83))
+* **jobs:** list all background jobs with command lines ([#390](https://github.com/Promethean-Works/athena/issues/390)) ([80c89a8](https://github.com/Promethean-Works/athena/commit/80c89a88e6759f028ed1ba8e8607324ec51deb19))
+* **terminal:** multi-session and saved sessions (part 1) ([#397](https://github.com/Promethean-Works/athena/issues/397)) ([19575ff](https://github.com/Promethean-Works/athena/commit/19575ffe182481fc3e0dc9f3b14c893969cec1fa))
+
+
+### Bug Fixes
+
+* **installers:** default port to 80 ([#387](https://github.com/Promethean-Works/athena/issues/387)) ([d2ddc75](https://github.com/Promethean-Works/athena/commit/d2ddc759a401ba5698f476eaed289318cca77c2c))
+* **tunnel:** see a tunnel tool as soon as its install finishes; fix Tailscale install ([#389](https://github.com/Promethean-Works/athena/issues/389)) ([4f98886](https://github.com/Promethean-Works/athena/commit/4f98886722fbbe0902c392372ce13596cca252d9))
+* **web:** revalidate tunnel status and settings on refresh ([#391](https://github.com/Promethean-Works/athena/issues/391)) ([0d379ad](https://github.com/Promethean-Works/athena/commit/0d379adda2f513f260567270e7e6a67a4b2be97a))
+
 ## [0.1.0-rc.6](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.5...v0.1.0-rc.6) (2026-12-04)
 
 
