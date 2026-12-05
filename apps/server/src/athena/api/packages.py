@@ -23,9 +23,9 @@ from athena.packages.base import (
     InstalledPackage,
     PackageDetails,
     PackageError,
-    PackageSource,
     PackageManager,
     PackageRef,
+    PackageSource,
     UpgradablePackage,
     command_env,
     resolve,
@@ -247,7 +247,11 @@ async def list_sources(manager: ManagerId, request: Request) -> list[PackageSour
     return await _read(pm.list_sources())
 
 
-@router.post("/{manager}/sources", operation_id="addPackageSource", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/{manager}/sources",
+    operation_id="addPackageSource",
+    status_code=status.HTTP_202_ACCEPTED,
+)
 async def add_source(
     manager: ManagerId, body: SourceIn, request: Request, user: AdminUser, db: DbSession
 ) -> JobOut:
@@ -277,7 +281,11 @@ async def add_source(
     return job.out()
 
 
-@router.delete("/{manager}/sources/{name}", operation_id="removePackageSource", status_code=status.HTTP_202_ACCEPTED)
+@router.delete(
+    "/{manager}/sources/{name}",
+    operation_id="removePackageSource",
+    status_code=status.HTTP_202_ACCEPTED,
+)
 async def remove_source(
     manager: ManagerId, name: PackageName, request: Request, user: AdminUser, db: DbSession,
     password: str | None = Query(default=None),
