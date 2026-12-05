@@ -88,9 +88,11 @@ async def create_session(
     request: Request,
     db: DbSession,
     user: Authed,
-    body: CreateSessionIn = CreateSessionIn(),
+    body: CreateSessionIn | None = None,
 ) -> SessionOut:
     _require_admin_user(user.user)
+    if body is None:
+        body = CreateSessionIn()
     if not system_settings.load(request.app.state.settings_file).terminal_enabled:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
