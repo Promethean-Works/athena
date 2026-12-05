@@ -55,6 +55,14 @@ class InstalledPackage(BaseModel):
     source: str | None = None
 
 
+class PackageSource(BaseModel):
+    """A source a package manager searches (brew tap, flatpak remote, scoop bucket, ...)."""
+
+    name: str
+    url: str | None = None
+    enabled: bool = True
+
+
 class UpgradablePackage(BaseModel):
     name: str
     version: str | None = None
@@ -180,7 +188,18 @@ class PackageManager:
     can_upgrade_one: ClassVar[bool] = True
     """False where only a full upgrade is safe (pacman)."""
     can_refresh: ClassVar[bool] = False
-    """True when package lists can be refreshed separately (apt update)."""
+    supports_sources: ClassVar[bool] = False
+    """True when this manager can list/add/remove search sources."""
+
+    async def list_sources(self) -> list[PackageSource]:
+        return []
+
+    def add_source_argv(self, name: str, url: str | None = None) -> list[str]:
+        raise NotImplementedError
+
+    def remove_source_argv(self, name: str) -> list[str]:
+        raise NotImplementedError
+
     note: ClassVar[str | None] = None
     """Shown in the UI, e.g. that installs on Arch also upgrade the system."""
     logo_url: ClassVar[str | None] = None

@@ -25,6 +25,7 @@ from athena.packages.base import (
     PackageError,
     PackageManager,
     PackageRef,
+    PackageSource,
     UpgradablePackage,
     command_env,
     resolve,
@@ -83,6 +84,12 @@ class RefreshIn(BaseModel):
     password: str | None = Field(default=None, max_length=1024, repr=False)
     """The computer's password, when the manager says `elevation: "password"`. Used once for
     `sudo`, never stored or logged."""
+
+
+class SourceIn(BaseModel):
+    name: PackageName
+    url: Annotated[str, Field(max_length=512)] | None = None
+    password: str | None = Field(default=None, max_length=1024, repr=False)
 
 
 async def _capabilities(request: Request) -> list[Capability]:
@@ -229,6 +236,87 @@ async def install_manager(
     audit.record(db, user.user.username, "package.bootstrap", inst.id)
     job = jobs.start(f"Install {inst.label}", run)
     busy["bootstrap"] = job.id
+    return job.out()
+
+
+@router.get("/{manager}/sources", operation_id="listPackageSources")
+async def list_sources(manager: ManagerId, request: Request) -> list[PackageSource]:
+    pm = await _manager(request, manager)
+    if not getattr(pm, "supports_sources", False):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{pm.label} has no sources")
+    return await _read(pm.list_sources())
+
+
+@router.post(
+    "/{manager}/sources",
+    operation_id="addPackageSource",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def add_source(
+    manager: ManagerId, body: SourceIn, request: Request, user: AdminUser, db: DbSession
+) -> JobOut:
+    pm, password = await _change_manager(request, manager, body.password)
+    if not getattr(pm, "supports_sources", False):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{pm.label} has no sources")
+    try:
+        argv = pm.add_source_argv(body.name, body.url)
+    except (ValueError, NotImplementedError) as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    busy: dict[str, str] = request.app.state.package_jobs
+    jobs: JobManager = request.app.state.jobs
+    key = f"source:{manager}"
+    current = busy.get(key)
+    if current and (running := jobs.get(current)) and running.status == "running":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Busy: {running.title}. Wait for it.")
+
+    async def run(job: Job) -> None:
+        try:
+            await run_or_fail(job, argv, env=pm.env, password=password)
+        finally:
+            busy.pop(key, None)
+
+    audit.record(db, user.user.username, "package.source.add", f"{manager}:{body.name}")
+    job = jobs.start(f"Add source {body.name} to {pm.label}", run)
+    busy[key] = job.id
+    return job.out()
+
+
+@router.delete(
+    "/{manager}/sources/{name}",
+    operation_id="removePackageSource",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def remove_source(
+    manager: ManagerId,
+    name: PackageName,
+    request: Request,
+    user: AdminUser,
+    db: DbSession,
+    password: str | None = Query(default=None),
+) -> JobOut:
+    pm, pwd = await _change_manager(request, manager, password)
+    if not getattr(pm, "supports_sources", False):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"{pm.label} has no sources")
+    try:
+        argv = pm.remove_source_argv(name)
+    except NotImplementedError as exc:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+    busy: dict[str, str] = request.app.state.package_jobs
+    jobs: JobManager = request.app.state.jobs
+    key = f"source:{manager}"
+    current = busy.get(key)
+    if current and (running := jobs.get(current)) and running.status == "running":
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Busy: {running.title}. Wait for it.")
+
+    async def run(job: Job) -> None:
+        try:
+            await run_or_fail(job, argv, env=pm.env, password=pwd)
+        finally:
+            busy.pop(key, None)
+
+    audit.record(db, user.user.username, "package.source.remove", f"{manager}:{name}")
+    job = jobs.start(f"Remove source {name} from {pm.label}", run)
+    busy[key] = job.id
     return job.out()
 
 
