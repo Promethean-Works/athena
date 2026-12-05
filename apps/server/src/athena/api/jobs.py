@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import StreamingResponse
 
-from athena.auth.deps import Authed
+from athena.auth.deps import AdminUser, Authed
 from athena.jobs import Job, JobManager, JobOut
 
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
@@ -23,7 +23,7 @@ def _job(request: Request, job_id: str, user: Authed) -> Job:
 
 
 @router.get("", operation_id="listJobs")
-def list_jobs(request: Request, user: Authed) -> list[JobOut]:
+def list_jobs(request: Request, user: AdminUser) -> list[JobOut]:
     return [j.out() for j in manager(request).list_jobs(user.user.is_admin, user.user.id)]
 
 
