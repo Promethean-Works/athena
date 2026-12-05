@@ -64,5 +64,6 @@ async def resolve_digest(image: str) -> str | None:
     _DIGEST_CACHE[image] = (time.monotonic(), digest)
     return digest
 
+
 def clear_cache() -> None:
     _DIGEST_CACHE.clear()
