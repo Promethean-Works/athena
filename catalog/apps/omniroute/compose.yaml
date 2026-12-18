@@ -1,0 +1,66 @@
+x-athena:
+  title: OmniRoute
+  description: Unified AI router that connects LLMs, coding agents and CLIs through one self-hosted dashboard and API.
+  tagline: Self-hosted unified AI router.
+  tags: [AI, Router, Proxy]
+  license: MIT
+  category: ai
+  platforms: [linux/amd64, linux/arm64]
+  icon: https://raw.githubusercontent.com/diegosouzapw/OmniRoute/main/public/favicon.svg
+  homepage: https://omniroute.bitkonek.com
+  web_port: WEB_PORT
+  notes: >-
+    OmniRoute needs Redis (bundled below). The `cli` profile mounts the Docker
+    socket and gives the container full control over your host Docker daemon —
+    never expose its port on the network, and only enable it if you need
+    in-container auto-update.
+  env:
+    - key: WEB_PORT
+      label: Web port
+      type: port
+      default: "20128"
+    - key: OMNIROUTE_WS_BRIDGE_SECRET
+      label: WebSocket bridge secret
+      type: password
+      generate: secret
+      advanced: true
+    - key: REDIS_URL
+      label: Redis URL
+      type: text
+      default: "redis://redis:6379"
+      advanced: true
+    - key: OMNIROUTE_MEMORY_MB
+      label: Node heap limit (MB)
+      type: number
+      default: "1024"
+      advanced: true
+
+services:
+  omniroute:
+    image: diegosouzapw/omniroute:3.8.55
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT}:20128/tcp"
+    environment:
+      PORT: 20128
+      REDIS_URL: ${REDIS_URL}
+      OMNIROUTE_WS_BRIDGE_SECRET: ${OMNIROUTE_WS_BRIDGE_SECRET}
+      OMNIROUTE_MEMORY_MB: ${OMNIROUTE_MEMORY_MB}
+    volumes:
+      - ${ATHENA_APP_DATA}/data:/app/data
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - ${ATHENA_APP_DATA}/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
