@@ -128,7 +128,7 @@ def strategy(window: int) -> FallbackCompaction[Any]:
         fallback_chain=[
             TieredCompaction(
                 tiers=[
-                    ClearToolResults(max_tokens=1, keep_pairs=KEEP_TOOL_PAIRS),
+                    ClearToolResults(keep_pairs=KEEP_TOOL_PAIRS),
                     SummarizingCompaction(max_messages=1, keep_tokens=keep),
                 ],
                 target_fraction=TARGET,
