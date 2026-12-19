@@ -47,6 +47,7 @@ import {
   AppStatusBadge,
   DeleteAppDialog,
   OpenLinks,
+  UpdateBadge,
 } from "@/components/apps/app-bits"
 import { useAppJobs } from "@/components/apps/use-app-jobs"
 import {
@@ -170,6 +171,7 @@ export function AppDetail({ name }: { name: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-xl font-semibold">{app.name}</h2>
         <AppStatusBadge app={app} />
+        <UpdateBadge app={app} />
         <div className="flex flex-wrap gap-2 md:ml-auto">
           <OpenLinks app={app} />
           {app.status === "running" ? (
