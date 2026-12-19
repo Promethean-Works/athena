@@ -339,7 +339,9 @@ def new_transcript(
     history is the transcript), else the old one plus what this turn added."""
     if row.transcript is None and not recorder.compacted:
         return None
-    full = [*transcript_messages(row, previous), *recorder.finish(final)]
+    tm = transcript_messages(row, previous)
+    rf = recorder.finish(final)
+    full = [*tm, *rf]
     return ModelMessagesTypeAdapter.dump_json(full).decode()
 
 
@@ -441,10 +443,11 @@ async def run_turn(
             *browser_use_capabilities(ai.browser_use_enabled),
         ]
         saved: Conversation | None = None
+        full_messages: list[ModelMessage] | None = None
         compacted_ok = True
         try:
             with capture_run_messages() as captured:
-                saved = await _stream(
+                result = await _stream(
                     turn,
                     db,
                     previous,
@@ -468,6 +471,8 @@ async def run_turn(
                     ai.mcp_servers,
                     CODING_INSTRUCTIONS if ai.coding_stack_enabled else "",
                 )
+                if result is not None:
+                    saved, full_messages = result
         except RunCancelled as exc:
             saved = Conversation(messages=list(exc.all_messages()), usage=exc.usage or RunUsage())
             if exc.conversation_id:
@@ -484,7 +489,9 @@ async def run_turn(
             turn.emit("error", {"message": readable(exc)})
         if saved is not None:
             if compacted_ok:
-                row.transcript = new_transcript(row, previous, recorder, list(saved.messages))
+                row.transcript = new_transcript(
+                    row, previous, recorder, full_messages or list(saved.messages)
+                )
             row.history = ConversationTypeAdapter.dump_json(saved).decode()
             if text and row.title == NEW_CHAT:
                 # The first line names the chat now; a title model renames it afterwards,
@@ -544,11 +551,12 @@ async def _stream(
     mcp: list[MCPToolset[Any]] = (),
     mcp_servers: list[McpServer] = (),
     coding_instructions: str = "",
-) -> Conversation | None:
-    """Runs the agent, forwarding its events; returns the chat to save. `extras` are the
-    turn's workflow, planning, questions, advisor, review and compaction (compaction last, so
-    it measures and records the request as everything else left it). `mcp` are the configured
-    MCP server toolsets, fresh per turn so concurrent runs never share a connection."""
+) -> tuple[Conversation, list[ModelMessage]] | None:
+    """Runs the agent, forwarding its events; returns the chat to save plus the full message
+    list (before compaction) for the transcript. `extras` are the turn's workflow, planning,
+    questions, advisor, review and compaction (compaction last, so it measures and records the
+    request as everything else left it). `mcp` are the configured MCP server toolsets, fresh per
+    turn so concurrent runs never share a connection."""
     saved: Conversation | None = None
     data_dir = deps.app.state.settings.data_dir
     async with agent.run_stream_events(
@@ -592,7 +600,13 @@ async def _stream(
                         turn.emit("approval", _approvals_out(db, output))
                     if asked := question_ids(output):
                         turn.emit("question", {"ids": sorted(asked)})
-    return saved
+    if saved is None:
+        return None
+    full_messages = list(saved.messages)
+    # Keep the stored history compacted: drop messages that compaction removed from the
+    # model's view. The full transcript is saved separately from `full_messages`.
+    saved.messages[:] = list(event.result.all_messages())
+    return saved, full_messages
 
 
 def _changes_plan(event: Any) -> bool:
