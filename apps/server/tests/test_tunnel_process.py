@@ -75,14 +75,14 @@ def test_cloudflare_quick_tunnel_runs_until_stopped(monkeypatch) -> None:
     monkeypatch.setattr(cloudflare, "_cloudflared_running", lambda: False)
     provider = cloudflare.CloudflareTunnelProvider()
     try:
-        url = asyncio.run(provider.start(FakeJob(), TunnelConfig(port=8421)))
+        url = asyncio.run(provider.start(FakeJob(), TunnelConfig(ports={"": 8421})))
         assert url == QUICK_URL
         assert calls[0]["argv"][-2:] == ["--url", "http://localhost:8421"]
         status = provider.status()
         assert status.running
         assert status.public_url == QUICK_URL
         with pytest.raises(RuntimeError, match="already running"):
-            asyncio.run(provider.start(FakeJob(), TunnelConfig(port=8421)))
+            asyncio.run(provider.start(FakeJob(), TunnelConfig(ports={"": 8421})))
         asyncio.run(provider.stop(FakeJob()))
         assert not provider.status().running
     finally:
@@ -93,7 +93,7 @@ def test_cloudflare_named_tunnel_keeps_the_token_out_of_argv(monkeypatch) -> Non
     calls = _fake_client(monkeypatch, cloudflare, _script("INF Registered tunnel connection"))
     provider = cloudflare.CloudflareTunnelProvider()
     config = TunnelConfig(
-        port=8421,
+        ports={"": 8421},
         provider_config={
             "quick_tunnel": False,
             "api_token": "cf-secret",
@@ -113,8 +113,8 @@ def test_cloudflare_status_after_the_client_dies(monkeypatch) -> None:
     _fake_client(monkeypatch, cloudflare, _script(QUICK_URL, then_sleep=False))
     monkeypatch.setattr(cloudflare, "_cloudflared_running", lambda: False)
     provider = cloudflare.CloudflareTunnelProvider()
-    asyncio.run(provider.start(FakeJob(), TunnelConfig(port=8421)))
-    provider._process.proc.wait(timeout=10)
+    asyncio.run(provider.start(FakeJob(), TunnelConfig(ports={"": 8421})))
+    provider._processes[0].proc.wait(timeout=10)
     status = provider.status()
     assert not status.running
     assert "exited" in (status.detail or "")
@@ -128,7 +128,7 @@ def test_ngrok_parses_the_started_line(monkeypatch) -> None:
     calls = _fake_client(monkeypatch, ngrok, _script(line))
     monkeypatch.setattr(ngrok, "_api_url", lambda: None)
     provider = ngrok.NgrokTunnelProvider()
-    config = TunnelConfig(port=8421, provider_config={"auth_token": "ng-secret"})
+    config = TunnelConfig(ports={"": 8421}, provider_config={"auth_token": "ng-secret"})
     try:
         assert asyncio.run(provider.start(FakeJob(), config)) == NGROK_URL
         assert "ng-secret" not in calls[0]["argv"]

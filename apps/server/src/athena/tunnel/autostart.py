@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) -> Job:
     """Start `provider` as a job. Raises `athena.crypto.SecretError` if a secret won't decrypt."""
     provider_config = system_settings.provider_config(settings, app.state.secret_box)
-    config = TunnelConfig(port=settings.tunnel_port, provider_config=provider_config)
+    config = TunnelConfig(ports=settings.tunnel_ports, provider_config=provider_config)
 
     async def body(job: Job) -> None:
         try:

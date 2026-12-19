@@ -220,7 +220,11 @@
     "using": "Using {{name}}",
     "port": {
       "label": "Local port",
-      "help": "The port Athena listens on, which the tunnel forwards to."
+      "help": "The port Athena listens on, which the tunnel forwards to.",
+      "placeholderHost": "Hostname (leave blank for Athena's port)",
+      "add": "Add mapping",
+      "remove": "Remove",
+      "description": "Map a public hostname to a local port. Leave hostname blank for Athena's own port."
     },
     "discard": "Discard",
     "saveChanges": "Save changes",
