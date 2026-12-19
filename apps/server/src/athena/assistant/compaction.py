@@ -20,7 +20,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic_ai import RunContext
-from pydantic_ai.capabilities import AbstractCapability
 from pydantic_ai.exceptions import (
     FallbackExceptionGroup,
     ModelAPIError,
@@ -29,6 +28,7 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.capabilities import AbstractCapability, CompactionThreshold
 from pydantic_ai_harness import (
     ClearToolResults,
     FallbackCompaction,
@@ -128,17 +128,15 @@ def strategy(window: int) -> FallbackCompaction[Any]:
         fallback_chain=[
             TieredCompaction(
                 tiers=[
-                    ClearToolResults(max_tokens=1, keep_pairs=KEEP_TOOL_PAIRS),
-                    SummarizingCompaction(max_messages=1, keep_tokens=keep),
+                    ClearToolResults(keep_pairs=KEEP_TOOL_PAIRS),
+                    SummarizingCompaction(keep_messages=1, keep_tokens=keep),
                 ],
                 target_fraction=TARGET,
                 context_window=window,
             ),
-            SlidingWindowCompaction(max_messages=1, keep_tokens=keep),
+            SlidingWindowCompaction(keep_messages=1, keep_tokens=keep),
         ],
         fallback_on=SUMMARY_FAILURES,
-        max_fraction=TRIGGER,
-        context_window=window,
     )
 
 
@@ -146,4 +144,7 @@ def compaction_capabilities(
     window: int, recorder: TranscriptRecorder
 ) -> list[AbstractCapability[Any]]:
     """The recorder around the compaction, in the order they must run."""
-    return [_Before(recorder), strategy(window), _After(recorder)]
+    return [
+        *[_Before(recorder), strategy(window), _After(recorder)],
+        CompactionThreshold(fraction=TRIGGER, context_window=window),
+    ]
