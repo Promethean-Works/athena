@@ -31,6 +31,8 @@ def _box(request: Request) -> SecretBox:
 class TunnelStatusResponse(BaseModel):
     running: bool
     public_url: str | None = None
+    public_urls: dict[str, str] | None = None
+    """Public hostname -> public URL. The empty-string key is the default address."""
     provider: str | None = None
     detail: str | None = None
     config: dict | None = None
@@ -41,7 +43,8 @@ class TunnelConfigRequest(BaseModel):
     provider: str | None = None
     config: dict = {}
     auto_start: bool | None = None
-    port: int | None = None
+    ports: dict[str, int] | None = None
+    """Public hostname -> local port. The empty-string key is the default port."""
 
 
 class TunnelStartResponse(BaseModel):
@@ -100,6 +103,7 @@ async def get_tunnel_status(request: Request, settings_file: SettingsStore) -> T
     return TunnelStatusResponse(
         running=status.running,
         public_url=status.public_url,
+        public_urls=status.public_urls,
         provider=status.provider,
         detail=status.detail,
         config=status.config,
@@ -192,8 +196,8 @@ async def update_tunnel_config(
         )
     if body.auto_start is not None:
         settings.tunnel_auto_start = body.auto_start
-    if body.port is not None:
-        settings.tunnel_port = body.port
+    if body.ports is not None:
+        settings.tunnel_ports = body.ports
 
     await asyncio.to_thread(save, settings_file, settings)
 
@@ -268,7 +272,7 @@ async def configure_tunnel_service(
     async def service_job(job: Job) -> None:
         try:
             await provider.configure_service(
-                job, enabled, port=settings.tunnel_port, provider_config=provider_config
+                job, enabled, ports=settings.tunnel_ports, provider_config=provider_config
             )
             await job.log(f"Auto-start service {'enabled' if enabled else 'disabled'}")
         except Exception as e:

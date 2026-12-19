@@ -5621,10 +5621,12 @@ export interface components {
              */
             tunnel_auto_start: boolean;
             /**
-             * Tunnel Port
-             * @default 80
+             * Tunnel Ports
+             * @default {}
              */
-            tunnel_port: number;
+            tunnel_ports: {
+                [key: string]: number;
+            };
             /**
              * Tunnel Secrets Set
              * @default []
@@ -5763,8 +5765,10 @@ export interface components {
             };
             /** Auto Start */
             auto_start?: boolean | null;
-            /** Port */
-            port?: number | null;
+            /** Ports */
+            ports?: {
+                [key: string]: number;
+            } | null;
         };
         /** TunnelConfigResponse */
         TunnelConfigResponse: {
@@ -5788,6 +5792,10 @@ export interface components {
             running: boolean;
             /** Public Url */
             public_url?: string | null;
+            /** Public Urls */
+            public_urls?: {
+                [key: string]: string;
+            } | null;
             /** Provider */
             provider?: string | null;
             /** Detail */

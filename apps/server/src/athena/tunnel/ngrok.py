@@ -78,16 +78,20 @@ class NgrokTunnelProvider(TunnelProvider):
 
     def __init__(self) -> None:
         self._process: TunnelProcess | None = None
-        self._url: str | None = None
+        self._urls: dict[str, str] = {}
+
+    def _first_port(self, ports: dict[str, int]) -> tuple[str, int]:
+        """ngrok free tier serves one tunnel: the default-hostname port, else the first."""
+        if "" in ports:
+            return "", ports[""]
+        return next(iter(ports.items()))
 
     async def start(self, job: Any, config: TunnelConfig) -> str:
-        """Run `ngrok http` and wait for its public URL. Returns the URL.
+        """Run ngrok and wait until it reports its public URL.
 
-        The auth token goes in `NGROK_AUTHTOKEN` rather than argv or ngrok's config
-        file, so it isn't visible in `ps` or written to disk in plain text.
+        ngrok's free tier serves one tunnel at a time, so the first mapped port
+        (default-hostname first) is exposed; additional mappings are ignored.
         """
-        if self._process is not None and self._process.alive:
-            raise RuntimeError("The tunnel is already running; stop it first")
         provider_config = config.provider_config or {}
         auth_token = provider_config.get("auth_token")
         domain = provider_config.get("domain")
@@ -98,7 +102,10 @@ class NgrokTunnelProvider(TunnelProvider):
         if binary is None:
             raise RuntimeError("ngrok isn't installed")
 
-        argv = [binary, "http", str(config.port), "--log", "stdout", "--log-format", "logfmt"]
+        ports = dict(config.ports or {})
+        hostname, port = self._first_port(ports) if ports else ("", 80)
+
+        argv = [binary, "http", str(port), "--log", "stdout", "--log-format", "logfmt"]
         if domain:
             argv += ["--domain", domain]
         elif subdomain:
@@ -106,16 +113,18 @@ class NgrokTunnelProvider(TunnelProvider):
         env = os.environ.copy()
         env["NGROK_AUTHTOKEN"] = auth_token
 
-        await job.log(f"Starting ngrok for http://localhost:{config.port}")
+        await job.log(f"Starting ngrok for http://localhost:{port}")
         process = TunnelProcess(argv, env, _STARTED)
         match = await process.wait_ready(_START_TIMEOUT)
         self._process = process
-        self._url = match.group(1)
-        return self._url
+        self._urls = {hostname: match.group(1)}
+        return self._urls[hostname]
 
     async def stop(self, job: Any) -> None:
         """Stop the ngrok that Athena started."""
-        process, self._process, self._url = self._process, None, None
+        process = self._process
+        self._process = None
+        self._urls = {}
         if process is None or not process.alive:
             if _api_url() is not None:
                 raise RuntimeError(
@@ -130,22 +139,25 @@ class NgrokTunnelProvider(TunnelProvider):
         if self._process is not None:
             self._process.stop()
             self._process = None
-            self._url = None
+            self._urls = {}
 
     def status(self) -> TunnelStatus:
         """Athena's own ngrok, else one found through ngrok's local API."""
         if self._process is not None and self._process.alive:
+            url = self._urls.get("") or next(iter(self._urls.values()), None)
             return TunnelStatus(
                 running=True,
-                public_url=self._url,
+                public_url=url,
+                public_urls=self._urls,
                 provider="ngrok",
-                detail=f"Ngrok tunnel active: {self._url}",
+                detail=f"Ngrok tunnel active: {url}",
             )
         public_url = _api_url()
         if public_url is not None:
             return TunnelStatus(
                 running=True,
                 public_url=public_url,
+                public_urls={"": public_url},
                 provider="ngrok",
                 detail=f"Ngrok tunnel active (started outside Athena): {public_url}",
             )
@@ -202,13 +214,15 @@ class NgrokTunnelProvider(TunnelProvider):
         self,
         job: Any,
         enabled: bool,
-        port: int = 80,
+        ports: dict[str, int] | None = None,
         provider_config: dict | None = None,
     ) -> None:
         """Configure systemd/launchd/Task Scheduler for auto-start.
 
         The service runs `ngrok http <port> --config <file>`; the file holds the auth
-        token and is readable by its owner only. Enabling needs the saved auth token."""
+        token and is readable by its owner only. The free tier exposes one tunnel:
+        the default-hostname port, else the first mapping. Enabling needs the saved
+        auth token."""
 
         system = platform.system().lower()
         config_path = servicefiles.private_dir() / "ngrok.yml"
@@ -220,7 +234,11 @@ class NgrokTunnelProvider(TunnelProvider):
             if binary is None:
                 raise RuntimeError("ngrok isn't installed")
             servicefiles.write_private(config_path, _config_file(token))
-            argv = [binary, "http", str(port), "--config", str(config_path)]
+            service_ports = dict(ports or {})
+            service_port = (
+                service_ports.get("", next(iter(service_ports.values()))) if service_ports else 80
+            )
+            argv = [binary, "http", str(service_port), "--config", str(config_path)]
         else:
             argv = []
 

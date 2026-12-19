@@ -11,6 +11,9 @@ class TunnelStatus:
 
     running: bool
     public_url: str | None = None
+    """Primary public URL (the default/ephemeral address, or the first mapped one)."""
+    public_urls: dict[str, str] = None  # type: ignore[assignment]
+    """Public hostname -> public URL. The empty-string key is the default address."""
     provider: str | None = None
     detail: str | None = None
     config: dict | None = None
@@ -20,7 +23,9 @@ class TunnelStatus:
 class TunnelConfig:
     """Configuration for a tunnel provider."""
 
-    port: int = 80
+    ports: dict[str, int] = None  # type: ignore[assignment]
+    """Public hostname -> local port. The empty-string key is the default address
+    (Athena's own port when the map is empty)."""
     provider_config: dict | None = None
 
 
@@ -72,11 +77,12 @@ class TunnelProvider(ABC):
         self,
         job: Any,
         enabled: bool,
-        port: int = 80,
+        ports: dict[str, int] | None = None,
         provider_config: dict | None = None,
     ) -> None:
         """Enable/disable auto-start service (systemd/launchd/Task Scheduler).
 
-        `port` is the local port the service exposes (the `tunnel_port` setting).
-        `provider_config` has the decrypted settings (tokens) the service needs."""
+        `ports` maps public hostname -> local port (the `tunnel_ports` setting;
+        the empty-string key is the default port). `provider_config` has the
+        decrypted settings (tokens) the service needs."""
         pass

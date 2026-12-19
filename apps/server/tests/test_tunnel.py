@@ -117,13 +117,13 @@ def test_plaintext_secrets_typed_into_the_file_work(client: TestClient) -> None:
     assert system_settings.provider_config(settings, box)["auth_token"] == NGROK
 
     # The next save encrypts it.
-    res = client.put("/api/tunnel/config", json={"port": 9000})
+    res = client.put("/api/tunnel/config", json={"ports": {"": 9000}})
     assert res.status_code == 200, res.text
     res = client.put("/api/tunnel/config", json={"config": {"domain": "b.dev"}})
     assert res.status_code == 200, res.text
     stored = _stored(client)
     assert NGROK not in json.dumps(stored)
-    assert stored["tunnel_port"] == 9000
+    assert stored["tunnel_ports"] == {"": 9000}
     assert box.decrypt(stored["tunnel_config"]["auth_token"].removeprefix(ENCRYPTED)) == NGROK
 
 
@@ -176,11 +176,11 @@ def test_tunnel_starts_at_boot_when_enabled(tmp_path: Path, monkeypatch) -> None
     started = _boot(
         tmp_path,
         monkeypatch,
-        {"tunnel_enabled": True, "tunnel_provider": "cloudflare", "tunnel_port": 9001},
+        {"tunnel_enabled": True, "tunnel_provider": "cloudflare", "tunnel_ports": {"": 9001}},
         fake,
         wait=True,
     )
-    assert [c.port for c in started] == [9001]
+    assert [c.ports for c in started] == [{"": 9001}]
 
 
 @pytest.mark.parametrize(
