@@ -14878,10 +14878,13 @@
             "title": "Tunnel Auto Start",
             "default": true
           },
-          "tunnel_port": {
-            "type": "integer",
-            "title": "Tunnel Port",
-            "default": 80
+          "tunnel_ports": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Tunnel Ports",
+            "default": {}
           },
           "tunnel_secrets_set": {
             "items": {
@@ -15293,16 +15296,19 @@
             ],
             "title": "Auto Start"
           },
-          "port": {
+          "ports": {
             "anyOf": [
               {
-                "type": "integer"
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Port"
+            "title": "Ports"
           }
         },
         "type": "object",
@@ -15367,6 +15373,20 @@
               }
             ],
             "title": "Public Url"
+          },
+          "public_urls": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Urls"
           },
           "provider": {
             "anyOf": [

@@ -44,8 +44,10 @@ class SystemSettings(BaseModel):
     tunnel_auto_start: bool = True
     """Auto-start tunnel on boot when enabled."""
 
-    tunnel_port: int = 80
-    """Local port to expose via tunnel."""
+    tunnel_ports: dict[str, int] = {}
+    """Public hostname -> local port to expose via the tunnel. An empty hostname
+    means the provider's default/ephemeral address. Defaults to exposing Athena's
+    own port (80) when empty and the tunnel is enabled."""
 
     tunnel_secrets_set: list[str] = []
     """Which secret keys of `tunnel_config` have a stored value. Read only: ignored on save."""
