@@ -100,8 +100,10 @@ class TailscaleTunnelProvider(TunnelProvider):
         Without `--bg`, `tailscale funnel <port>` stays in the foreground until it's
         interrupted, and the job would never finish.
         """
-        await job.log(f"Turning on Tailscale Funnel for http://localhost:{config.port}")
-        result = await asyncio.to_thread(_run, ["funnel", "--bg", str(config.port)], _TIMEOUT)
+        ports = dict(config.ports or {})
+        _, port = next(iter(ports.items())) if ports else ("", 80)
+        await job.log(f"Turning on Tailscale Funnel for http://localhost:{port}")
+        result = await asyncio.to_thread(_run, ["funnel", "--bg", str(port)], _TIMEOUT)
         if result.returncode != 0:
             raise RuntimeError(
                 f"Failed to start Tailscale Funnel: {result.stderr or result.stdout}"

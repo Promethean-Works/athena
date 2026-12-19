@@ -1,5 +1,6 @@
 """Tunnel path-based routing: Caddy proxy config, athena_path setting, migrations."""
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -101,3 +102,33 @@ def test_migration_adds_tunnel_path(tmp_path: Path) -> None:
     cols = {row[1] for row in con.execute("PRAGMA table_info(apps)")}
     con.close()
     assert "tunnel_path" in cols
+
+
+# ---------------------------------------------------------------- Caddy lifecycle
+
+def test_caddy_binary_installed_placed_in_data_dir(tmp_path: Path) -> None:
+    """Caddy install puts the binary under data_dir/bin/caddy."""
+    proxy = CaddyProxy(tmp_path / "data", 8420)
+    assert proxy.binary() is None
+
+    # Fake the download: place a dummy executable where install() would write it.
+    from athena.tunnel.proxy import _bin_path
+
+    bin_dir = _bin_path(tmp_path / "data").parent
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    (bin_dir / "caddy").write_text("#!/bin/sh\nexit 0\n")
+    (bin_dir / "caddy").chmod(0o755)
+
+    assert proxy.binary() is not None
+    assert str(_bin_path(tmp_path / "data")) == proxy.binary()
+
+
+def test_caddy_start_fails_when_not_installed(tmp_path: Path) -> None:
+    proxy = CaddyProxy(tmp_path / "data", 8420)
+
+    class FakeJob:
+        async def log(self, msg: str) -> None:
+            pass
+
+    with pytest.raises(RuntimeError, match="caddy isn't installed"):
+        asyncio.run(proxy.start(FakeJob(), [], ""))
