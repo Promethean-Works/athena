@@ -45,6 +45,7 @@ import {
   AppStatusBadge,
   DeleteAppDialog,
   OpenLinks,
+  UpdateBadge,
 } from "@/components/apps/app-bits"
 import { useAuth } from "@/components/auth-provider"
 import { useAppJobs } from "@/components/apps/use-app-jobs"
@@ -204,6 +205,7 @@ export function AppsGrid() {
             </CardHeader>
             <CardFooter className="mt-auto flex flex-wrap items-center gap-2">
               <AppStatusBadge app={app} />
+              <UpdateBadge app={app} />
               <div className="ml-auto flex flex-wrap gap-2">
                 <OpenLinks app={app} />
               </div>

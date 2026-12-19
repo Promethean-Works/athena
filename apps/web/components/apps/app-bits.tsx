@@ -2,7 +2,10 @@
 
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import { ExternalLinkIcon } from "lucide-react"
+import {
+  ExternalLinkIcon,
+  RefreshCcwIcon,
+} from "lucide-react"
 
 import type { Schemas } from "@workspace/api-client"
 import {
@@ -38,6 +41,18 @@ export function AppStatusBadge({ app }: { app: AppOut }) {
     default:
       return <Badge variant="outline">{t("status.notDeployed")}</Badge>
   }
+}
+
+/** Shown on catalog apps when the catalog now ships a newer image than installed. */
+export function UpdateBadge({ app }: { app: AppOut }) {
+  const { t } = useTranslation("apps")
+  if (!app.update_available) return null
+  return (
+    <Badge variant="outline" title={t("grid.updateAvailable")}>
+      <RefreshCcwIcon className="size-3 mr-1" />
+      {t("grid.updateAvailable")}
+    </Badge>
+  )
 }
 
 /**
