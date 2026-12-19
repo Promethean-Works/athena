@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.0-rc.8](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.7...v0.1.0-rc.8) (2026-12-19)
+
+
+### Features
+
+* **apps:** show an 'update available' badge on app cards ([#416](https://github.com/Promethean-Works/athena/issues/416)) ([12d753c](https://github.com/Promethean-Works/athena/commit/12d753cb9dc53aeeb5c3d5aa3f517159fd8adeef))
+* **catalog:** add OmniRoute ([#406](https://github.com/Promethean-Works/athena/issues/406)) ([2350f57](https://github.com/Promethean-Works/athena/commit/2350f57b05bc39d996aa0da183d747ca4e78d33b))
+* **tunnel:** map multiple local ports through one tunnel ([#408](https://github.com/Promethean-Works/athena/issues/408)) ([6994340](https://github.com/Promethean-Works/athena/commit/6994340a173a8f50a685498ccb858a74eaf31863))
+* **tunnel:** path-based routing via Caddy reverse proxy ([#411](https://github.com/Promethean-Works/athena/issues/411)) ([26ff228](https://github.com/Promethean-Works/athena/commit/26ff2283084156d992b686e7f00576109da069d6))
+
 ## [0.1.0-rc.7](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.6...v0.1.0-rc.7) (2026-12-05)
 
 
