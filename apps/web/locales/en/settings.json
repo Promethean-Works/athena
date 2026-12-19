@@ -250,6 +250,19 @@
     "saveFirst": "Save your changes first",
     "refresh": "Refresh status"
   },
+  "caddyMappings": {
+    "title": "Caddy routes",
+    "description": "The paths the local Caddy reverse proxy forwards, and where each one goes. Configured under Remote access → paths.",
+    "none": "No routes configured.",
+    "proxyUrl": "Local proxy URL",
+    "path": {
+      "default": "Athena's port"
+    },
+    "target": {
+      "athena": "Athena",
+      "port": "Local port {{port}}"
+    }
+  },
   "https": {
     "copyFailed": "Couldn't copy",
     "adminOnly": "Only admins can change HTTPS",
