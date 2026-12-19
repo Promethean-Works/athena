@@ -17,7 +17,7 @@ from athena.auth.deps import Authed, DbSession, require_admin, require_user
 from athena.backup.service import PlanRunner, athena_plan
 from athena.jobs import Job, JobOut
 from athena.monitor import HostMonitor, StatsSnapshot
-from athena.updates import UpdateInfo, enabled
+from athena.updates import UpdateChecker, UpdateInfo, enabled
 
 router = APIRouter(tags=["system"])
 
@@ -104,6 +104,23 @@ def update_info(request: Request) -> UpdateInfo:
     """Whether a newer Athena release is out, from the daily check (no network call here)."""
     app = request.app
     return app.state.updates.info(enabled(app) and bool(app.state.settings.update_check_url))
+
+
+@router.post(
+    "/system/update/check",
+    operation_id="checkUpdateInfo",
+    dependencies=[require_admin],
+)
+async def check_update_info(request: Request) -> UpdateInfo:
+    """Ask GitHub for the latest release right now (admins only). Returns the fresh
+    UpdateInfo, or the cached one when the check is off or couldn't run."""
+    app = request.app
+    checker: UpdateChecker = app.state.updates
+    url = app.state.settings.update_check_url
+    if not (enabled(app) and url):
+        return checker.info(enabled(app) and bool(url))
+    ok = await checker.check(url)
+    return checker.info(ok and enabled(app) and bool(url))
 
 
 class StartUpdate(BaseModel):

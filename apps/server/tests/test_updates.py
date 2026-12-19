@@ -187,6 +187,76 @@ def test_no_url_means_no_check(tmp_path) -> None:
         assert body["available"] is False
 
 
+def test_admin_can_check_for_updates(tmp_path) -> None:
+    calls: list[str] = []
+
+    def fetch(url: str) -> dict[str, Any]:
+        calls.append(url)
+        return release("v0.2.0")
+
+    app = make_app(tmp_path, update_check_url=URL)
+    app.state.updates = UpdateChecker(fetch=fetch, current="0.1.0")
+    with TestClient(app) as client:
+        signed_in(client)
+        # let the background check run first
+        for _ in range(100):
+            if client.get("/api/system/update").json()["latest"]:
+                break
+            time.sleep(0.05)
+        calls.clear()
+        body = client.post("/api/system/update/check").json()
+    assert calls == [URL]
+    assert (body["current"], body["latest"], body["available"]) == ("0.1.0", "0.2.0", True)
+
+
+def test_check_for_updates_needs_an_admin(tmp_path) -> None:
+    app = make_app(tmp_path, update_check_url=URL)
+    app.state.updates = UpdateChecker(fetch=lambda url: release("v0.2.0"), current="0.1.0")
+    with TestClient(app) as client:
+        signed_in(client)
+        with client.app.state.db.engine.begin() as conn:  # type: ignore[attr-defined]
+            conn.exec_driver_sql("UPDATE users SET is_admin = 0")
+        assert client.post("/api/system/update/check").status_code == 403
+
+
+def test_check_for_updates_needs_a_session(tmp_path) -> None:
+    with TestClient(make_app(tmp_path, update_check_url=URL)) as client:
+        assert client.post("/api/system/update/check").status_code == 401
+
+
+def test_check_with_the_switch_off_does_not_call_github(tmp_path) -> None:
+    calls: list[str] = []
+
+    def fetch(url: str) -> dict[str, Any]:
+        calls.append(url)
+        return release("v0.2.0")
+
+    app = make_app(tmp_path, update_check_url=URL)
+    app.state.updates = UpdateChecker(fetch=fetch, current="0.1.0")
+    app.state.settings_file.save("system", SystemSettings(update_check=False))
+    with TestClient(app) as client:
+        signed_in(client)
+        body = client.post("/api/system/update/check").json()
+    assert calls == []
+    assert (body["enabled"], body["available"]) == (False, False)
+
+
+def test_check_with_no_url_does_not_call_github(tmp_path) -> None:
+    calls: list[str] = []
+
+    def fetch(url: str) -> dict[str, Any]:
+        calls.append(url)
+        return release("v0.2.0")
+
+    app = make_app(tmp_path)
+    app.state.updates = UpdateChecker(fetch=fetch, current="0.1.0")
+    with TestClient(app) as client:
+        signed_in(client)
+        body = client.post("/api/system/update/check").json()
+    assert calls == []
+    assert (body["enabled"], body["available"]) == (False, False)
+
+
 # ---------------------------------------------------------------- self-update: the assets
 
 SOURCE = "https://api.github.com/repos/Promethean-Works/athena/releases/latest"
