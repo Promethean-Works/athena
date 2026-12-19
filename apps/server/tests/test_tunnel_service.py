@@ -108,9 +108,7 @@ def test_ngrok_systemd_unit_has_no_token(host: dict[str, Any], monkeypatch) -> N
     written: dict[Path, str] = {}
     monkeypatch.setattr(Path, "write_text", lambda self, text, **kw: written.update({self: text}))
     asyncio.run(
-        NgrokTunnelProvider().configure_service(
-            _Job(), True, {"": 8420}, {"auth_token": SECRET}
-        )
+        NgrokTunnelProvider().configure_service(_Job(), True, {"": 8420}, {"auth_token": SECRET})
     )
     unit = written[Path("/etc/systemd/system/ngrok.service")]
     assert "${" not in unit
@@ -145,9 +143,7 @@ def test_ngrok_disable_removes_the_token_file(host: dict[str, Any]) -> None:
     asyncio.run(
         NgrokTunnelProvider().configure_service(_Job(), True, {"": 8420}, {"auth_token": SECRET})
     )
-    asyncio.run(
-        NgrokTunnelProvider().configure_service(_Job(), False, {"": 8420}, {})
-    )
+    asyncio.run(NgrokTunnelProvider().configure_service(_Job(), False, {"": 8420}, {}))
     assert not (host["secrets"] / "ngrok.yml").exists()
     assert host["calls"][-1][:2] == ["launchctl", "unload"]
 
