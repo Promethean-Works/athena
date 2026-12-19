@@ -1193,7 +1193,13 @@ function TrustCard({
                 {d.steps.map((step, i) => (
                   <li key={i}>
                     <Trans
-                      i18nKey={step.key}
+                      // `step.key` is a `SettingsKey` (ParseKeys<"settings">) union. Passing it
+                      // directly to `<Trans>` makes TypeScript infer `Key` as the full ~320-member
+                      // union, which exceeds TS's union-representation limit (TS2590). `as string`
+                      // fails the `Key extends ParseKeys<...>` constraint (TS2322), so cast through
+                      // `any` here; the data layer keeps `key` typed as `SettingsKey`.
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      i18nKey={step.key as any}
                       ns="settings"
                       values={step.values}
                       components={{
