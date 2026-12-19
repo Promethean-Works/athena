@@ -17,6 +17,9 @@ class TunnelStatus:
     provider: str | None = None
     detail: str | None = None
     config: dict | None = None
+    proxy_url: str | None = None
+    """Local URL the reverse proxy listens on (e.g. http://127.0.0.1:8421),
+    so the UI can show the local address Athena is reachable at."""
 
 
 @dataclass(frozen=True)
@@ -25,8 +28,12 @@ class TunnelConfig:
 
     ports: dict[str, int] = None  # type: ignore[assignment]
     """Public hostname -> local port. The empty-string key is the default address
-    (Athena's own port when the map is empty)."""
+    (Athena's own port when the map is empty). The default port points at the
+    reverse proxy (Caddy) when path routing is on, else Athena's own port."""
     provider_config: dict | None = None
+    proxy_port: int | None = None
+    """Local port the reverse proxy listens on; tunnel providers funnel this port
+    so all path prefixes share one public address."""
 
 
 class TunnelProvider(ABC):

@@ -228,6 +228,18 @@
     },
     "discard": "Discard",
     "saveChanges": "Save changes",
+    "paths": {
+      "athena": "Athena path",
+      "athenaHelp": "The path Athena itself is served under, e.g. /athena. Leave blank for the root.",
+      "apps": "Installed app paths",
+      "appsHelp": "Expose each Athena-installed app at a path (auto-created for catalog apps).",
+      "custom": "Custom paths",
+      "customHelp": "Expose other local services at a path, e.g. /home-assistant → http://localhost:8123.",
+      "placeholder": "Path or target",
+      "pathPlaceholder": "Path (e.g. /home-assistant)",
+      "targetPlaceholder": "Target (e.g. http://localhost:8123)",
+      "add": "Add path"
+    },
     "publicAddress": "Public address",
     "install": "Install {{name}}",
     "installFailed": "Couldn't install",

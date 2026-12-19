@@ -698,6 +698,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/apps/{name}/tunnel-path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set App Tunnel Path
+         * @description Set or remove the tunnel path for an app (admin only).
+         *
+         *     Collides with Athena's own path and other app paths are rejected with 409.
+         */
+        put: operations["setAppTunnelPath"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/apps/{name}/update-version": {
         parameters: {
             query?: never;
@@ -3208,6 +3230,8 @@ export interface components {
             catalog_id?: string | null;
             /** Web Port */
             web_port?: number | null;
+            /** Tunnel Path */
+            tunnel_path?: string | null;
             /** Title */
             title?: string | null;
             /** Icon */
@@ -3260,6 +3284,8 @@ export interface components {
             catalog_id?: string | null;
             /** Web Port */
             web_port?: number | null;
+            /** Tunnel Path */
+            tunnel_path?: string | null;
             /** Title */
             title?: string | null;
             /** Icon */
@@ -3280,6 +3306,11 @@ export interface components {
              * @default false
              */
             update_available: boolean;
+        };
+        /** AppTunnelPathIn */
+        AppTunnelPathIn: {
+            /** Path */
+            path?: string | null;
         };
         /** Appearance */
         Appearance: {
@@ -5628,6 +5659,20 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Athena Path
+             * @default
+             */
+            athena_path: string;
+            /** Tunnel Proxy Port */
+            tunnel_proxy_port?: number | null;
+            /**
+             * Tunnel Paths
+             * @default {}
+             */
+            tunnel_paths: {
+                [key: string]: string;
+            };
+            /**
              * Tunnel Secrets Set
              * @default []
              */
@@ -5769,6 +5814,14 @@ export interface components {
             ports?: {
                 [key: string]: number;
             } | null;
+            /** Athena Path */
+            athena_path?: string | null;
+            /** Proxy Port */
+            proxy_port?: number | null;
+            /** Tunnel Paths */
+            tunnel_paths?: {
+                [key: string]: string;
+            } | null;
         };
         /** TunnelConfigResponse */
         TunnelConfigResponse: {
@@ -5806,6 +5859,8 @@ export interface components {
             } | null;
             /** Capability Status */
             capability_status?: string | null;
+            /** Proxy Url */
+            proxy_url?: string | null;
         };
         /** UnlockIn */
         UnlockIn: {
@@ -7134,6 +7189,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setAppTunnelPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppTunnelPathIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppOut"];
                 };
             };
             /** @description Validation Error */
