@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Kurulu",
     "updates": "Güncellemeler",
-    "search": "Ara"
+    "search": "Ara",
+    "sources": "Kaynaklar"
   },
   "installed": {
     "filter": "Kurulu paketleri filtrele",
@@ -80,5 +81,16 @@
     "confirmTitle": "{{name}} kurulsun mu?",
     "confirmDescription": "Athena resmi kurulum programını {{site}} adresinden indirip bu sunucuda çalıştıracak. Bu, bilgisayarı değiştirir.",
     "failed": "{{name}} kurulamadı"
+  },
+  "sources": {
+    "add": "Kaynak ekle",
+    "addTitle": "Bir kaynak ekle",
+    "addDescription": "Eklenecek kaynağın adı (ve isteğe bağlı URL'si).",
+    "addFailed": "Kaynak eklenemedi",
+    "removeFailed": "Kaynak kaldırılamadı",
+    "name": "Ad",
+    "url": "URL",
+    "empty": "Henüz kaynak yok.",
+    "remove": "{name} kaldır"
   }
 }

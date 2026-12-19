@@ -67,7 +67,10 @@
     "noticeOff": "O aviso de atualização está desativado",
     "lastChecked": "Última verificação",
     "never": "Nunca",
-    "upToDate": "O Athena está atualizado."
+    "upToDate": "O Athena está atualizado.",
+    "checkNow": "Verificar agora",
+    "checked": "Verificado se existem atualizações",
+    "checkFailed": "Não foi possível verificar atualizações"
   },
   "localAi": {
     "list": "{{head}} e {{last}}",
@@ -220,7 +223,11 @@
     "using": "A usar {{name}}",
     "port": {
       "label": "Porta local",
-      "help": "A porta em que o Athena escuta e para a qual o túnel reencaminha."
+      "help": "A porta em que o Athena escuta e para a qual o túnel reencaminha.",
+      "placeholderHost": "Nome do anfitrião (deixe em branco para a porta do Athena)",
+      "add": "Adicionar mapeamento",
+      "remove": "Remover",
+      "description": "Mapeie um nome de anfitrião público para uma porta local. Deixe o nome do anfitrião em branco para a porta do Athena."
     },
     "discard": "Descartar",
     "saveChanges": "Guardar alterações",
@@ -232,7 +239,19 @@
     "start": "Iniciar",
     "startFailed": "Não foi possível iniciar o túnel",
     "saveFirst": "Guarda primeiro as alterações",
-    "refresh": "Atualizar estado"
+    "refresh": "Atualizar estado",
+    "paths": {
+      "athena": "Caminho do Athena",
+      "athenaHelp": "O caminho sob o qual o próprio Athena é servido, ex. /athena. Deixe em branco para a raiz.",
+      "apps": "Caminhos das apps instaladas",
+      "appsHelp": "Expõe cada app instalado do Athena num caminho (criado automaticamente para apps do catálogo).",
+      "custom": "Caminhos personalizados",
+      "customHelp": "Expõe outros serviços locais num caminho, ex. /home-assistant → http://localhost:8123.",
+      "placeholder": "Caminho ou destino",
+      "pathPlaceholder": "Caminho (ex. /home-assistant)",
+      "targetPlaceholder": "Destino (ex. http://localhost:8123)",
+      "add": "Adicionar caminho"
+    }
   },
   "https": {
     "copyFailed": "Não foi possível copiar",

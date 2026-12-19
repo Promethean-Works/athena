@@ -69,7 +69,10 @@
     "noticeOff": "Powiadomienie o aktualizacji jest wyłączone",
     "lastChecked": "Ostatnio sprawdzono",
     "never": "Nigdy",
-    "upToDate": "Athena jest aktualna."
+    "upToDate": "Athena jest aktualna.",
+    "checkNow": "Sprawdź teraz",
+    "checked": "Sprawdzono aktualizacje",
+    "checkFailed": "Nie można sprawdzić aktualizacji"
   },
   "localAi": {
     "list": "{{head}} i {{last}}",
@@ -224,7 +227,11 @@
     "using": "Używany: {{name}}",
     "port": {
       "label": "Port lokalny",
-      "help": "Port, na którym nasłuchuje Athena i na który tunel przekazuje ruch."
+      "help": "Port, na którym nasłuchuje Athena i na który tunel przekazuje ruch.",
+      "placeholderHost": "Nazwa hosta (pozostaw puste dla portu Ateny)",
+      "add": "Dodaj mapowanie",
+      "remove": "Usuń",
+      "description": "Mapuj publiczną nazwę hosta na port lokalny. Pozostaw nazwę hosta pustą dla portu Ateny."
     },
     "discard": "Odrzuć",
     "saveChanges": "Zapisz zmiany",
@@ -236,7 +243,19 @@
     "start": "Uruchom",
     "startFailed": "Nie udało się uruchomić tunelu",
     "saveFirst": "Najpierw zapisz zmiany",
-    "refresh": "Odśwież stan"
+    "refresh": "Odśwież stan",
+    "paths": {
+      "athena": "Ścieżka Ateny",
+      "athenaHelp": "Ścieżka, pod którą udostępniane jest samo Atena, np. /athena. Pozostaw puste dla katalogu głównego.",
+      "apps": "Ścieżki zainstalowanych aplikacji",
+      "appsHelp": "Udostępnia każdą zainstalowaną aplikację Ateny pod ścieżką (automatycznie tworzone dla aplikacji z katalogu).",
+      "custom": "Ścieżki niestandardowe",
+      "customHelp": "Udostępnia inne usługi lokalne pod ścieżką, np. /home-assistant → http://localhost:8123.",
+      "placeholder": "Ścieżka lub cel",
+      "pathPlaceholder": "Ścieżka (np. /home-assistant)",
+      "targetPlaceholder": "Cel (np. http://localhost:8123)",
+      "add": "Dodaj ścieżkę"
+    }
   },
   "https": {
     "copyFailed": "Nie udało się skopiować",

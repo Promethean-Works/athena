@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Đã cài đặt",
     "updates": "Bản cập nhật",
-    "search": "Tìm kiếm"
+    "search": "Tìm kiếm",
+    "sources": "Nguồn"
   },
   "installed": {
     "filter": "Lọc các gói đã cài đặt",
@@ -80,5 +81,16 @@
     "confirmTitle": "Cài đặt {{name}}?",
     "confirmDescription": "Athena sẽ tải trình cài đặt chính thức từ {{site}} và chạy trên máy chủ này. Việc này thay đổi máy tính.",
     "failed": "Không thể cài đặt {{name}}"
+  },
+  "sources": {
+    "add": "Thêm nguồn",
+    "addTitle": "Thêm một nguồn",
+    "addDescription": "Tên (và URL tùy chọn) của nguồn để thêm.",
+    "addFailed": "Không thể thêm nguồn",
+    "removeFailed": "Không thể xoá nguồn",
+    "name": "Tên",
+    "url": "URL",
+    "empty": "Chưa có nguồn nào.",
+    "remove": "Xoá {name}"
   }
 }

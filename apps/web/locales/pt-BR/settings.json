@@ -67,7 +67,10 @@
     "noticeOff": "O aviso de atualização está desativado",
     "lastChecked": "Última verificação",
     "never": "Nunca",
-    "upToDate": "O Athena está atualizado."
+    "upToDate": "O Athena está atualizado.",
+    "checkNow": "Verificar agora",
+    "checked": "Verificado se há atualizações",
+    "checkFailed": "Não foi possível verificar atualizações"
   },
   "localAi": {
     "list": "{{head}} e {{last}}",
@@ -220,7 +223,11 @@
     "using": "Usando {{name}}",
     "port": {
       "label": "Porta local",
-      "help": "A porta em que o Athena escuta e para a qual o túnel encaminha."
+      "help": "A porta em que o Athena escuta e para a qual o túnel encaminha.",
+      "placeholderHost": "Nome do host (deixe em branco para a porta do Athena)",
+      "add": "Adicionar mapeamento",
+      "remove": "Remover",
+      "description": "Mapeie um nome de host público para uma porta local. Deixe o nome do host em branco para a porta do Athena."
     },
     "discard": "Descartar",
     "saveChanges": "Salvar alterações",
@@ -232,7 +239,19 @@
     "start": "Iniciar",
     "startFailed": "Não foi possível iniciar o túnel",
     "saveFirst": "Salve suas alterações primeiro",
-    "refresh": "Atualizar status"
+    "refresh": "Atualizar status",
+    "paths": {
+      "athena": "Caminho do Athena",
+      "athenaHelp": "O caminho sob o qual o próprio Athena é servido, ex. /athena. Deixe em branco para a raiz.",
+      "apps": "Caminhos dos apps instalados",
+      "appsHelp": "Expõe cada app instalado do Athena em um caminho (criado automaticamente para apps do catálogo).",
+      "custom": "Caminhos personalizados",
+      "customHelp": "Expõe outros serviços locais em um caminho, ex. /home-assistant → http://localhost:8123.",
+      "placeholder": "Caminho ou destino",
+      "pathPlaceholder": "Caminho (ex. /home-assistant)",
+      "targetPlaceholder": "Destino (ex. http://localhost:8123)",
+      "add": "Adicionar caminho"
+    }
   },
   "https": {
     "copyFailed": "Não foi possível copiar",

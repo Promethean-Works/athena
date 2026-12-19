@@ -46,7 +46,8 @@
     "containerCount_few": "{{count}} containere",
     "containerCount_other": "{{count}} de containere",
     "fromDockerRun": "din docker run",
-    "actionsFor": "Acțiuni pentru {{name}}"
+    "actionsFor": "Acțiuni pentru {{name}}",
+    "updateAvailable": "Actualizare disponibilă"
   },
   "containerState": {
     "running": "în execuție",

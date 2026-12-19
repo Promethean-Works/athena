@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Installerade",
     "updates": "Uppdateringar",
-    "search": "Sök"
+    "search": "Sök",
+    "sources": "Källor"
   },
   "installed": {
     "filter": "Filtrera installerade paket",
@@ -80,5 +81,16 @@
     "confirmTitle": "Installera {{name}}?",
     "confirmDescription": "Athena hämtar det officiella installationsprogrammet från {{site}} och kör det på den här servern. Det ändrar datorn.",
     "failed": "Det gick inte att installera {{name}}"
+  },
+  "sources": {
+    "add": "Lägg till källa",
+    "addTitle": "Lägg till en källa",
+    "addDescription": "Namn (och valfri URL) på källan som ska läggas till.",
+    "addFailed": "Kunde inte lägga till källa",
+    "removeFailed": "Kunde inte ta bort källa",
+    "name": "Namn",
+    "url": "URL",
+    "empty": "Inga källor ännu.",
+    "remove": "Ta bort {name}"
   }
 }

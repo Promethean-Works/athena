@@ -68,7 +68,10 @@
     "noticeOff": "L'avviso di aggiornamento è disattivato",
     "lastChecked": "Ultimo controllo",
     "never": "Mai",
-    "upToDate": "Athena è aggiornato."
+    "upToDate": "Athena è aggiornato.",
+    "checkNow": "Controlla ora",
+    "checked": "Controllato per aggiornamenti",
+    "checkFailed": "Impossibile controllare gli aggiornamenti"
   },
   "localAi": {
     "list": "{{head}} e {{last}}",
@@ -222,7 +225,11 @@
     "using": "Uso di {{name}}",
     "port": {
       "label": "Porta locale",
-      "help": "La porta su cui Athena è in ascolto e a cui il tunnel inoltra il traffico."
+      "help": "La porta su cui Athena è in ascolto e a cui il tunnel inoltra il traffico.",
+      "placeholderHost": "Nome host (lascia vuoto per la porta di Athena)",
+      "add": "Aggiungi mapping",
+      "remove": "Rimuovi",
+      "description": "Mappa un nome host pubblico a una porta locale. Lascia il nome host vuoto per la porta di Athena."
     },
     "discard": "Annulla",
     "saveChanges": "Salva modifiche",
@@ -234,7 +241,19 @@
     "start": "Avvia",
     "startFailed": "Impossibile avviare il tunnel",
     "saveFirst": "Salva prima le modifiche",
-    "refresh": "Aggiorna stato"
+    "refresh": "Aggiorna stato",
+    "paths": {
+      "athena": "Percorso di Athena",
+      "athenaHelp": "Il percorso sotto cui Athena viene servito, es. /athena. Lascia vuoto per la root.",
+      "apps": "Percorsi delle app installate",
+      "appsHelp": "Espone ogni app installata di Athena a un percorso (creato automaticamente per le app del catalogo).",
+      "custom": "Percorsi personalizzati",
+      "customHelp": "Espone altri servizi locali a un percorso, es. /home-assistant → http://localhost:8123.",
+      "placeholder": "Percorso o destinazione",
+      "pathPlaceholder": "Percorso (es. /home-assistant)",
+      "targetPlaceholder": "Destinazione (es. http://localhost:8123)",
+      "add": "Aggiungi percorso"
+    }
   },
   "https": {
     "copyFailed": "Impossibile copiare",

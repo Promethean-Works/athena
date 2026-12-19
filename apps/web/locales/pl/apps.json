@@ -47,7 +47,8 @@
     "containerCount_many": "{{count}} kontenerów",
     "containerCount_other": "{{count}} kontenera",
     "fromDockerRun": "z docker run",
-    "actionsFor": "Akcje dla {{name}}"
+    "actionsFor": "Akcje dla {{name}}",
+    "updateAvailable": "Aktualizacja dostępna"
   },
   "containerState": {
     "running": "działa",

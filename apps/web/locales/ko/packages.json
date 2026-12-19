@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "설치됨",
     "updates": "업데이트",
-    "search": "검색"
+    "search": "검색",
+    "sources": "소스"
   },
   "installed": {
     "filter": "설치된 패키지 필터",
@@ -80,5 +81,16 @@
     "confirmTitle": "{{name}}을(를) 설치할까요?",
     "confirmDescription": "Athena가 {{site}}에서 공식 설치 프로그램을 내려받아 이 서버에서 실행합니다. 컴퓨터가 변경됩니다.",
     "failed": "{{name}}을(를) 설치하지 못했습니다"
+  },
+  "sources": {
+    "add": "소스 추가",
+    "addTitle": "소스 추가",
+    "addDescription": "추가할 소스의 이름 (및 선택 사항인 URL).",
+    "addFailed": "소스를 추가할 수 없습니다.",
+    "removeFailed": "소스를 제거할 수 없습니다.",
+    "name": "이름",
+    "url": "URL",
+    "empty": "아직 소스가 없습니다.",
+    "remove": "{name} 제거"
   }
 }

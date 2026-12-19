@@ -67,7 +67,10 @@
     "noticeOff": "更新通知已關閉",
     "lastChecked": "上次檢查",
     "never": "從未",
-    "upToDate": "Athena 已是最新版本。"
+    "upToDate": "Athena 已是最新版本。",
+    "checkNow": "立即檢查",
+    "checked": "已檢查更新",
+    "checkFailed": "無法檢查更新"
   },
   "localAi": {
     "list": "{{head}}與{{last}}",
@@ -220,7 +223,11 @@
     "using": "使用 {{name}}",
     "port": {
       "label": "本機連接埠",
-      "help": "Athena 監聽的連接埠，通道會轉送到這裡。"
+      "help": "Athena 監聽的連接埠，通道會轉送到這裡。",
+      "placeholderHost": "主機名稱（留空表示使用 Athena 的埠）",
+      "add": "新增對應",
+      "remove": "移除",
+      "description": "將公用主機名稱對應到本地埠。主機名稱留空表示使用 Athena 本身的埠。"
     },
     "discard": "捨棄",
     "saveChanges": "儲存變更",
@@ -232,7 +239,19 @@
     "start": "啟動",
     "startFailed": "無法啟動通道",
     "saveFirst": "請先儲存你的變更",
-    "refresh": "重新整理狀態"
+    "refresh": "重新整理狀態",
+    "paths": {
+      "athena": "Athena 路徑",
+      "athenaHelp": "Athena 本身提供服務的路徑，例如 /athena。留空表示根路徑。",
+      "apps": "已安裝應用程式路徑",
+      "appsHelp": "以路徑方式公開 Athena 安裝的每個應用程式（目錄應用程式會自動建立）。",
+      "custom": "自訂路徑",
+      "customHelp": "以路徑方式公開其他本地服務，例如 /home-assistant → http://localhost:8123。",
+      "placeholder": "路徑或目標",
+      "pathPlaceholder": "路徑（例如 /home-assistant）",
+      "targetPlaceholder": "目標（例如 http://localhost:8123）",
+      "add": "新增路徑"
+    }
   },
   "https": {
     "copyFailed": "無法複製",

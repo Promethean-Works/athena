@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Installés",
     "updates": "Mises à jour",
-    "search": "Recherche"
+    "search": "Recherche",
+    "sources": "Sources"
   },
   "installed": {
     "filter": "Filtrer les paquets installés",
@@ -80,5 +81,16 @@
     "confirmTitle": "Installer {{name}} ?",
     "confirmDescription": "Athena va télécharger l'installateur officiel depuis {{site}} et l'exécuter sur ce serveur. Cela modifie l'ordinateur.",
     "failed": "Impossible d'installer {{name}}"
+  },
+  "sources": {
+    "add": "Ajouter une source",
+    "addTitle": "Ajouter une source",
+    "addDescription": "Nom (et URL facultative) de la source à ajouter.",
+    "addFailed": "Impossible d'ajouter la source",
+    "removeFailed": "Impossible de supprimer la source",
+    "name": "Nom",
+    "url": "URL",
+    "empty": "Aucune source pour le moment.",
+    "remove": "Supprimer {name}"
   }
 }

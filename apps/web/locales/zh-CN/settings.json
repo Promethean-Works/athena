@@ -67,7 +67,10 @@
     "noticeOff": "更新通知已关闭",
     "lastChecked": "上次检查",
     "never": "从未",
-    "upToDate": "Athena 已是最新版本。"
+    "upToDate": "Athena 已是最新版本。",
+    "checkNow": "立即检查",
+    "checked": "已检查更新",
+    "checkFailed": "无法检查更新"
   },
   "localAi": {
     "list": "{{head}}和{{last}}",
@@ -220,7 +223,11 @@
     "using": "正在使用 {{name}}",
     "port": {
       "label": "本地端口",
-      "help": "Athena 监听的端口，隧道会转发到该端口。"
+      "help": "Athena 监听的端口，隧道会转发到该端口。",
+      "placeholderHost": "主机名（留空表示使用 Athena 的端口）",
+      "add": "添加映射",
+      "remove": "移除",
+      "description": "将公共主机名映射到本地端口。主机名留空表示使用 Athena 的自身端口。"
     },
     "discard": "放弃",
     "saveChanges": "保存更改",
@@ -232,7 +239,19 @@
     "start": "启动",
     "startFailed": "无法启动隧道",
     "saveFirst": "请先保存更改",
-    "refresh": "刷新状态"
+    "refresh": "刷新状态",
+    "paths": {
+      "athena": "Athena 路径",
+      "athenaHelp": "Athena 本身服务的路径，例如 /athena。留空表示根路径。",
+      "apps": "已安装应用路径",
+      "appsHelp": "以路径的方式暴露 Athena 安装的每个应用（目录应用会自动创建）。",
+      "custom": "自定义路径",
+      "customHelp": "以路径的方式暴露其他本地服务，例如 /home-assistant → http://localhost:8123。",
+      "placeholder": "路径或目标",
+      "pathPlaceholder": "路径（例如 /home-assistant）",
+      "targetPlaceholder": "目标（例如 http://localhost:8123）",
+      "add": "添加路径"
+    }
   },
   "https": {
     "copyFailed": "无法复制",

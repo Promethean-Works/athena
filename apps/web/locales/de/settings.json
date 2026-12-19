@@ -67,7 +67,10 @@
     "noticeOff": "Der Update-Hinweis ist aus",
     "lastChecked": "Zuletzt geprüft",
     "never": "Nie",
-    "upToDate": "Athena ist auf dem neuesten Stand."
+    "upToDate": "Athena ist auf dem neuesten Stand.",
+    "checkNow": "Jetzt prüfen",
+    "checked": "Auf Updates geprüft",
+    "checkFailed": "Update-Prüfung fehlgeschlagen"
   },
   "localAi": {
     "list": "{{head}} und {{last}}",
@@ -220,7 +223,11 @@
     "using": "Verwendet {{name}}",
     "port": {
       "label": "Lokaler Port",
-      "help": "Der Port, auf dem Athena lauscht und an den der Tunnel weiterleitet."
+      "help": "Der Port, auf dem Athena lauscht und an den der Tunnel weiterleitet.",
+      "placeholderHost": "Hostname (leer lassen für Athenas Port)",
+      "add": "Zuordnung hinzufügen",
+      "remove": "Entfernen",
+      "description": "Ordnen Sie einen öffentlichen Hostnamen einem lokalen Port zu. Hostname leer lassen für Athenas eigenen Port."
     },
     "discard": "Verwerfen",
     "saveChanges": "Änderungen speichern",
@@ -232,7 +239,19 @@
     "start": "Starten",
     "startFailed": "Tunnel konnte nicht gestartet werden",
     "saveFirst": "Speichere zuerst deine Änderungen",
-    "refresh": "Status aktualisieren"
+    "refresh": "Status aktualisieren",
+    "paths": {
+      "athena": "Athena-Pfad",
+      "athenaHelp": "Der Pfad, unter dem Athena selbst bereitgestellt wird, z. B. /athena. Leer lassen für das Stammverzeichnis.",
+      "apps": "Pfade installierter Apps",
+      "appsHelp": "Jede von Athena installierte App unter einem Pfad bereitstellen (automatisch erstellt für Katalog-Apps).",
+      "custom": "Benutzerdefinierte Pfade",
+      "customHelp": "Andere lokale Dienste unter einem Pfad bereitstellen, z. B. /home-assistant → http://localhost:8123.",
+      "placeholder": "Pfad oder Ziel",
+      "pathPlaceholder": "Pfad (z. B. /home-assistant)",
+      "targetPlaceholder": "Ziel (z. B. http://localhost:8123)",
+      "add": "Pfad hinzufügen"
+    }
   },
   "https": {
     "copyFailed": "Kopieren fehlgeschlagen",

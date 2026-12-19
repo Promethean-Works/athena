@@ -68,7 +68,10 @@
     "noticeOff": "El aviso de actualización está desactivado",
     "lastChecked": "Última comprobación",
     "never": "Nunca",
-    "upToDate": "Athena está actualizado."
+    "upToDate": "Athena está actualizado.",
+    "checkNow": "Comprobar ahora",
+    "checked": "Actualizaciones comprobadas",
+    "checkFailed": "No se pudo comprobar actualizaciones"
   },
   "localAi": {
     "list": "{{head}} y {{last}}",
@@ -222,7 +225,11 @@
     "using": "Usando {{name}}",
     "port": {
       "label": "Puerto local",
-      "help": "El puerto en el que escucha Athena y al que reenvía el túnel."
+      "help": "El puerto en el que escucha Athena y al que reenvía el túnel.",
+      "placeholderHost": "Nombre de host (dejar en blanco para el puerto de Athena)",
+      "add": "Agregar asignación",
+      "remove": "Eliminar",
+      "description": "Asigna un nombre de host público a un puerto local. Deja el nombre de host en blanco para el puerto de Athena."
     },
     "discard": "Descartar",
     "saveChanges": "Guardar cambios",
@@ -234,7 +241,19 @@
     "start": "Iniciar",
     "startFailed": "No se pudo iniciar el túnel",
     "saveFirst": "Guarda primero tus cambios",
-    "refresh": "Refrescar estado"
+    "refresh": "Refrescar estado",
+    "paths": {
+      "athena": "Ruta de Athena",
+      "athenaHelp": "La ruta bajo la cual se sirve Athena, p. ej. /athena. Dejar en blanco para la raíz.",
+      "apps": "Rutas de las aplicaciones instaladas",
+      "appsHelp": "Expone cada aplicación instalada de Athena en una ruta (se crea automáticamente para las aplicaciones del catálogo).",
+      "custom": "Rutas personalizadas",
+      "customHelp": "Expone otros servicios locales en una ruta, p. ej. /home-assistant → http://localhost:8123.",
+      "placeholder": "Ruta o destino",
+      "pathPlaceholder": "Ruta (p. ej. /home-assistant)",
+      "targetPlaceholder": "Destino (p. ej. http://localhost:8123)",
+      "add": "Agregar ruta"
+    }
   },
   "https": {
     "copyFailed": "No se pudo copiar",

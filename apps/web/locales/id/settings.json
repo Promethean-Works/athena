@@ -67,7 +67,10 @@
     "noticeOff": "Pemberitahuan pembaruan nonaktif",
     "lastChecked": "Terakhir diperiksa",
     "never": "Tidak pernah",
-    "upToDate": "Athena sudah terbaru."
+    "upToDate": "Athena sudah terbaru.",
+    "checkNow": "Periksa sekarang",
+    "checked": "Pembaruan diperiksa",
+    "checkFailed": "Gagal memeriksa pembaruan"
   },
   "localAi": {
     "list": "{{head}} dan {{last}}",
@@ -220,7 +223,11 @@
     "using": "Memakai {{name}}",
     "port": {
       "label": "Port lokal",
-      "help": "Port tempat Athena mendengarkan, yang diteruskan oleh tunnel."
+      "help": "Port tempat Athena mendengarkan, yang diteruskan oleh tunnel.",
+      "placeholderHost": "Nama host (biarkan kosong untuk port Athena)",
+      "add": "Tambahkan pemetaan",
+      "remove": "Hapus",
+      "description": "Petaan nama host publik ke port lokal. Biarkan nama host kosong untuk port Athena itu sendiri."
     },
     "discard": "Buang",
     "saveChanges": "Simpan perubahan",
@@ -232,7 +239,19 @@
     "start": "Mulai",
     "startFailed": "Tidak dapat memulai tunnel",
     "saveFirst": "Simpan perubahan Anda terlebih dahulu",
-    "refresh": "Segarkan status"
+    "refresh": "Segarkan status",
+    "paths": {
+      "athena": "Jalur Athena",
+      "athenaHelp": "Jalur tempat Athena itu sendiri disajikan, mis. /athena. Biarkan kosong untuk root.",
+      "apps": "Jalur aplikasi yang terinstal",
+      "appsHelp": "Pajarkan setiap aplikasi Athena yang terinstal di jalur (dibuat secara otomatis untuk aplikasi katalog).",
+      "custom": "Jalur khusus",
+      "customHelp": "Pajarkan layanan lokal lain di jalur, mis. /home-assistant → http://localhost:8123.",
+      "placeholder": "Jalur atau target",
+      "pathPlaceholder": "Jalur (mis. /home-assistant)",
+      "targetPlaceholder": "Target (mis. http://localhost:8123)",
+      "add": "Tambahkan jalur"
+    }
   },
   "https": {
     "copyFailed": "Tidak dapat menyalin",

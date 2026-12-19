@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "已安装",
     "updates": "更新",
-    "search": "搜索"
+    "search": "搜索",
+    "sources": "源"
   },
   "installed": {
     "filter": "筛选已安装的软件包",
@@ -80,5 +81,16 @@
     "confirmTitle": "安装 {{name}}？",
     "confirmDescription": "Athena 将从 {{site}} 下载官方安装程序并在此服务器上运行。这会更改电脑。",
     "failed": "无法安装 {{name}}"
+  },
+  "sources": {
+    "add": "添加源",
+    "addTitle": "添加源",
+    "addDescription": "要添加的源的名称（及可选 URL）。",
+    "addFailed": "无法添加源",
+    "removeFailed": "无法移除源",
+    "name": "名称",
+    "url": "URL",
+    "empty": "暂无源。",
+    "remove": "移除 {name}"
   }
 }

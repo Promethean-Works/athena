@@ -67,7 +67,10 @@
     "noticeOff": "Uppdateringsaviseringen är avstängd",
     "lastChecked": "Senast kontrollerad",
     "never": "Aldrig",
-    "upToDate": "Athena är uppdaterad."
+    "upToDate": "Athena är uppdaterad.",
+    "checkNow": "Kontrollera nu",
+    "checked": "Uppdateringar kontrollerade",
+    "checkFailed": "Kunde inte söka efter uppdateringar"
   },
   "localAi": {
     "list": "{{head}} och {{last}}",
@@ -220,7 +223,11 @@
     "using": "Använder {{name}}",
     "port": {
       "label": "Lokal port",
-      "help": "Porten som Athena lyssnar på och som tunneln vidarebefordrar till."
+      "help": "Porten som Athena lyssnar på och som tunneln vidarebefordrar till.",
+      "placeholderHost": "Värdnamn (lämna tomt för Athenas port)",
+      "add": "Lägg till mappning",
+      "remove": "Ta bort",
+      "description": "Mappa ett offentligt värdnamn till en lokal port. Lämna värdnamnet tomt för Athenas egen port."
     },
     "discard": "Förkasta",
     "saveChanges": "Spara ändringar",
@@ -232,7 +239,19 @@
     "start": "Starta",
     "startFailed": "Det gick inte att starta tunneln",
     "saveFirst": "Spara dina ändringar först",
-    "refresh": "Uppdatera status"
+    "refresh": "Uppdatera status",
+    "paths": {
+      "athena": "Athenas sökväg",
+      "athenaHelp": "Sökvägen som Athena själv tjänas under, t.ex. /athena. Lämna tomt för roten.",
+      "apps": "Sökvägar för installerade appar",
+      "appsHelp": "Exponera varje installerad Athena-app på en sökväg (skapas automatiskt för katalogappar).",
+      "custom": "Anpassade sökvägar",
+      "customHelp": "Exponera andra lokala tjänster på en sökväg, t.ex. /home-assistant → http://localhost:8123.",
+      "placeholder": "Sökväg eller mål",
+      "pathPlaceholder": "Sökväg (t.ex. /home-assistant)",
+      "targetPlaceholder": "Mål (t.ex. http://localhost:8123)",
+      "add": "Lägg till sökväg"
+    }
   },
   "https": {
     "copyFailed": "Det gick inte att kopiera",

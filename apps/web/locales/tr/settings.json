@@ -67,7 +67,10 @@
     "noticeOff": "Güncelleme bildirimi kapalı",
     "lastChecked": "Son denetim",
     "never": "Hiç",
-    "upToDate": "Athena güncel."
+    "upToDate": "Athena güncel.",
+    "checkNow": "Şimdi kontrol et",
+    "checked": "Güncellemeler kontrol edildi",
+    "checkFailed": "Güncellemeler denetlenemedi"
   },
   "localAi": {
     "list": "{{head}} ve {{last}}",
@@ -220,7 +223,11 @@
     "using": "{{name}} kullanılıyor",
     "port": {
       "label": "Yerel port",
-      "help": "Athena'nın dinlediği ve tünelin yönlendirdiği port."
+      "help": "Athena'nın dinlediği ve tünelin yönlendirdiği port.",
+      "placeholderHost": "Ana bilgisayar adı (Athena'nın portu için boş bırakın)",
+      "add": "Eşleme ekle",
+      "remove": "Kaldır",
+      "description": "Genel bir ana bilgisayar adını yerel bir porta eşleyin. Ana bilgisayar adını Athena'nın kendi portu için boş bırakın."
     },
     "discard": "Vazgeç",
     "saveChanges": "Değişiklikleri kaydet",
@@ -232,7 +239,19 @@
     "start": "Başlat",
     "startFailed": "Tünel başlatılamadı",
     "saveFirst": "Önce değişikliklerinizi kaydedin",
-    "refresh": "Durumu yenile"
+    "refresh": "Durumu yenile",
+    "paths": {
+      "athena": "Athena yolu",
+      "athenaHelp": "Athena'nın kendi sunulduğu yol, örn. /athena. Kök için boş bırakın.",
+      "apps": "Yüklü uygulama yolları",
+      "appsHelp": "Her Athena'nın yüklü uygulamasını bir yol altında açın (katalog uygulamaları için otomatik oluşturulur).",
+      "custom": "Özel yollar",
+      "customHelp": "Diğer yerel hizmetleri bir yol altında açın, örn. /home-assistant → http://localhost:8123.",
+      "placeholder": "Yol veya hedef",
+      "pathPlaceholder": "Yol (örn. /home-assistant)",
+      "targetPlaceholder": "Hedef (örn. http://localhost:8123)",
+      "add": "Yol ekle"
+    }
   },
   "https": {
     "copyFailed": "Kopyalanamadı",

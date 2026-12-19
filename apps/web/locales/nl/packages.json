@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Geïnstalleerd",
     "updates": "Updates",
-    "search": "Zoeken"
+    "search": "Zoeken",
+    "sources": "Bronnen"
   },
   "installed": {
     "filter": "Geïnstalleerde pakketten filteren",
@@ -80,5 +81,16 @@
     "confirmTitle": "{{name}} installeren?",
     "confirmDescription": "Athena downloadt het officiële installatieprogramma van {{site}} en voert het uit op deze server. Dit wijzigt de computer.",
     "failed": "{{name}} kon niet worden geïnstalleerd"
+  },
+  "sources": {
+    "add": "Bron toevoegen",
+    "addTitle": "Een bron toevoegen",
+    "addDescription": "Naam (en optionele URL) van de bron om toe te voegen.",
+    "addFailed": "Bron kon niet worden toegevoegd",
+    "removeFailed": "Bron kon niet worden verwijderd",
+    "name": "Naam",
+    "url": "URL",
+    "empty": "Nog geen bronnen.",
+    "remove": "{name} verwijderen"
   }
 }

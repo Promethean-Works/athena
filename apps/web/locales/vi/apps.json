@@ -45,7 +45,8 @@
     "containerCount_other": "{{count}} container",
     "fromDockerRun": "từ docker run",
     "actionsFor": "Thao tác cho {{name}}",
-    "containerCount_one": "{{count}} container"
+    "containerCount_one": "{{count}} container",
+    "updateAvailable": "Cập nhật có sẵn"
   },
   "containerState": {
     "running": "đang chạy",

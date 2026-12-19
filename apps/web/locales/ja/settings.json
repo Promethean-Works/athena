@@ -67,7 +67,10 @@
     "noticeOff": "アップデート通知はオフです",
     "lastChecked": "最終確認",
     "never": "未確認",
-    "upToDate": "Athena は最新です。"
+    "upToDate": "Athena は最新です。",
+    "checkNow": "今すぐ確認",
+    "checked": "アップデートを確認しました",
+    "checkFailed": "アップデートの確認に失敗しました"
   },
   "localAi": {
     "list": "{{head}} と {{last}}",
@@ -220,7 +223,11 @@
     "using": "{{name}} を使用中",
     "port": {
       "label": "ローカルポート",
-      "help": "Athena が待ち受けるポートで、トンネルの転送先になります。"
+      "help": "Athena が待ち受けるポートで、トンネルの転送先になります。",
+      "placeholderHost": "ホスト名（Athena のポートの場合は空白のままにしてください）",
+      "add": "マッピングを追加",
+      "remove": "削除",
+      "description": "パブリックホスト名をローカルポートにマッピングします。ホスト名を空白のままにすると Athena のポートになります。"
     },
     "discard": "破棄",
     "saveChanges": "変更を保存",
@@ -232,7 +239,19 @@
     "start": "開始",
     "startFailed": "トンネルを開始できませんでした",
     "saveFirst": "先に変更を保存してください",
-    "refresh": "状態を更新"
+    "refresh": "状態を更新",
+    "paths": {
+      "athena": "Athena パス",
+      "athenaHelp": "Athena 自体が配信されるパス、例: /athena。ルートの場合は空白のままにしてください。",
+      "apps": "インストール済みアプリのパス",
+      "appsHelp": "Athena にインストールされている各アプリをパスで公開します（カタログアプリは自動作成されます）。",
+      "custom": "カスタムパス",
+      "customHelp": "その他のローカルサービスをパスで公開します、例: /home-assistant → http://localhost:8123。",
+      "placeholder": "パスまたはターゲット",
+      "pathPlaceholder": "パス（例: /home-assistant）",
+      "targetPlaceholder": "ターゲット（例: http://localhost:8123）",
+      "add": "パスを追加"
+    }
   },
   "https": {
     "copyFailed": "コピーできませんでした",
