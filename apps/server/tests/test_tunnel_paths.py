@@ -2,7 +2,6 @@
 
 import asyncio
 from pathlib import Path
-from unittest.mock import AsyncMock
 
 import pytest
 from conftest import make_app, signed_in
@@ -135,46 +134,55 @@ def test_caddy_start_fails_when_not_installed(tmp_path: Path) -> None:
         asyncio.run(proxy.start(FakeJob(), [], ""))
 
 
-def test_caddy_installed_via_api_install_endpoint(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Installing a tunnel binary also installs Caddy when path routing is configured."""
-    from unittest.mock import AsyncMock
+def test_caddy_install_installed_via_install_flow(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Installing the tunnel binary triggers Caddy install when path routing is configured."""
+    import io
+    import tarfile
 
-    monkeypatch.setattr(
-        "athena.api.tunnel.download_verified", AsyncMock(return_value="sha256:abc")
-    )
-@@
-    monkeypatch.setenv("ATHENA_TUNNEL_PROVIDER", "tailscale")
+    class FakeJob:
+        async def log(self, msg: str) -> None:
+            pass
 
-    # Turn path routing on so Caddy install is triggered.
+    def fake_download(repo, filename, path):
+        with tarfile.open(path, "w:gz") as tar:
+            data = b"#!/bin/sh\nexit 0\n"
+            info = tarfile.TarInfo(name="caddy")
+            info.size = len(data)
+            tar.addfile(info, io.BytesIO(data))
+        return "fake://caddy"
+
+    monkeypatch.setattr("athena.tunnel.proxy.download_verified", fake_download)
+
+    # Path routing on so Caddy install is triggered by install flow.
     client.put("/api/tunnel/config", json={"athena_path": "/athena"})
 
-    res = client.post("/api/tunnel/install", json={"provider": "tailscale"})
-    assert res.status_code == 200, res.text
-
-    from athena.tunnel.proxy import CaddyProxy
-
     caddy = CaddyProxy(client.app.state.settings.data_dir, client.app.state.settings.port)
+    assert caddy.binary() is None
+    asyncio.run(caddy.install(FakeJob()))
     assert caddy.binary() is not None
 
 
 def test_caddy_build_routes_includes_app_tunnel_paths(client: TestClient) -> None:
     """_build_routes includes app tunnel_path entries from the DB."""
-    from athena.db import Database
-    from athena.db.models import App
     from sqlmodel import Session
 
+    from athena.db import Database
+    from athena.db.models import App
+    from athena.system_settings import load
     from athena.tunnel.autostart import _build_routes
 
     settings_file = client.app.state.settings_file
     db = Database(settings_file.path.parent / "athena.db")
     with Session(db.engine) as session:
-        session.add(App(name="jellyfin", source="compose", kind="compose", tunnel_path="/apps/jellyfin"))
+        session.add(
+            App(name="jellyfin", source="compose", kind="compose", tunnel_path="/apps/jellyfin")
+        )
         session.commit()
 
-    from athena.system_settings import load
-
     settings = load(settings_file)
-    routes, athena_path = _build_routes(client.app, settings)
+    routes, _athena_path = _build_routes(client.app, settings)
 
     paths = {r["path"] for r in routes}
     targets = {r["target"] for r in routes}

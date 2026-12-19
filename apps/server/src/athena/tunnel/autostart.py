@@ -36,7 +36,7 @@ def _build_routes(
     data_dir = app.state.settings.data_dir
     db_path = data_dir / "athena.db"
     db = Database(db_path)
-    with db.session() as session:
+    for session in db.session():
         apps = session.exec(select(App).where(App.tunnel_path.is_not(None))).all()
         for a in apps:
             routes.append({"path": a.tunnel_path, "target": f"app:{a.name}"})
