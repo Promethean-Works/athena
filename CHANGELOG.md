@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-rc.8](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.7...v0.1.0-rc.8) (2026-12-19)
+
+
+### Features
+
+* **catalog:** add OmniRoute ([#406](https://github.com/Promethean-Works/athena/issues/406)) ([2350f57](https://github.com/Promethean-Works/athena/commit/2350f57b05bc39d996aa0da183d747ca4e78d33b))
+* **tunnel:** map multiple local ports through one tunnel ([#408](https://github.com/Promethean-Works/athena/issues/408)) ([6994340](https://github.com/Promethean-Works/athena/commit/6994340a173a8f50a685498ccb858a74eaf31863))
+
 ## [0.1.0-rc.7](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.6...v0.1.0-rc.7) (2026-12-05)
 
 
