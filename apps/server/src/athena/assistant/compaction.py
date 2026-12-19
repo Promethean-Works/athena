@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from pydantic_ai import RunContext
+from pydantic_ai.capabilities import AbstractCapability, CompactionThreshold
 from pydantic_ai.exceptions import (
     FallbackExceptionGroup,
     ModelAPIError,
@@ -28,7 +29,6 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import ModelRequestContext
-from pydantic_ai.capabilities import AbstractCapability, CompactionThreshold
 from pydantic_ai_harness import (
     ClearToolResults,
     FallbackCompaction,
