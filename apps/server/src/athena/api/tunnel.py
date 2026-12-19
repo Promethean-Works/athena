@@ -37,6 +37,8 @@ class TunnelStatusResponse(BaseModel):
     detail: str | None = None
     config: dict | None = None
     capability_status: str | None = None  # ready/stopped/missing
+    proxy_url: str | None = None
+    """Local URL the reverse proxy listens on, when path routing is on."""
 
 
 class TunnelConfigRequest(BaseModel):
@@ -45,6 +47,12 @@ class TunnelConfigRequest(BaseModel):
     auto_start: bool | None = None
     ports: dict[str, int] | None = None
     """Public hostname -> local port. The empty-string key is the default port."""
+    athena_path: str | None = None
+    """Base path Athena itself is served under, e.g. "/athena"."""
+    proxy_port: int | None = None
+    """Local port the reverse proxy (Caddy) listens on."""
+    tunnel_paths: dict[str, str] | None = None
+    """Public path -> local target for the reverse proxy (Caddy)."""
 
 
 class TunnelStartResponse(BaseModel):
@@ -90,24 +98,25 @@ async def get_tunnel_status(request: Request, settings_file: SettingsStore) -> T
     cap = caps.get(capability_id)
 
     # Get provider status
-    status = provider.status()
+    tunnel_status = provider.status()
 
     # Determine capability_status based on binary availability and tunnel running state
     if cap and cap.status == "missing":
         capability_status = "not_installed"
-    elif status.running:
+    elif tunnel_status.running:
         capability_status = "ready"
     else:
         capability_status = "stopped"
 
     return TunnelStatusResponse(
-        running=status.running,
-        public_url=status.public_url,
-        public_urls=status.public_urls,
-        provider=status.provider,
-        detail=status.detail,
-        config=status.config,
+        running=tunnel_status.running,
+        public_url=tunnel_status.public_url,
+        public_urls=tunnel_status.public_urls,
+        provider=tunnel_status.provider,
+        detail=tunnel_status.detail,
+        config=tunnel_status.config,
         capability_status=capability_status,
+        proxy_url=tunnel_status.proxy_url,
     )
 
 
@@ -198,6 +207,12 @@ async def update_tunnel_config(
         settings.tunnel_auto_start = body.auto_start
     if body.ports is not None:
         settings.tunnel_ports = body.ports
+    if body.athena_path is not None:
+        settings.athena_path = body.athena_path
+    if body.proxy_port is not None:
+        settings.tunnel_proxy_port = body.proxy_port
+    if body.tunnel_paths is not None:
+        settings.tunnel_paths = body.tunnel_paths
 
     await asyncio.to_thread(save, settings_file, settings)
 

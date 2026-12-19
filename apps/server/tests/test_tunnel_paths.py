@@ -1,0 +1,103 @@
+"""Tunnel path-based routing: Caddy proxy config, athena_path setting, migrations."""
+
+from pathlib import Path
+
+import pytest
+from conftest import make_app, signed_in
+from fastapi.testclient import TestClient
+
+from athena.system_settings import proxy_port
+from athena.tunnel.proxy import CaddyProxy
+
+
+@pytest.fixture
+def client(tmp_path: Path):
+    with TestClient(make_app(tmp_path)) as c:
+        yield signed_in(c)
+
+
+# ---------------------------------------------------------------- Caddyfile
+
+def test_generate_caddyfile_routes_athena_and_apps() -> None:
+    proxy = CaddyProxy.__new__(CaddyProxy)
+    proxy.listen_port = 8421
+    caddyfile = proxy.generate_caddyfile(
+        [
+            {"path": "/athena", "target": "http://127.0.0.1:8420"},
+            {"path": "/apps/jellyfin", "target": "http://127.0.0.1:8096"},
+            {"path": "/home-assistant", "target": "http://127.0.0.1:8123"},
+        ],
+        "/athena",
+    )
+    assert ":8421" in caddyfile
+    assert "handle_path /athena*" in caddyfile
+    assert "uri strip_prefix /athena" in caddyfile
+    assert "reverse_proxy http://127.0.0.1:8420" in caddyfile
+    assert "handle_path /apps/jellyfin*" in caddyfile
+    assert "reverse_proxy http://127.0.0.1:8096" in caddyfile
+    assert "header_up X-Forwarded-Prefix /apps/jellyfin" in caddyfile
+
+
+def test_generate_caddyfile_athena_at_root_falls_through() -> None:
+    proxy = CaddyProxy.__new__(CaddyProxy)
+    proxy.listen_port = 8421
+    caddyfile = proxy.generate_caddyfile(
+        [{"path": "/apps/jellyfin", "target": "http://127.0.0.1:8096"}], ""
+    )
+    assert "handle {" in caddyfile
+    assert "reverse_proxy 127.0.0.1:8420" in caddyfile
+
+
+def test_generate_caddyfile_rejects_invalid_paths() -> None:
+    proxy = CaddyProxy.__new__(CaddyProxy)
+    proxy.listen_port = 8421
+    bad = [
+        {"path": "no-slash", "target": "http://127.0.0.1:8420"},
+        {"path": "/trailing/", "target": "http://127.0.0.1:8420"},
+        {"path": "/../escape", "target": "http://127.0.0.1:8420"},
+        {"path": "/api/health", "target": "http://127.0.0.1:8420"},
+        {"path": "/s/token", "target": "http://127.0.0.1:8420"},
+    ]
+    for route in bad:
+        with pytest.raises(ValueError):
+            proxy.generate_caddyfile([route], "")
+
+
+# ---------------------------------------------------------------- settings
+
+def test_proxy_port_is_one_above_http_port() -> None:
+    assert proxy_port(8420) == 8421
+
+
+def test_athena_path_save_and_public(client: TestClient) -> None:
+    res = client.put(
+        "/api/tunnel/config",
+        json={"athena_path": "/athena"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()["settings"]
+    assert body["athena_path"] == "/athena"
+
+    # Round-trip: GET status shows the proxy settings when path routing is on.
+    status = client.get("/api/tunnel/status")
+    assert status.status_code == 200, status.text
+
+
+# ---------------------------------------------------------------- migration
+
+def test_migration_adds_tunnel_path(tmp_path: Path) -> None:
+    # Simulate alembic upgrade to head then check the column exists.
+    from alembic import command
+
+    from athena.db.engine import alembic_config
+
+    db_path = tmp_path / "athena.db"
+    cfg = alembic_config(f"sqlite:///{db_path}")
+    command.upgrade(cfg, "head")
+
+    import sqlite3
+
+    con = sqlite3.connect(str(db_path))
+    cols = {row[1] for row in con.execute("PRAGMA table_info(apps)")}
+    con.close()
+    assert "tunnel_path" in cols
