@@ -89,7 +89,9 @@ def test_write_private_is_0600_even_over_a_loose_file(tmp_path: Path) -> None:
 def test_ngrok_launchd_uses_a_private_config_not_a_placeholder(host: dict[str, Any]) -> None:
     _system(host, "Darwin")
     job = _Job()
-    asyncio.run(NgrokTunnelProvider().configure_service(job, True, 9000, {"auth_token": SECRET}))
+    asyncio.run(
+        NgrokTunnelProvider().configure_service(job, True, {"": 9000}, {"auth_token": SECRET})
+    )
     config = host["secrets"] / "ngrok.yml"
     assert SECRET in config.read_text()
     assert stat.S_IMODE(config.stat().st_mode) == 0o600
@@ -105,7 +107,11 @@ def test_ngrok_systemd_unit_has_no_token(host: dict[str, Any], monkeypatch) -> N
     _system(host, "Linux")
     written: dict[Path, str] = {}
     monkeypatch.setattr(Path, "write_text", lambda self, text, **kw: written.update({self: text}))
-    asyncio.run(NgrokTunnelProvider().configure_service(_Job(), True, 8420, {"auth_token": SECRET}))
+    asyncio.run(
+        NgrokTunnelProvider().configure_service(
+            _Job(), True, {"": 8420}, {"auth_token": SECRET}
+        )
+    )
     unit = written[Path("/etc/systemd/system/ngrok.service")]
     assert "${" not in unit
     assert SECRET not in unit
@@ -116,14 +122,16 @@ def test_ngrok_systemd_unit_has_no_token(host: dict[str, Any], monkeypatch) -> N
 def test_ngrok_service_needs_a_token(host: dict[str, Any]) -> None:
     _system(host, "Darwin")
     with pytest.raises(ValueError, match="auth token"):
-        asyncio.run(NgrokTunnelProvider().configure_service(_Job(), True, 8420, {}))
+        asyncio.run(NgrokTunnelProvider().configure_service(_Job(), True, {"": 8420}, {}))
     assert host["calls"] == []
     assert not (host["secrets"] / "ngrok.yml").exists()
 
 
 def test_ngrok_windows_task_points_at_the_config(host: dict[str, Any]) -> None:
     _system(host, "Windows")
-    asyncio.run(NgrokTunnelProvider().configure_service(_Job(), True, 8420, {"auth_token": SECRET}))
+    asyncio.run(
+        NgrokTunnelProvider().configure_service(_Job(), True, {"": 8420}, {"auth_token": SECRET})
+    )
     cmd = host["calls"][0]
     assert cmd[:2] == ["schtasks", "/Create"]
     tr = cmd[cmd.index("/TR") + 1]
@@ -134,8 +142,12 @@ def test_ngrok_windows_task_points_at_the_config(host: dict[str, Any]) -> None:
 
 def test_ngrok_disable_removes_the_token_file(host: dict[str, Any]) -> None:
     _system(host, "Darwin")
-    asyncio.run(NgrokTunnelProvider().configure_service(_Job(), True, 8420, {"auth_token": SECRET}))
-    asyncio.run(NgrokTunnelProvider().configure_service(_Job(), False, 8420, {}))
+    asyncio.run(
+        NgrokTunnelProvider().configure_service(_Job(), True, {"": 8420}, {"auth_token": SECRET})
+    )
+    asyncio.run(
+        NgrokTunnelProvider().configure_service(_Job(), False, {"": 8420}, {})
+    )
     assert not (host["secrets"] / "ngrok.yml").exists()
     assert host["calls"][-1][:2] == ["launchctl", "unload"]
 
@@ -144,7 +156,7 @@ def test_ngrok_disable_removes_the_token_file(host: dict[str, Any]) -> None:
 def test_cloudflared_named_tunnel_service_uses_a_private_token_file(host: dict[str, Any]) -> None:
     _system(host, "Darwin")
     config = {"quick_tunnel": False, "tunnel_name": "home", "api_token": SECRET}
-    asyncio.run(CloudflareTunnelProvider().configure_service(_Job(), True, 8420, config))
+    asyncio.run(CloudflareTunnelProvider().configure_service(_Job(), True, {"": 8420}, config))
     token = host["secrets"] / "cloudflared.token"
     assert token.read_text() == SECRET
     assert stat.S_IMODE(token.stat().st_mode) == 0o600
@@ -159,7 +171,9 @@ def test_cloudflared_refuses_a_quick_tunnel_service(host: dict[str, Any]) -> Non
     _system(host, "Linux")
     for config in ({"quick_tunnel": True}, {"quick_tunnel": False, "tunnel_name": "x"}):
         with pytest.raises(ValueError, match="named tunnel"):
-            asyncio.run(CloudflareTunnelProvider().configure_service(_Job(), True, 8420, config))
+            asyncio.run(
+                CloudflareTunnelProvider().configure_service(_Job(), True, {"": 8420}, config)
+            )
     assert host["calls"] == []
     assert list(host["secrets"].iterdir()) == []
 
@@ -171,7 +185,7 @@ def test_cloudflared_systemd_unit_has_no_missing_config(
     written: dict[Path, str] = {}
     monkeypatch.setattr(Path, "write_text", lambda self, text, **kw: written.update({self: text}))
     config = {"quick_tunnel": False, "tunnel_name": "home", "api_token": SECRET}
-    asyncio.run(CloudflareTunnelProvider().configure_service(_Job(), True, 8420, config))
+    asyncio.run(CloudflareTunnelProvider().configure_service(_Job(), True, {"": 8420}, config))
     unit = written[Path("/etc/systemd/system/cloudflared.service")]
     assert "/etc/cloudflared" not in unit
     assert SECRET not in unit

@@ -7,8 +7,10 @@ import {
   EyeIcon,
   EyeOffIcon,
   PlayIcon,
+  PlusIcon,
   RotateCcwIcon,
   SquareIcon,
+  Trash2Icon,
 } from "lucide-react"
 import { Trans, useTranslation } from "react-i18next"
 
@@ -334,11 +336,11 @@ export function TunnelCard() {
   // Typed fields stay a draft until Save: typing used to send a request per
   // keystroke and lock the field while each one ran.
   const [config, setConfig] = React.useState<Config>({})
-  const [port, setPort] = React.useState("80")
+  const [ports, setPorts] = React.useState<Record<string, string>>({})
 
   const loadDraft = React.useCallback((data: SystemSettings) => {
     setConfig(data.tunnel_config ?? {})
-    setPort(String(data.tunnel_port ?? 80))
+    setPorts(Object.fromEntries(Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)])))
   }, [])
 
   const refreshStatus = React.useCallback(async () => {
@@ -367,13 +369,20 @@ export function TunnelCard() {
 
   const canEdit = user.is_admin && !saving
   const provider = (settings?.tunnel_provider as TunnelProvider) ?? "cloudflare"
-  const portNumber = Number(port)
-  const portValid =
-    Number.isInteger(portNumber) && portNumber >= 1 && portNumber <= 65535
+  const portsMap: Record<string, number> = {}
+  let portsValid = true
+  for (const [hostname, value] of Object.entries(ports)) {
+    const n = Number(value)
+    if (!Number.isInteger(n) || n < 1 || n > 65535) {
+      portsValid = false
+      continue
+    }
+    portsMap[hostname] = n
+  }
   const dirty =
     settings !== null &&
     (!sameJson(config, settings.tunnel_config ?? {}) ||
-      portNumber !== (settings.tunnel_port ?? 80))
+      !sameJson(portsMap, settings.tunnel_ports ?? {}))
 
   async function save(
     next: Partial<SystemSettings>,
@@ -398,9 +407,9 @@ export function TunnelCard() {
   }
 
   async function saveDraft() {
-    if (!portValid) return
+    if (!portsValid) return
     const data = await save(
-      { tunnel_config: config, tunnel_port: portNumber },
+      { tunnel_config: config, tunnel_ports: portsMap },
       t("tunnel.saved")
     )
     // The server never returns secrets, so this also clears typed tokens and
@@ -559,15 +568,66 @@ export function TunnelCard() {
                     </FieldLabel>
                     <FieldDescription>{t("tunnel.port.help")}</FieldDescription>
                   </FieldContent>
-                  <Input
-                    id="tunnel-port"
-                    inputMode="numeric"
-                    value={port}
-                    onChange={(e) => setPort(e.target.value)}
-                    disabled={!user.is_admin}
-                    aria-invalid={!portValid || undefined}
-                    className="w-24"
-                  />
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    {Object.entries(ports).map(([hostname, value]) => (
+                      <div key={hostname} className="flex gap-2 min-w-0">
+                        <Input
+                          id={`tunnel-port-host-${hostname || "default"}`}
+                          placeholder={t("tunnel.port.placeholderHost")}
+                          value={hostname}
+                          onChange={(e) =>
+                            setPorts({ ...ports, [e.target.value]: value })
+                          }
+                          disabled={!user.is_admin}
+                          className="flex-1"
+                        />
+                        <Input
+                          id={`tunnel-port-port-${hostname || "default"}`}
+                          inputMode="numeric"
+                          value={value}
+                          onChange={(e) =>
+                            setPorts({ ...ports, [hostname]: e.target.value })
+                          }
+                          disabled={!user.is_admin}
+                          aria-invalid={
+                            !Number.isInteger(Number(value)) ||
+                            Number(value) < 1 ||
+                            Number(value) > 65535
+                          }
+                          className="w-24"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => {
+                            const next = { ...ports }
+                            delete next[hostname]
+                            setPorts(next)
+                          }}
+                          aria-label={t("tunnel.port.remove")}
+                          disabled={!user.is_admin || Object.keys(ports).length === 1}
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </div>
+                    ))}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        const next = { ...ports }
+                        next[String(Object.keys(next).length)] = ""
+                        setPorts(next)
+                      }}
+                      disabled={!user.is_admin}
+                      aria-label={t("tunnel.port.add")}
+                    >
+                      <PlusIcon />
+                    </Button>
+                  </div>
+                  <FieldDescription className="text-sm">
+                    {t("tunnel.port.description")}
+                  </FieldDescription>
                 </Field>
 
                 {dirty && (
@@ -580,7 +640,7 @@ export function TunnelCard() {
                     </Button>
                     <Button
                       onClick={() => void saveDraft()}
-                      disabled={!canEdit || !portValid}
+                      disabled={!canEdit || !portsValid}
                     >
                       {t("tunnel.saveChanges")}
                     </Button>

@@ -79,19 +79,25 @@ class CloudflareTunnelProvider(TunnelProvider):
         return "Cloudflare Tunnel"
 
     def __init__(self) -> None:
-        self._process: TunnelProcess | None = None
-        self._url: str | None = None
+        self._processes: list[TunnelProcess] = []
+        self._urls: dict[str, str] = {}
+
+    def _default_port(self, ports: dict[str, int]) -> int:
+        """Local port for the default (empty) hostname: Athena's port, 80 when unset."""
+        for port in ports.values():
+            return port
+        return 80
 
     async def start(self, job: Any, config: TunnelConfig) -> str:
-        """Run cloudflared and wait until it reports its public URL. Returns the URL.
+        """Run one cloudflared per mapped port and wait until each reports its URL.
 
         A quick tunnel (`--url`) needs no account and prints a random
-        trycloudflare.com URL. A named tunnel runs with the tunnel token from the
-        Cloudflare dashboard (passed in `TUNNEL_TOKEN`, not argv, so `ps` can't see
-        it); its routes are set up in the dashboard, so the URL is the configured
-        domain.
+        trycloudflare.com URL per process. A named tunnel runs with the tunnel token
+        from the Cloudflare dashboard (passed in `TUNNEL_TOKEN`, not argv, so `ps`
+        can't see it); its routes are set up in the dashboard, so the URL is the
+        configured domain (one process serves all mapped hostnames).
         """
-        if self._process is not None and self._process.alive:
+        if any(p.alive for p in self._processes):
             raise RuntimeError("The tunnel is already running; stop it first")
         provider_config = config.provider_config or {}
         quick_tunnel = provider_config.get("quick_tunnel", True)
@@ -102,33 +108,63 @@ class CloudflareTunnelProvider(TunnelProvider):
         binary = find_binary("cloudflared")
         if binary is None:
             raise RuntimeError("cloudflared isn't installed")
-        env = os.environ.copy()
+
+        self._urls = {}
+        ports = dict(config.ports or {})
+        if not ports:
+            ports = {"": self._default_port(ports)}
+
         if quick_tunnel:
-            argv = [binary, "tunnel", "--no-autoupdate", "--url", f"http://localhost:{config.port}"]
-            ready = _QUICK_URL
+            # One `cloudflared tunnel --url` process per mapped port: each prints its
+            # own trycloudflare.com URL, keyed by its public hostname.
+            for hostname, port in ports.items():
+                env = os.environ.copy()
+                argv = [
+                    binary,
+                    "tunnel",
+                    "--no-autoupdate",
+                    "--url",
+                    f"http://localhost:{port}",
+                ]
+                await job.log(f"Starting cloudflared for http://localhost:{port}")
+                process = TunnelProcess(argv, env, _QUICK_URL)
+                match = await process.wait_ready(_START_TIMEOUT)
+                self._processes.append(process)
+                self._urls[hostname] = match.group(0)
         else:
             if not api_token:
                 raise ValueError("API Token required for named tunnel")
             if not tunnel_name:
                 raise ValueError("Tunnel name required for named tunnel")
-            argv = [binary, "tunnel", "--no-autoupdate", "run"]
+            env = os.environ.copy()
             env["TUNNEL_TOKEN"] = api_token
-            ready = _CONNECTED
+            argv = [binary, "tunnel", "--no-autoupdate", "run"]
+            await job.log(f"Starting cloudflared named tunnel '{tunnel_name}'")
+            process = TunnelProcess(argv, env, _CONNECTED)
+            await process.wait_ready(_START_TIMEOUT)
+            self._processes.append(process)
+            url = f"https://{domain or f'{tunnel_name}.cfargotunnel.com'}"
+            for hostname in ports:
+                self._urls[hostname] = url
 
-        await job.log(f"Starting cloudflared for http://localhost:{config.port}")
-        process = TunnelProcess(argv, env, ready)
-        match = await process.wait_ready(_START_TIMEOUT)
-        self._process = process
-        if quick_tunnel:
-            self._url = match.group(0)
-        else:
-            self._url = f"https://{domain or f'{tunnel_name}.cfargotunnel.com'}"
-        return self._url
+        return self.primary_url()
+
+    def primary_url(self) -> str | None:
+        """The primary public URL: the default-hostname one, else the first."""
+        if "" in self._urls:
+            return self._urls[""]
+        return next(iter(self._urls.values()), None)
 
     async def stop(self, job: Any) -> None:
-        """Stop the cloudflared that Athena started."""
-        process, self._process, self._url = self._process, None, None
-        if process is None or not process.alive:
+        """Stop every cloudflared Athena started."""
+        any_alive = False
+        for process in self._processes:
+            if process.alive:
+                any_alive = True
+                await asyncio.to_thread(process.stop)
+        self._processes = []
+        self._urls = {}
+        if not any_alive:
             if _cloudflared_running():
                 raise RuntimeError(
                     "cloudflared is running but Athena didn't start it "
@@ -136,20 +172,21 @@ class CloudflareTunnelProvider(TunnelProvider):
                 )
             await job.log("The tunnel wasn't running")
             return
-        await asyncio.to_thread(process.stop)
 
     def shutdown(self) -> None:
-        if self._process is not None:
-            self._process.stop()
-            self._process = None
-            self._url = None
+        for process in self._processes:
+            process.stop()
+        self._processes = []
+        self._urls = {}
 
     def status(self) -> TunnelStatus:
         """Check cloudflared tunnel status."""
-        if self._process is not None and self._process.alive:
+        alive = [p for p in self._processes if p.alive]
+        if alive:
             return TunnelStatus(
                 running=True,
-                public_url=self._url,
+                public_url=self.primary_url(),
+                public_urls=self._urls,
                 provider="cloudflare",
                 detail="Cloudflare Tunnel running",
             )
@@ -163,11 +200,12 @@ class CloudflareTunnelProvider(TunnelProvider):
             )
         if running:
             detail = "cloudflared is running outside Athena"
-        elif self._process is not None:
-            detail = f"cloudflared exited (code {self._process.proc.returncode})"
+        elif self._processes:
+            last = self._processes[-1]
+            detail = f"cloudflared exited (code {last.proc.returncode})"
         else:
             detail = "Not running"
-        return TunnelStatus(running=running, provider="cloudflare", detail=detail)
+        return TunnelStatus(running=False, provider="cloudflare", detail=detail)
 
     def get_config_schema(self) -> dict:
         """Return JSON schema for Cloudflare Tunnel configuration."""
@@ -255,14 +293,16 @@ class CloudflareTunnelProvider(TunnelProvider):
         self,
         job: Any,
         enabled: bool,
-        port: int = 80,
+        ports: dict[str, int] | None = None,
         provider_config: dict | None = None,
     ) -> None:
         """Configure systemd/launchd/Task Scheduler for auto-start.
 
         Only a named tunnel can run as a service (a quick tunnel's URL changes on each
         start). The service runs `cloudflared tunnel run --token-file <file>`; the file
-        holds the tunnel token and is readable by its owner only."""
+        holds the tunnel token and is readable by its owner only. The tunnel's routes
+        (hostname -> local port) come from the Cloudflare dashboard, so `ports` is
+        accepted for signature compatibility but not used in the service command."""
         import platform
 
         system = platform.system().lower()
