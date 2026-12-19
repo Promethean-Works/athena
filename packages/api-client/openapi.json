@@ -1388,6 +1388,61 @@
         }
       }
     },
+    "/api/apps/{name}/tunnel-path": {
+      "put": {
+        "tags": [
+          "apps"
+        ],
+        "summary": "Set App Tunnel Path",
+        "description": "Set or remove the tunnel path for an app (admin only).\n\nCollides with Athena's own path and other app paths are rejected with 409.",
+        "operationId": "setAppTunnelPath",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppTunnelPathIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/apps/{name}/update-version": {
       "post": {
         "tags": [
@@ -8356,6 +8411,17 @@
             ],
             "title": "Web Port"
           },
+          "tunnel_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel Path"
+          },
           "title": {
             "anyOf": [
               {
@@ -8495,6 +8561,17 @@
             ],
             "title": "Web Port"
           },
+          "tunnel_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel Path"
+          },
           "title": {
             "anyOf": [
               {
@@ -8558,6 +8635,23 @@
           "ports"
         ],
         "title": "AppOut"
+      },
+      "AppTunnelPathIn": {
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "title": "AppTunnelPathIn"
       },
       "Appearance": {
         "properties": {
@@ -14886,6 +14980,30 @@
             "title": "Tunnel Ports",
             "default": {}
           },
+          "athena_path": {
+            "type": "string",
+            "title": "Athena Path",
+            "default": ""
+          },
+          "tunnel_proxy_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel Proxy Port"
+          },
+          "tunnel_paths": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Tunnel Paths",
+            "default": {}
+          },
           "tunnel_secrets_set": {
             "items": {
               "type": "string"
@@ -15309,6 +15427,42 @@
               }
             ],
             "title": "Ports"
+          },
+          "athena_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Athena Path"
+          },
+          "proxy_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxy Port"
+          },
+          "tunnel_paths": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel Paths"
           }
         },
         "type": "object",
@@ -15432,6 +15586,17 @@
               }
             ],
             "title": "Capability Status"
+          },
+          "proxy_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxy Url"
           }
         },
         "type": "object",

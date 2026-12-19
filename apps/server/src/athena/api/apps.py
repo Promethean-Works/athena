@@ -40,6 +40,8 @@ class AppOut(BaseModel):
     """Store app id for apps installed from a catalog."""
     web_port: int | None = None
     """The port "Open" should use, when the catalog declares one."""
+    tunnel_path: str | None = None
+    """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
     title: str | None = None
     """The store app's display name (e.g. "Home Assistant"), for catalog apps."""
     icon: str | None = None
@@ -166,6 +168,7 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
         kind=app.kind,
         catalog_id=app.catalog_id,
         web_port=_web_port(request, app, entry),
+        tunnel_path=app.tunnel_path,
         title=entry.meta.title if entry else None,
         icon=entry.meta.icon if entry else None,
         status=state,
@@ -359,7 +362,11 @@ def deploy_new_app(
         store.write_env(name, env_text)
     if files:
         store.write_files(name, files)
-    db.add(App(name=name, source=source, kind="compose", catalog_id=catalog_id))
+    db_app = App(name=name, source=source, kind="compose", catalog_id=catalog_id)
+    # Auto-create a tunnel path for catalog-installed apps: /apps/<name>.
+    if catalog_id:
+        db_app.tunnel_path = f"/apps/{name}"
+    db.add(db_app)
     db.commit()
     audit.record(
         db,
@@ -387,6 +394,53 @@ async def create_app(
     return deploy_new_app(
         request, runtime, user, db, name=body.name, compose_text=body.compose, source=body.source
     )
+
+
+class AppTunnelPathIn(BaseModel):
+    path: str | None = None
+    """Public path to expose this app at, e.g. "/apps/jellyfin", or None to remove it."""
+
+
+@router.put(
+    "/{name}/tunnel-path",
+    operation_id="setAppTunnelPath",
+    dependencies=[require_admin],
+)
+async def set_app_tunnel_path(
+    name: AppName,
+    body: AppTunnelPathIn,
+    request: Request,
+    runtime: RuntimeDep,
+    db: DbSession,
+    current_user: Authed,
+) -> AppOut:
+    """Set or remove the tunnel path for an app (admin only).
+
+    Collides with Athena's own path and other app paths are rejected with 409."""
+    app = _get_app(db, name)
+    if body.path is not None:
+        path = body.path.strip()
+        if path and not path.startswith("/"):
+            path = f"/{path}"
+        # Reject reserved Athena prefixes and other apps' paths.
+        for reserved in ("/api", "/s", "/dav", "/mcp"):
+            if path == reserved or path.startswith(reserved + "/"):
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    f"path {path!r} is reserved by Athena ({reserved})",
+                )
+        other = db.exec(select(App).where(App.tunnel_path == path, App.name != name)).first()
+        if other:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"path {path!r} is already used by app {other.name}",
+            )
+        app.tunnel_path = path
+    else:
+        app.tunnel_path = None
+    db.add(app)
+    db.commit()
+    return _summarize(request, app, await _containers(runtime))
 
 
 @router.put(

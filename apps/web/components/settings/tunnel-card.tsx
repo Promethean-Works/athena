@@ -337,22 +337,28 @@ export function TunnelCard() {
   // keystroke and lock the field while each one ran.
   const [config, setConfig] = React.useState<Config>({})
   const [ports, setPorts] = React.useState<Record<string, string>>({})
+  const [athenaPath, setAthenaPath] = React.useState<string | null>(null)
+  const [appPaths, setAppPaths] = React.useState<Record<string, string>>({})
+  const [customPaths, setCustomPaths] = React.useState<Record<string, string>>({})
+  const [appsList, setAppsList] = React.useState<Schemas["AppOut"][]>([])
 
   const loadDraft = React.useCallback((data: SystemSettings) => {
     setConfig(data.tunnel_config ?? {})
     setPorts(Object.fromEntries(Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)])))
+    setAthenaPath(data.athena_path ?? null)
+    setAppPaths(Object.fromEntries(Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v])))
   }, [])
 
   const refreshStatus = React.useCallback(async () => {
-    const [statusRes, settingsRes] = await Promise.all([
-      api.GET("/api/tunnel/status"),
-      api.GET("/api/settings/system"),
-    ])
+    const statusRes = await api.GET("/api/tunnel/status")
+    const settingsRes = await api.GET("/api/settings/system")
+    const appsRes = await api.GET("/api/apps")
     if (statusRes.data) setStatus(statusRes.data)
     if (settingsRes.data) {
       setSettings(settingsRes.data)
       loadDraft(settingsRes.data)
     }
+    if (appsRes.data) setAppsList(appsRes.data)
   }, [loadDraft])
 
 
@@ -379,10 +385,33 @@ export function TunnelCard() {
     }
     portsMap[hostname] = n
   }
+  const pathsMap: Record<string, string> = {}
+  for (const [path, target] of Object.entries({...appPaths, ...customPaths})) {
+    if (path && target) pathsMap[path] = target
+  }
+  const pathsValid = Object.entries(pathsMap).every(([path]) =>
+    path.startsWith("/") && !path.endsWith("/") && !path.includes("..")
+  )
   const dirty =
     settings !== null &&
     (!sameJson(config, settings.tunnel_config ?? {}) ||
-      !sameJson(portsMap, settings.tunnel_ports ?? {}))
+      !sameJson(portsMap, settings.tunnel_ports ?? {}) ||
+      athenaPath !== (settings.athena_path ?? null) ||
+      !sameJson(pathsMap, settings.tunnel_paths ?? {}))
+
+  async function saveDraft() {
+    if (!portsValid || !pathsValid) return
+    const data = await save(
+      {
+        tunnel_config: config,
+        tunnel_ports: portsMap,
+        athena_path: athenaPath ?? "",
+        tunnel_paths: pathsMap,
+      },
+      t("tunnel.saved")
+    )
+    if (data) loadDraft(data)
+  }
 
   async function save(
     next: Partial<SystemSettings>,
@@ -404,17 +433,6 @@ export function TunnelCard() {
     toast.add({ type: "success", title: message })
     void refreshStatus()
     return data
-  }
-
-  async function saveDraft() {
-    if (!portsValid) return
-    const data = await save(
-      { tunnel_config: config, tunnel_ports: portsMap },
-      t("tunnel.saved")
-    )
-    // The server never returns secrets, so this also clears typed tokens and
-    // shows their "Saved" placeholder instead.
-    if (data) loadDraft(data)
   }
 
   async function runJob(
@@ -628,6 +646,135 @@ export function TunnelCard() {
                   <FieldDescription className="text-sm">
                     {t("tunnel.port.description")}
                   </FieldDescription>
+                </Field>
+
+                <Field orientation="vertical">
+                  <FieldContent>
+                    <FieldLabel>{t("tunnel.paths.athena")}</FieldLabel>
+                    <FieldDescription>{t("tunnel.paths.athenaHelp")}</FieldDescription>
+                  </FieldContent>
+                  <Input
+                    id="tunnel-athena-path"
+                    placeholder="/athena"
+                    value={athenaPath ?? ""}
+                    onChange={(e) => setAthenaPath(e.target.value)}
+                    disabled={!user.is_admin}
+                    className="w-48"
+                  />
+                </Field>
+
+                <FieldSeparator />
+                <Field orientation="vertical">
+                  <FieldContent>
+                    <FieldLabel>{t("tunnel.paths.apps")}</FieldLabel>
+                    <FieldDescription>{t("tunnel.paths.appsHelp")}</FieldDescription>
+                  </FieldContent>
+                  <div className="flex flex-col gap-2">
+                    {appsList.map((app) => {
+                      const value = appPaths[app.name] ?? ""
+                      return (
+                        <div key={app.name} className="flex items-center gap-2 min-w-0">
+                          <Badge variant="secondary">{app.name}</Badge>
+                          <Input
+                            id={`tunnel-app-path-${app.name}`}
+                            placeholder={t("tunnel.paths.placeholder")}
+                            value={value}
+                            onChange={(e) =>
+                              setAppPaths({ ...appPaths, [app.name]: e.target.value })
+                            }
+                            disabled={!user.is_admin}
+                            className="flex-1"
+                          />
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => {
+                              const next = { ...appPaths }
+                              delete next[app.name]
+                              setAppPaths(next)
+                            }}
+                            disabled={!user.is_admin}
+                            aria-label="Remove path"
+                          >
+                            <Trash2Icon />
+                          </Button>
+                        </div>
+                      )
+                    })}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        const next = { ...appPaths }
+                        next[`app-${Object.keys(next).length}`] = ""
+                        setAppPaths(next)
+                      }}
+                      disabled={!user.is_admin}
+                      aria-label={t("tunnel.paths.add")}
+                    >
+                      <PlusIcon />
+                    </Button>
+                  </div>
+                </Field>
+
+                <Field orientation="vertical">
+                  <FieldContent>
+                    <FieldLabel>{t("tunnel.paths.custom")}</FieldLabel>
+                    <FieldDescription>{t("tunnel.paths.customHelp")}</FieldDescription>
+                  </FieldContent>
+                  <div className="flex flex-col gap-2">
+                    {Object.entries(customPaths).map(([path, target]) => (
+                      <div key={path} className="flex items-center gap-2 min-w-0">
+                        <Input
+                          id={`tunnel-custom-path-p-${path}`}
+                          placeholder={t("tunnel.paths.pathPlaceholder")}
+                          value={path}
+                          onChange={(e) => {
+                            const next = { ...customPaths }
+                            delete next[path]
+                            next[e.target.value] = target
+                            setCustomPaths(next)
+                          }}
+                          disabled={!user.is_admin}
+                          className="flex-1 max-w-[160px]"
+                        />
+                        <Input
+                          id={`tunnel-custom-path-t-${path}`}
+                          placeholder={t("tunnel.paths.targetPlaceholder")}
+                          value={target}
+                          onChange={(e) => setCustomPaths({ ...customPaths, [path]: e.target.value })}
+                          disabled={!user.is_admin}
+                          className="flex-1"
+                        />
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          onClick={() => {
+                            const next = { ...customPaths }
+                            delete next[path]
+                            setCustomPaths(next)
+                          }}
+                          disabled={!user.is_admin}
+                          aria-label="Remove path"
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </div>
+                    ))}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        const next = { ...customPaths }
+                        next[`custom-${Object.keys(next).length}`] = ""
+                        setCustomPaths(next)
+                      }}
+                      disabled={!user.is_admin}
+                      aria-label={t("tunnel.paths.add")}
+                    >
+                      <PlusIcon />
+                    </Button>
+                  </div>
                 </Field>
 
                 {dirty && (
