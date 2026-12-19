@@ -67,7 +67,10 @@
     "noticeOff": "The update notice is off",
     "lastChecked": "Last checked",
     "never": "Never",
-    "upToDate": "Athena is up to date."
+    "upToDate": "Athena is up to date.",
+    "checkNow": "Check now",
+    "checked": "Checked for updates",
+    "checkFailed": "Couldn't check for updates"
   },
   "localAi": {
     "list": "{{head}} and {{last}}",

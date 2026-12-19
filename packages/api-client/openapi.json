@@ -129,6 +129,28 @@
         }
       }
     },
+    "/api/system/update/check": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Check Update Info",
+        "description": "Ask GitHub for the latest release right now (admins only). Returns the fresh\nUpdateInfo, or the cached one when the check is off or couldn't run.",
+        "operationId": "checkUpdateInfo",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/system/update/status": {
       "get": {
         "tags": [
