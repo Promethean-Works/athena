@@ -29,6 +29,7 @@ from pydantic_ai.exceptions import (
 )
 from pydantic_ai.messages import ModelMessage
 from pydantic_ai.models import ModelRequestContext
+from pydantic_ai.capabilities import CompactionThreshold
 from pydantic_ai_harness import (
     ClearToolResults,
     FallbackCompaction,
@@ -129,21 +130,26 @@ def strategy(window: int) -> FallbackCompaction[Any]:
             TieredCompaction(
                 tiers=[
                     ClearToolResults(keep_pairs=KEEP_TOOL_PAIRS),
-                    SummarizingCompaction(max_messages=1, keep_tokens=keep),
+                    SummarizingCompaction(keep_messages=1, keep_tokens=keep),
                 ],
                 target_fraction=TARGET,
-                context_window=window,
             ),
-            SlidingWindowCompaction(max_messages=1, keep_tokens=keep),
+            SlidingWindowCompaction(keep_messages=1, keep_tokens=keep),
         ],
         fallback_on=SUMMARY_FAILURES,
-        max_fraction=TRIGGER,
-        context_window=window,
     )
 
 
 def compaction_capabilities(
     window: int, recorder: TranscriptRecorder
 ) -> list[AbstractCapability[Any]]:
-    """The recorder around the compaction, in the order they must run."""
-    return [_Before(recorder), strategy(window), _After(recorder)]
+    """The recorder around the compaction, in the order they must run.
+
+    `CompactionThreshold` triggers compaction once the request would fill `TRIGGER` of the
+    window. `context_window` is required: tests' model reports no window, so without it the
+    threshold never fires.
+    """
+    return [
+        *[_Before(recorder), strategy(window), _After(recorder)],
+        CompactionThreshold(fraction=TRIGGER, context_window=window),
+    ]
