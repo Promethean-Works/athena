@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Instalados",
     "updates": "Actualizaciones",
-    "search": "Buscar"
+    "search": "Buscar",
+    "sources": "Fuentes"
   },
   "installed": {
     "filter": "Filtrar paquetes instalados",
@@ -81,5 +82,16 @@
     "confirmTitle": "¿Instalar {{name}}?",
     "confirmDescription": "Athena descargará el instalador oficial de {{site}} y lo ejecutará en este servidor. Esto modifica el equipo.",
     "failed": "No se pudo instalar {{name}}"
+  },
+  "sources": {
+    "add": "Agregar fuente",
+    "addTitle": "Agregar una fuente",
+    "addDescription": "Nombre (y URL opcional) de la fuente a agregar.",
+    "addFailed": "No se pudo agregar la fuente",
+    "removeFailed": "No se pudo eliminar la fuente",
+    "name": "Nombre",
+    "url": "URL",
+    "empty": "No hay fuentes aún.",
+    "remove": "Eliminar {name}"
   }
 }

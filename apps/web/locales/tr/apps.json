@@ -45,7 +45,8 @@
     "containerCount_one": "{{count}} konteyner",
     "containerCount_other": "{{count}} konteyner",
     "fromDockerRun": "docker run'dan",
-    "actionsFor": "{{name}} için eylemler"
+    "actionsFor": "{{name}} için eylemler",
+    "updateAvailable": "Güncelleme mevcut"
   },
   "containerState": {
     "running": "çalışıyor",

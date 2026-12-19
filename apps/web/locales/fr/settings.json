@@ -67,7 +67,10 @@
     "noticeOff": "L'avis de mise à jour est désactivé",
     "lastChecked": "Dernière vérification",
     "never": "Jamais",
-    "upToDate": "Athena est à jour."
+    "upToDate": "Athena est à jour.",
+    "checkNow": "Vérifier maintenant",
+    "checked": "Vérification des mises à jour effectuée",
+    "checkFailed": "Impossible de vérifier les mises à jour"
   },
   "localAi": {
     "list": "{{head}} et {{last}}",
@@ -220,7 +223,11 @@
     "using": "Via {{name}}",
     "port": {
       "label": "Port local",
-      "help": "Le port sur lequel Athena écoute, vers lequel le tunnel redirige."
+      "help": "Le port sur lequel Athena écoute, vers lequel le tunnel redirige.",
+      "placeholderHost": "Nom d'hôte (laisser vide pour le port d'Athena)",
+      "add": "Ajouter une correspondance",
+      "remove": "Supprimer",
+      "description": "Associez un nom d'hôte public à un port local. Laissez le nom d'hôte vide pour le port d'Athena."
     },
     "discard": "Annuler",
     "saveChanges": "Enregistrer les modifications",
@@ -232,7 +239,19 @@
     "start": "Démarrer",
     "startFailed": "Impossible de démarrer le tunnel",
     "saveFirst": "Enregistrez d'abord vos modifications",
-    "refresh": "Actualiser le statut"
+    "refresh": "Actualiser le statut",
+    "paths": {
+      "athena": "Chemin d'Athena",
+      "athenaHelp": "Le chemin sous lequel Athena est servi, par exemple /athena. Laissez vide pour la racine.",
+      "apps": "Chemins des applications installées",
+      "appsHelp": "Exposez chaque application installée d'Athena sur un chemin (créé automatiquement pour les applications du catalogue).",
+      "custom": "Chemins personnalisés",
+      "customHelp": "Exposez d'autres services locaux sur un chemin, par exemple /home-assistant → http://localhost:8123.",
+      "placeholder": "Chemin ou cible",
+      "pathPlaceholder": "Chemin (par exemple /home-assistant)",
+      "targetPlaceholder": "Cible (par exemple http://localhost:8123)",
+      "add": "Ajouter un chemin"
+    }
   },
   "https": {
     "copyFailed": "Copie impossible",

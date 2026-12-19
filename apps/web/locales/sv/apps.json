@@ -45,7 +45,8 @@
     "containerCount_one": "{{count}} behållare",
     "containerCount_other": "{{count}} behållare",
     "fromDockerRun": "från docker run",
-    "actionsFor": "Åtgärder för {{name}}"
+    "actionsFor": "Åtgärder för {{name}}",
+    "updateAvailable": "Uppdatering tillgänglig"
   },
   "containerState": {
     "running": "körs",

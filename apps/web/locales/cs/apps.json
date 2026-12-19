@@ -47,7 +47,8 @@
     "containerCount_many": "{{count}} kontejneru",
     "containerCount_other": "{{count}} kontejnerů",
     "fromDockerRun": "z docker run",
-    "actionsFor": "Akce pro {{name}}"
+    "actionsFor": "Akce pro {{name}}",
+    "updateAvailable": "Aktualizace k dispozici"
   },
   "containerState": {
     "running": "běží",

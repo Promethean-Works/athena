@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Zainstalowane",
     "updates": "Aktualizacje",
-    "search": "Szukaj"
+    "search": "Szukaj",
+    "sources": "Źródła"
   },
   "installed": {
     "filter": "Filtruj zainstalowane pakiety",
@@ -82,5 +83,16 @@
     "confirmTitle": "Zainstalować {{name}}?",
     "confirmDescription": "Athena pobierze oficjalny instalator z {{site}} i uruchomi go na tym serwerze. To zmienia komputer.",
     "failed": "Nie udało się zainstalować {{name}}"
+  },
+  "sources": {
+    "add": "Dodaj źródło",
+    "addTitle": "Dodaj źródło",
+    "addDescription": "Nazwa (i opcjonalny adres URL) źródła do dodania.",
+    "addFailed": "Nie można dodać źródła",
+    "removeFailed": "Nie można usunąć źródła",
+    "name": "Nazwa",
+    "url": "URL",
+    "empty": "Brak źródeł.",
+    "remove": "Usuń {name}"
   }
 }

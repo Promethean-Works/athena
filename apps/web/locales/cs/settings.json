@@ -69,7 +69,10 @@
     "noticeOff": "Upozornění na aktualizace je vypnuto",
     "lastChecked": "Naposledy zkontrolováno",
     "never": "Nikdy",
-    "upToDate": "Athena je aktuální."
+    "upToDate": "Athena je aktuální.",
+    "checkNow": "Zkontrolovat teď",
+    "checked": "Zkontrolováno",
+    "checkFailed": "Nelze zkontrolovat aktualizace"
   },
   "localAi": {
     "list": "{{head}} a {{last}}",
@@ -224,7 +227,11 @@
     "using": "Používá se {{name}}",
     "port": {
       "label": "Místní port",
-      "help": "Port, na kterém Athena naslouchá a na který tunel přeposílá provoz."
+      "help": "Port, na kterém Athena naslouchá a na který tunel přeposílá provoz.",
+      "placeholderHost": "Název hostitele (nechte prázdné pro port Atheny)",
+      "add": "Přidat mapování",
+      "remove": "Odebrat",
+      "description": "Namapujte veřejný název hostitele na místní port. Název hostitele nechte prázdný pro port Atheny."
     },
     "discard": "Zahodit",
     "saveChanges": "Uložit změny",
@@ -236,7 +243,19 @@
     "start": "Spustit",
     "startFailed": "Tunel se nepodařilo spustit",
     "saveFirst": "Nejdřív uložte změny",
-    "refresh": "Obnovit stav"
+    "refresh": "Obnovit stav",
+    "paths": {
+      "athena": "Cesta Atheny",
+      "athenaHelp": "Cesta, pod kterou je samotná Athena sloužena, např. /athena. Nechte prázdné pro kořen.",
+      "apps": "Cesty nainstalovaných aplikací",
+      "appsHelp": "Zpřístupní každou nainstalovanou aplikaci Atheny na cestě (vytváří se automaticky pro aplikace z katalogu).",
+      "custom": "Vlastní cesty",
+      "customHelp": "Zpřístupní jiné místní služby na cestě, např. /home-assistant → http://localhost:8123.",
+      "placeholder": "Cesta nebo cíl",
+      "pathPlaceholder": "Cesta (např. /home-assistant)",
+      "targetPlaceholder": "Cíl (např. http://localhost:8123)",
+      "add": "Přidat cestu"
+    }
   },
   "https": {
     "copyFailed": "Kopírování se nepovedlo",

@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "已安裝",
     "updates": "更新",
-    "search": "搜尋"
+    "search": "搜尋",
+    "sources": "來源"
   },
   "installed": {
     "filter": "篩選已安裝的套件",
@@ -80,5 +81,16 @@
     "confirmTitle": "要安裝 {{name}} 嗎？",
     "confirmDescription": "Athena 會從 {{site}} 下載官方安裝程式並在此伺服器上執行。這會變更電腦。",
     "failed": "無法安裝 {{name}}"
+  },
+  "sources": {
+    "add": "新增來源",
+    "addTitle": "新增來源",
+    "addDescription": "要新增的來源名稱（及選擇性 URL）。",
+    "addFailed": "無法新增來源",
+    "removeFailed": "無法移除來源",
+    "name": "名稱",
+    "url": "URL",
+    "empty": "目前沒有來源。",
+    "remove": "移除 {name}"
   }
 }

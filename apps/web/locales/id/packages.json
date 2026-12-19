@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Terpasang",
     "updates": "Pembaruan",
-    "search": "Cari"
+    "search": "Cari",
+    "sources": "Sumber"
   },
   "installed": {
     "filter": "Saring paket terpasang",
@@ -80,5 +81,16 @@
     "confirmTitle": "Pasang {{name}}?",
     "confirmDescription": "Athena akan mengunduh pemasang resmi dari {{site}} dan menjalankannya di server ini. Ini mengubah komputer.",
     "failed": "Tidak dapat memasang {{name}}"
+  },
+  "sources": {
+    "add": "Tambahkan sumber",
+    "addTitle": "Tambahkan sumber",
+    "addDescription": "Nama (dan URL opsional) sumber yang akan ditambahkan.",
+    "addFailed": "Sumber tidak dapat ditambahkan",
+    "removeFailed": "Sumber tidak dapat dihapus",
+    "name": "Nama",
+    "url": "URL",
+    "empty": "Belum ada sumber.",
+    "remove": "Hapus {name}"
   }
 }

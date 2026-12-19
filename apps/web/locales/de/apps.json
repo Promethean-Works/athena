@@ -45,7 +45,8 @@
     "containerCount_one": "{{count}} Container",
     "containerCount_other": "{{count}} Container",
     "fromDockerRun": "aus docker run",
-    "actionsFor": "Aktionen für {{name}}"
+    "actionsFor": "Aktionen für {{name}}",
+    "updateAvailable": "Aktualisierung verfügbar"
   },
   "containerState": {
     "running": "läuft",

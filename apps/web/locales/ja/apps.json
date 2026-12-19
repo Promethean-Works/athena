@@ -45,7 +45,8 @@
     "containerCount_other": "{{count}} 個のコンテナ",
     "fromDockerRun": "docker run から",
     "actionsFor": "{{name}} の操作",
-    "containerCount_one": "{{count}} container"
+    "containerCount_one": "{{count}} container",
+    "updateAvailable": "更新が利用可能です"
   },
   "containerState": {
     "running": "実行中",

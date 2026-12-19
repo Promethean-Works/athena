@@ -47,7 +47,8 @@
     "containerCount_many": "{{count}} контейнеров",
     "containerCount_other": "{{count}} контейнера",
     "fromDockerRun": "из docker run",
-    "actionsFor": "Действия для {{name}}"
+    "actionsFor": "Действия для {{name}}",
+    "updateAvailable": "Доступно обновление"
   },
   "containerState": {
     "running": "работает",

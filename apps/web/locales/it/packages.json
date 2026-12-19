@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Installati",
     "updates": "Aggiornamenti",
-    "search": "Cerca"
+    "search": "Cerca",
+    "sources": "Origini"
   },
   "installed": {
     "filter": "Filtra i pacchetti installati",
@@ -81,5 +82,16 @@
     "confirmTitle": "Installare {{name}}?",
     "confirmDescription": "Athena scaricherà il programma di installazione ufficiale da {{site}} e lo eseguirà su questo server. Questo modifica il computer.",
     "failed": "Impossibile installare {{name}}"
+  },
+  "sources": {
+    "add": "Aggiungi origine",
+    "addTitle": "Aggiungi un'origine",
+    "addDescription": "Nome (e URL facoltativo) dell'origine da aggiungere.",
+    "addFailed": "Impossibile aggiungere l'origine",
+    "removeFailed": "Impossibile rimuovere l'origine",
+    "name": "Nome",
+    "url": "URL",
+    "empty": "Nessuna origine ancora.",
+    "remove": "Rimuovi {name}"
   }
 }

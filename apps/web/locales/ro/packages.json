@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Instalate",
     "updates": "Actualizări",
-    "search": "Căutare"
+    "search": "Căutare",
+    "sources": "Sursuri"
   },
   "installed": {
     "filter": "Filtrează pachetele instalate",
@@ -81,5 +82,16 @@
     "confirmTitle": "Instalezi {{name}}?",
     "confirmDescription": "Athena va descărca programul de instalare oficial de la {{site}} și îl va rula pe acest server. Aceasta modifică computerul.",
     "failed": "{{name}} nu a putut fi instalat"
+  },
+  "sources": {
+    "add": "Adăugați sursă",
+    "addTitle": "Adăugați o sursă",
+    "addDescription": "Numele (și URL-ul opțional) al sursei de adăugat.",
+    "addFailed": "Nu s-a putut adăuga sursa",
+    "removeFailed": "Nu s-a putut șterge sursa",
+    "name": "Nume",
+    "url": "URL",
+    "empty": "Încă nicio sursă.",
+    "remove": "Ștergeți {name}"
   }
 }

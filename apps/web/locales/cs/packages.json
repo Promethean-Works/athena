@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "Nainstalované",
     "updates": "Aktualizace",
-    "search": "Hledat"
+    "search": "Hledat",
+    "sources": "Zdroje"
   },
   "installed": {
     "filter": "Filtrovat nainstalované balíčky",
@@ -82,5 +83,16 @@
     "confirmTitle": "Nainstalovat {{name}}?",
     "confirmDescription": "Athena stáhne oficiální instalátor z webu {{site}} a spustí ho na tomto serveru. Tím se změní počítač.",
     "failed": "{{name}} se nepodařilo nainstalovat"
+  },
+  "sources": {
+    "add": "Přidat zdroj",
+    "addTitle": "Přidat zdroj",
+    "addDescription": "Název (a volitelná URL) zdroje k přidání.",
+    "addFailed": "Zdroj se nepodařilo přidat",
+    "removeFailed": "Zdroj se nepodařilo odebrat",
+    "name": "Název",
+    "url": "URL",
+    "empty": "Zatím žádné zdroje.",
+    "remove": "Odebrat {name}"
   }
 }

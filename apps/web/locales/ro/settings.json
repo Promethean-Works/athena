@@ -68,7 +68,10 @@
     "noticeOff": "Notificarea de actualizare este dezactivată",
     "lastChecked": "Ultima verificare",
     "never": "Niciodată",
-    "upToDate": "Athena este actualizată."
+    "upToDate": "Athena este actualizată.",
+    "checkNow": "Verificați acum",
+    "checked": "S-a verificat prezența actualizărilor",
+    "checkFailed": "Nu s-a putut verifica prezența actualizărilor"
   },
   "localAi": {
     "list": "{{head}} și {{last}}",
@@ -222,7 +225,11 @@
     "using": "Se folosește {{name}}",
     "port": {
       "label": "Port local",
-      "help": "Portul pe care ascultă Athena și către care tunelul redirecționează."
+      "help": "Portul pe care ascultă Athena și către care tunelul redirecționează.",
+      "placeholderHost": "Numele gazdei (lăsați gol pentru portul lui Athena)",
+      "add": "Adăugați mapare",
+      "remove": "Ștergeți",
+      "description": "Mapați un nume de gazdă public pe un port local. Lăsați numele gazdei gol pentru portul lui Athena."
     },
     "discard": "Renunță",
     "saveChanges": "Salvează modificările",
@@ -234,7 +241,19 @@
     "start": "Pornește",
     "startFailed": "Nu s-a putut porni tunelul",
     "saveFirst": "Salvează mai întâi modificările",
-    "refresh": "Reîmprospătează starea"
+    "refresh": "Reîmprospătează starea",
+    "paths": {
+      "athena": "Calea Athena",
+      "athenaHelp": "Calea sub care este servită propria Athena, de exemplu /athena. Lăsați gol pentru rădăcină.",
+      "apps": "Căile aplicațiilor instalate",
+      "appsHelp": "Expunează fiecare aplicație instalată de Athena pe o cale (creată automat pentru aplicațiile din catalog).",
+      "custom": "Cale personalizate",
+      "customHelp": "Expunează alte servicii locale pe o cale, de exemplu /home-assistant → http://localhost:8123.",
+      "placeholder": "Calea sau ținta",
+      "pathPlaceholder": "Calea (de exemplu /home-assistant)",
+      "targetPlaceholder": "Ținta (de exemplu http://localhost:8123)",
+      "add": "Adăugați calea"
+    }
   },
   "https": {
     "copyFailed": "Nu s-a putut copia",

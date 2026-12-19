@@ -45,7 +45,8 @@
     "containerCount_other": "{{count}} kontainer",
     "fromDockerRun": "dari docker run",
     "actionsFor": "Aksi untuk {{name}}",
-    "containerCount_one": "{{count}} container"
+    "containerCount_one": "{{count}} container",
+    "updateAvailable": "Pembaruan tersedia"
   },
   "containerState": {
     "running": "berjalan",

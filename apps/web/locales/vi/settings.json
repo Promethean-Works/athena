@@ -67,7 +67,10 @@
     "noticeOff": "Thông báo cập nhật đang tắt",
     "lastChecked": "Kiểm tra lần cuối",
     "never": "Chưa bao giờ",
-    "upToDate": "Athena đã được cập nhật."
+    "upToDate": "Athena đã được cập nhật.",
+    "checkNow": "Kiểm tra ngay",
+    "checked": "Đã kiểm tra cập nhật",
+    "checkFailed": "Không thể kiểm tra cập nhật"
   },
   "localAi": {
     "list": "{{head}} và {{last}}",
@@ -220,7 +223,11 @@
     "using": "Đang dùng {{name}}",
     "port": {
       "label": "Cổng cục bộ",
-      "help": "Cổng Athena lắng nghe, nơi tunnel chuyển tiếp tới."
+      "help": "Cổng Athena lắng nghe, nơi tunnel chuyển tiếp tới.",
+      "placeholderHost": "Tên máy chủ (để trống cho cổng của Athena)",
+      "add": "Thêm ánh xạ",
+      "remove": "Xoá",
+      "description": "Ánh xạ tên máy chủ công cộng đến cục bộ cổng. Để trống tên máy chủ cho cổng của chính Athena."
     },
     "discard": "Hủy bỏ",
     "saveChanges": "Lưu thay đổi",
@@ -232,7 +239,19 @@
     "start": "Khởi động",
     "startFailed": "Không thể khởi động tunnel",
     "saveFirst": "Hãy lưu thay đổi trước",
-    "refresh": "Làm mới trạng thái"
+    "refresh": "Làm mới trạng thái",
+    "paths": {
+      "athena": "Đường dẫn Athena",
+      "athenaHelp": "Đường dẫn mà chính Athena được phục vụ dưới đó, ví dụ /athena. Để trống cho gốc.",
+      "apps": "Đường dẫn các ứng dụng đã cài đặt",
+      "appsHelp": "Hiển thị mỗi ứng dụng Athena đã cài đặt dưới một đường dẫn (tự động tạo cho các ứng dụng trong catalog).",
+      "custom": "Đường dẫn tùy chỉnh",
+      "customHelp": "Hiển thị các dịch vụ địa phương khác dưới một đường dẫn, ví dụ /home-assistant → http://localhost:8123.",
+      "placeholder": "Đường dẫn hoặc mục tiêu",
+      "pathPlaceholder": "Đường dẫn (ví dụ /home-assistant)",
+      "targetPlaceholder": "Mục tiêu (ví dụ http://localhost:8123)",
+      "add": "Thêm đường dẫn"
+    }
   },
   "https": {
     "copyFailed": "Không thể sao chép",

@@ -67,7 +67,10 @@
     "noticeOff": "De updatemelding staat uit",
     "lastChecked": "Laatst gecontroleerd",
     "never": "Nooit",
-    "upToDate": "Athena is up-to-date."
+    "upToDate": "Athena is up-to-date.",
+    "checkNow": "Nu controleren",
+    "checked": "Op updates gecontroleerd",
+    "checkFailed": "Updates konden niet worden gecontroleerd"
   },
   "localAi": {
     "list": "{{head}} en {{last}}",
@@ -220,7 +223,11 @@
     "using": "{{name}} wordt gebruikt",
     "port": {
       "label": "Lokale poort",
-      "help": "De poort waarop Athena luistert en waar de tunnel naartoe doorstuurt."
+      "help": "De poort waarop Athena luistert en waar de tunnel naartoe doorstuurt.",
+      "placeholderHost": "Hostnaam (laat leeg voor de poort van Athena)",
+      "add": "Koppeling toevoegen",
+      "remove": "Verwijderen",
+      "description": "Wijs een openbare hostnaam toe aan een lokale poort. Laat de hostnaam leeg voor de eigen poort van Athena."
     },
     "discard": "Negeren",
     "saveChanges": "Wijzigingen opslaan",
@@ -232,7 +239,19 @@
     "start": "Starten",
     "startFailed": "De tunnel kon niet worden gestart",
     "saveFirst": "Sla eerst je wijzigingen op",
-    "refresh": "Status vernieuwen"
+    "refresh": "Status vernieuwen",
+    "paths": {
+      "athena": "Athena-pad",
+      "athenaHelp": "Het pad waaronder Athena zelf wordt geserveerd, bijv. /athena. Laat leeg voor de root.",
+      "apps": "Paden van geïnstalleerde apps",
+      "appsHelp": "Elke geïnstalleerde Athena-app op een pad tonen (automatisch aangemaakt voor catalogus-apps).",
+      "custom": "Aangepaste paden",
+      "customHelp": "Andere lokale diensten op een pad tonen, bijv. /home-assistant → http://localhost:8123.",
+      "placeholder": "Pad of doel",
+      "pathPlaceholder": "Pad (bijv. /home-assistant)",
+      "targetPlaceholder": "Doel (bijv. http://localhost:8123)",
+      "add": "Pad toevoegen"
+    }
   },
   "https": {
     "copyFailed": "Kopiëren mislukt",

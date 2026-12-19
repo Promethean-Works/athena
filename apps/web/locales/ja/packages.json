@@ -19,7 +19,8 @@
   "tabs": {
     "installed": "インストール済み",
     "updates": "アップデート",
-    "search": "検索"
+    "search": "検索",
+    "sources": "ソース"
   },
   "installed": {
     "filter": "インストール済みパッケージを絞り込む",
@@ -80,5 +81,16 @@
     "confirmTitle": "{{name}} をインストールしますか？",
     "confirmDescription": "Athena は {{site}} から公式インストーラーをダウンロードし、このサーバーで実行します。コンピューターに変更が加わります。",
     "failed": "{{name}} をインストールできませんでした"
+  },
+  "sources": {
+    "add": "ソースを追加",
+    "addTitle": "ソースを追加",
+    "addDescription": "追加するソースの名前（およびオプションの URL）。",
+    "addFailed": "ソースを追加できませんでした",
+    "removeFailed": "ソースを削除できませんでした",
+    "name": "名前",
+    "url": "URL",
+    "empty": "ソースはまだありません。",
+    "remove": "{name} を削除"
   }
 }

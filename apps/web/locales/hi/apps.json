@@ -45,7 +45,8 @@
     "containerCount_one": "{{count}} कंटेनर",
     "containerCount_other": "{{count}} कंटेनर",
     "fromDockerRun": "docker run से",
-    "actionsFor": "{{name}} की कार्रवाइयाँ"
+    "actionsFor": "{{name}} की कार्रवाइयाँ",
+    "updateAvailable": "अपडेट उपलब्ध है"
   },
   "containerState": {
     "running": "चल रहा है",
