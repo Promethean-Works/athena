@@ -59,15 +59,11 @@ def test_set_and_remove_app_tunnel_path(client: TestClient) -> None:
         session.add(App(name="home-assistant", source="compose", kind="compose"))
         session.commit()
 
-    res = client.put(
-        "/api/apps/home-assistant/tunnel-path", json={"path": "/home-assistant"}
-    )
+    res = client.put("/api/apps/home-assistant/tunnel-path", json={"path": "/home-assistant"})
     assert res.status_code == 200, res.text
     assert res.json()["tunnel_path"] == "/home-assistant"
 
-    res = client.put(
-        "/api/apps/home-assistant/tunnel-path", json={"path": None}
-    )
+    res = client.put("/api/apps/home-assistant/tunnel-path", json={"path": None})
     assert res.status_code == 200, res.text
     assert res.json()["tunnel_path"] is None
 

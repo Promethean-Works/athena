@@ -104,9 +104,7 @@ async def get_tunnel_status(request: Request, settings_file: SettingsStore) -> T
     # When path-based routing is on, report Caddy's proxy URL.
     proxy_url = tunnel_status.proxy_url
     if settings.athena_path or settings.tunnel_paths:
-        caddy = CaddyProxy(
-            request.app.state.settings.data_dir, request.app.state.settings.port
-        )
+        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
         if caddy.status():
             proxy_url = f"http://127.0.0.1:{caddy.listen_port}"
 

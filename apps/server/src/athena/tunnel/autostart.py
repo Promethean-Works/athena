@@ -22,9 +22,7 @@ def _path_routing_on(settings: SystemSettings) -> bool:
     return bool(settings.athena_path or settings.tunnel_paths)
 
 
-def _build_routes(
-    app: FastAPI, settings: SystemSettings
-) -> tuple[list[dict[str, str]], str]:
+def _build_routes(app: FastAPI, settings: SystemSettings) -> tuple[list[dict[str, str]], str]:
     """Build Caddy routes from settings: athena_path -> Athena, app tunnel_paths,
     and custom tunnel_paths. Returns (routes, athena_path)."""
     routes: list[dict[str, str]] = []
@@ -72,8 +70,7 @@ def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) 
                 await caddy.install(job)
             routes, athena_path = _build_routes(app, settings)
             await job.log(
-                f"Starting Caddy reverse proxy on port {caddy.listen_port} "
-                f"({len(routes)} route(s))"
+                f"Starting Caddy reverse proxy on port {caddy.listen_port} ({len(routes)} route(s))"
             )
             proxy_url = await caddy.start(job, routes, athena_path)
             await job.log(f"Caddy proxy listening at {proxy_url}")

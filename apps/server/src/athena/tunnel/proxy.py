@@ -104,9 +104,7 @@ class CaddyProxy:
             download_path = tmpdir_path / filename
 
             await job.log(f"Downloading {filename} from the latest caddy release")
-            url = await asyncio.to_thread(
-                download_verified, CADDY_REPO, filename, download_path
-            )
+            url = await asyncio.to_thread(download_verified, CADDY_REPO, filename, download_path)
             await job.log(f"Downloaded {url} and checked its SHA-256")
 
             _bin_path(self.data_dir).parent.mkdir(parents=True, exist_ok=True)
@@ -141,9 +139,7 @@ class CaddyProxy:
             raise ValueError(f'path may not contain "..": {path!r}')
         for part in path.split("/"):
             if part and not all(c.isalnum() or c in "-_" for c in part):
-                raise ValueError(
-                    f'path may only contain letters, digits, "-" and "_": {path!r}'
-                )
+                raise ValueError(f'path may only contain letters, digits, "-" and "_": {path!r}')
         for reserved in RESERVED_PREFIXES:
             if path == reserved or path.startswith(reserved + "/"):
                 raise ValueError(f"path {path!r} is reserved by Athena ({reserved})")
@@ -161,9 +157,7 @@ class CaddyProxy:
             return target
         raise ValueError(f"unknown target: {target!r}")
 
-    def generate_caddyfile(
-        self, routes: list[dict[str, str]], athena_path: str
-    ) -> str:
+    def generate_caddyfile(self, routes: list[dict[str, str]], athena_path: str) -> str:
         """Generate a Caddyfile from `routes` (``{"path":..., "target":...}``).
 
         `athena_path` is the base path Athena itself is served under; when empty
@@ -214,9 +208,7 @@ class CaddyProxy:
         # Wait until the listen port accepts connections.
         for _ in range(50):
             if not process.alive:
-                raise RuntimeError(
-                    f"caddy exited (code {process.proc.returncode}); check {path}"
-                )
+                raise RuntimeError(f"caddy exited (code {process.proc.returncode}); check {path}")
             if await asyncio.to_thread(_port_open, "127.0.0.1", self.listen_port):
                 break
             await asyncio.sleep(0.2)
@@ -242,9 +234,7 @@ class CaddyProxy:
             timeout=30,
         )
         if result.returncode != 0:
-            raise RuntimeError(
-                f"caddy reload failed: {result.stderr or result.stdout}"
-            )
+            raise RuntimeError(f"caddy reload failed: {result.stderr or result.stdout}")
 
     async def stop(self) -> None:
         """Stop the Caddy process Athena owns."""

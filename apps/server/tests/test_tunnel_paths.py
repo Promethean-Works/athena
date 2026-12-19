@@ -19,6 +19,7 @@ def client(tmp_path: Path):
 
 # ---------------------------------------------------------------- Caddyfile
 
+
 def test_generate_caddyfile_routes_athena_and_apps() -> None:
     proxy = CaddyProxy.__new__(CaddyProxy)
     proxy.listen_port = 8421
@@ -66,6 +67,7 @@ def test_generate_caddyfile_rejects_invalid_paths() -> None:
 
 # ---------------------------------------------------------------- settings
 
+
 def test_proxy_port_is_one_above_http_port() -> None:
     assert proxy_port(8420) == 8421
 
@@ -86,6 +88,7 @@ def test_athena_path_save_and_public(client: TestClient) -> None:
 
 # ---------------------------------------------------------------- migration
 
+
 def test_migration_adds_tunnel_path(tmp_path: Path) -> None:
     # Simulate alembic upgrade to head then check the column exists.
     from alembic import command
@@ -105,6 +108,7 @@ def test_migration_adds_tunnel_path(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------- Caddy lifecycle
+
 
 def test_caddy_binary_installed_placed_in_data_dir(tmp_path: Path) -> None:
     """Caddy install puts the binary under data_dir/bin/caddy."""
