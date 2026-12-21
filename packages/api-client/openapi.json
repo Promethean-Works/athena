@@ -2268,7 +2268,7 @@
           "settings"
         ],
         "summary": "Set System",
-        "description": "Turning the terminal off also closes the terminals that are open.\n\nTunnel secrets left empty or out of `tunnel_config` keep their stored value.",
+        "description": "Turning the terminal off also closes the terminals that are open.\n\nTunnel secrets left empty or out of `tunnel_config` keep their stored value.\n\nSaving path-based routing (`athena_path`, `tunnel_paths`, ports) also reloads or\nstops the Caddy reverse proxy on the spot, so the change takes effect instead of\nbeing silently ignored. Starting Caddy is the tunnel start flow's job.",
         "operationId": "setSystemSettings",
         "requestBody": {
           "content": {

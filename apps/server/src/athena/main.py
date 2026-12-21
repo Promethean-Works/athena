@@ -190,6 +190,10 @@ def create_app(
     app.state.capabilities = store
     app.state.db = db
     app.state.settings_file = settings_file
+    # The Caddy reverse proxy for tunnel path-based routing, when running. Held here so a
+    # later settings save can reload it with the new routes instead of the change being
+    # silently ignored (see set_system / update_tunnel_config).
+    app.state.caddy_proxy = None
     app.state.login_throttle = LoginThrottle()
     app.state.share_throttle = LoginThrottle(limit=10)
     app.state.host_password_throttle = LoginThrottle()
