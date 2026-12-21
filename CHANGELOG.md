@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.0-rc.10](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.9...v0.1.0-rc.10) (2026-12-21)
+
+
+### Features
+
+* **tunnel:** expose apps at a path, auto-assign /apps/&lt;name&gt;, register custom local services ([#424](https://github.com/Promethean-Works/athena/issues/424)) ([3b0d9ea](https://github.com/Promethean-Works/athena/commit/3b0d9ea0841197cb5696a2938ca8068dc3064818))
+
+
+### Bug Fixes
+
+* **apps:** chown app data dir so UID-1000 containers can write it ([#426](https://github.com/Promethean-Works/athena/issues/426)) ([b6f88c1](https://github.com/Promethean-Works/athena/commit/b6f88c152cbd9384f4c8e52ba2abce3e4f5304fb))
+* refuse to run the host terminal as root ([#427](https://github.com/Promethean-Works/athena/issues/427)) ([ffe4463](https://github.com/Promethean-Works/athena/commit/ffe4463077f3955859a9a741deae79406b40375d))
+* **self-update:** compare versions semantically in pre-flight ([#422](https://github.com/Promethean-Works/athena/issues/422)) ([c628997](https://github.com/Promethean-Works/athena/commit/c62899734f3b64e3643b3317c4de866cc28ec626))
+* **tunnel:** apply Caddy route changes on settings save ([#425](https://github.com/Promethean-Works/athena/issues/425)) ([3d3fd23](https://github.com/Promethean-Works/athena/commit/3d3fd2325d1fc7540227f3b6932a8de18e3c7988))
+
 ## [0.1.0-rc.9](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.8...v0.1.0-rc.9) (2026-12-21)
 
 
