@@ -36,7 +36,7 @@ from athena.service.platforms import (
     UnsupportedPlatformError,
     launchd_plist_path,
 )
-from athena.updates import Release, ReleaseError
+from athena.updates import Release, ReleaseError, version_key
 
 log = logging.getLogger(__name__)
 
@@ -438,8 +438,12 @@ def preflight(uv: str, wheel: Path, version: str, data_dir: Path, tools: ToolEnv
     out = run_checked(
         [*base, "--version"], tools.env(), "The new version doesn't start", PREFLIGHT_TIMEOUT
     )
-    if out.strip() != f"athena {version}":
-        raise UpdateError(f"The wheel reports {out.strip()!r}, expected 'athena {version}'")
+    reported = out.strip()
+    if not reported.startswith("athena "):
+        raise UpdateError(f"The wheel reports {reported!r}, expected 'athena {version}'")
+    reported_version = reported.removeprefix("athena ")
+    if version_key(reported_version) != version_key(version):
+        raise UpdateError(f"The wheel reports {reported!r}, expected 'athena {version}'")
     say(f"Pre-flight: {out.strip()} starts")
     run_checked(
         [*base, "config", "check", "--data-dir", str(data_dir)],
