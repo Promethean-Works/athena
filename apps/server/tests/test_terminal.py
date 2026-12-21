@@ -282,6 +282,29 @@ def test_unsupported_host(client_for) -> None:
         assert closed_with(ws) == (4409, "Needs Windows 10 1809 or later")
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="no root concept on Windows")
+def test_host_terminal_refuses_to_run_as_root(client_for, monkeypatch) -> None:
+    """Athena must not open a host terminal while running as root."""
+    monkeypatch.setattr("athena.api.terminal.os.geteuid", lambda: 0)
+    client = client_for()
+    with client.websocket_connect("/api/terminal/ws") as ws:
+        ws.send_text(hello(client))
+        code, reason = closed_with(ws)
+    assert code == 4409
+    assert "root" in reason.lower()
+    assert not [r for r in audit_rows(client) if r[0] == "terminal.open"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no root concept on Windows")
+def test_host_terminal_sessions_refuses_to_run_as_root(client_for, monkeypatch) -> None:
+    monkeypatch.setattr("athena.api.terminal.os.geteuid", lambda: 0)
+    client = client_for()
+    res = client.post("/api/terminal/sessions", json={"target": "host"})
+    assert res.status_code == 409
+    assert "root" in res.json()["detail"].lower()
+    assert not [r for r in audit_rows(client) if r[0] == "terminal.open"]
+
+
 def test_bad_targets(client_for) -> None:
     client = client_for()
     for target, code in [

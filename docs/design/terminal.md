@@ -4,6 +4,12 @@
 - Frontend: `xterm.js` with the fit and web-links addons, themed from the active CSS variables.
 - Admin only, and it can be turned off globally in settings.
 
+**Security:** the host terminal must not run as root. When Athena is running as root
+(Linux's systemd service runs as root by design), opening a host shell is refused
+(WS close 4409 / HTTP 409) with a message telling the admin to run Athena as a
+non-root user, or to use a container shell instead. Container shells are unaffected
+because they run inside the container.
+
 **As built (M5):**
 - `athena/terminal/pty.py` (`PtySession`) gives one async interface over both OSes.
   - A reader thread feeds a bounded queue, so a slow browser stalls the program instead of filling memory.

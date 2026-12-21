@@ -23,6 +23,8 @@ import asyncio
 import contextlib
 import json
 import logging
+import os
+import sys
 import time
 from dataclasses import dataclass
 
@@ -64,6 +66,21 @@ class SessionOut(BaseModel):
 def _require_admin_user(user) -> None:
     if not user.is_admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can open a terminal")
+
+
+def _refuse_root() -> str | None:
+    """A reason the host terminal can't open, or None when it's allowed.
+
+    An interactive root shell lets a compromised terminal session take over the whole
+    host, so Athena must not run the host terminal as root (Linux's systemd service
+    runs as root by design). The admin should run Athena as a non-root user instead.
+    """
+    if sys.platform != "win32" and hasattr(os, "geteuid") and os.geteuid() == 0:
+        return (
+            "The host terminal can't run as root. Run Athena as a non-root user, or "
+            "open a container shell instead."
+        )
+    return None
 
 
 @router.get("/sessions", response_model=list[SessionOut])
@@ -183,6 +200,9 @@ async def _plan(ws: WebSocket, target: str) -> Plan:
             (term.detail if term else None) or "This host has no terminal support",
         )
     if target == "host":
+        reason = _refuse_root()
+        if reason is not None:
+            raise Closed(4409, reason)
         return Plan(ws.app.state.terminal_shell(), "host")
     if target.startswith("container:"):
         try:
@@ -207,6 +227,9 @@ async def _plan_ws(request: Request, target: str) -> Plan:
             (term.detail if term else None) or "This host has no terminal support",
         )
     if target == "host":
+        reason = _refuse_root()
+        if reason is not None:
+            raise HTTPException(status.HTTP_409_CONFLICT, reason)
         return Plan(request.app.state.terminal_shell(), "host")
     if target.startswith("container:"):
         try:
