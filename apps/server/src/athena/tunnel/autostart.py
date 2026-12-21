@@ -17,6 +17,13 @@ from athena.tunnel.proxy import CaddyProxy
 log = logging.getLogger(__name__)
 
 
+class _NoopJob:
+    """A job whose logs go nowhere: used when applying Caddy outside a real job."""
+
+    async def log(self, msg: str) -> None:
+        pass
+
+
 def _path_routing_on(settings: SystemSettings) -> bool:
     """Whether path-based routing (Caddy reverse proxy) is configured."""
     return bool(settings.athena_path or settings.tunnel_paths)
@@ -46,6 +53,53 @@ def _build_routes(app: FastAPI, settings: SystemSettings) -> tuple[list[dict[str
     return routes, athena_path
 
 
+async def _start_caddy(app: FastAPI, settings: SystemSettings, job: Job) -> None:
+    """Install (if needed) and start Caddy with the path routes, keeping it on
+    ``app.state.caddy_proxy`` so later requests can reach the running proxy."""
+    caddy = app.state.caddy_proxy
+    if caddy is None:
+        caddy = CaddyProxy(app.state.settings.data_dir, app.state.settings.port)
+        app.state.caddy_proxy = caddy
+    if caddy.binary() is None:
+        await job.log("Installing Caddy reverse proxy for path-based routing")
+        await caddy.install(job)
+    routes, athena_path = _build_routes(app, settings)
+    await job.log(
+        f"Starting Caddy reverse proxy on port {caddy.listen_port} ({len(routes)} route(s))"
+    )
+    proxy_url = await caddy.start(job, routes, athena_path)
+    await job.log(f"Caddy proxy listening at {proxy_url}")
+
+
+async def apply_caddy_routes(
+    app: FastAPI, settings: SystemSettings, job: Job | None = None
+) -> None:
+    """Make the running Caddy match the desired path-routing state when settings are
+    saved, without starting a proxy that isn't already running (starting is the tunnel
+    start flow's job).
+
+    Reloads Caddy with the new routes when it's running and path routing is on; stops
+    it when path routing is off. `job` is used for progress logging (a no-op job when
+    none is given). The running proxy is kept on ``app.state.caddy_proxy`` so later
+    requests can reach it."""
+    on = _path_routing_on(settings)
+    logger = job or _NoopJob()
+    caddy = app.state.caddy_proxy
+    if caddy is None:
+        caddy = CaddyProxy(app.state.settings.data_dir, app.state.settings.port)
+        app.state.caddy_proxy = caddy
+    if on:
+        if caddy.status():
+            routes, athena_path = _build_routes(app, settings)
+            await caddy.reload(routes, athena_path)
+            await logger.log(f"Caddy proxy reloaded ({len(routes)} route(s))")
+        # Not running: leave it to the tunnel start flow; don't auto-start here.
+    elif caddy.status():
+        await caddy.stop()
+        app.state.caddy_proxy = None
+        await logger.log("Caddy reverse proxy stopped")
+
+
 def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) -> Job:
     """Start `provider` as a job. Raises `athena.crypto.SecretError` if a secret won't decrypt.
 
@@ -62,26 +116,18 @@ def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) 
     config = TunnelConfig(ports=ports, provider_config=provider_config, proxy_port=proxy_port)
 
     async def body(job: Job) -> None:
-        caddy = CaddyProxy(app.state.settings.data_dir, app.state.settings.port)
         if _path_routing_on(settings):
-            # Install Caddy if needed, then start it with the path routes.
-            if caddy.binary() is None:
-                await job.log("Installing Caddy reverse proxy for path-based routing")
-                await caddy.install(job)
-            routes, athena_path = _build_routes(app, settings)
-            await job.log(
-                f"Starting Caddy reverse proxy on port {caddy.listen_port} ({len(routes)} route(s))"
-            )
-            proxy_url = await caddy.start(job, routes, athena_path)
-            await job.log(f"Caddy proxy listening at {proxy_url}")
+            await _start_caddy(app, settings, job)
         try:
             url = await provider.start(job, config)
             await job.log(f"Tunnel started: {url}")
             await job.log(f"RESULT: {url}")
         except Exception as e:
             await job.log(f"Tunnel start failed: {e}")
-            if _path_routing_on(settings):
+            caddy = app.state.caddy_proxy
+            if caddy is not None and caddy.status():
                 await caddy.stop()
+                app.state.caddy_proxy = None
             raise
 
     return app.state.jobs.start(f"Start {provider.label} tunnel", body)

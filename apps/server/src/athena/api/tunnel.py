@@ -13,7 +13,7 @@ from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
 from athena.tunnel import get_provider
-from athena.tunnel.autostart import start_job
+from athena.tunnel.autostart import apply_caddy_routes, start_job
 from athena.tunnel.proxy import CaddyProxy
 
 log = logging.getLogger(__name__)
@@ -187,11 +187,11 @@ async def stop_tunnel(
             raise
         finally:
             if path_routing:
-                caddy = CaddyProxy(
-                    request.app.state.settings.data_dir, request.app.state.settings.port
-                )
-                await caddy.stop()
-                await job.log("Caddy reverse proxy stopped")
+                caddy = request.app.state.caddy_proxy
+                if caddy is not None and caddy.status():
+                    await caddy.stop()
+                    request.app.state.caddy_proxy = None
+                    await job.log("Caddy reverse proxy stopped")
 
     job = jobs.start(
         f"Stop {provider.label} tunnel",
@@ -212,6 +212,7 @@ async def update_tunnel_config(
 
     Secrets left empty or out of `config` keep their stored value; `null` clears one."""
     settings = load(settings_file)
+    before = settings.model_copy()
 
     if body.provider is not None:
         settings.tunnel_provider = body.provider
@@ -231,6 +232,17 @@ async def update_tunnel_config(
         settings.tunnel_paths = body.tunnel_paths
 
     await asyncio.to_thread(save, settings_file, settings)
+
+    # Applying path-based routing is part of saving: reload/start/stop Caddy so the new
+    # paths take effect on the spot instead of being silently ignored.
+    path_changed = (
+        before.athena_path != settings.athena_path
+        or before.tunnel_paths != settings.tunnel_paths
+        or before.tunnel_ports != settings.tunnel_ports
+        or before.tunnel_proxy_port != settings.tunnel_proxy_port
+    )
+    if path_changed:
+        await apply_caddy_routes(request.app, settings)
 
     return TunnelConfigResponse(ok=True, settings=system_settings.public(settings))
 
