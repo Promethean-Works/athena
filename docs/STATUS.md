@@ -29,6 +29,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Not verified in browser: compose variant picker (#109), cloud wizard (#97), remote cards (#92) with a real remote.
 - Catalog smoke test (#169–#176): store apps installed on macOS arm64 (Colima); `smoke: skip` marks heavy ones. Next: `Catalog smoke` workflow (amd64/arm64).
 - Tunnel follow-ups (#150): ngrok service files hold a `${NGROK_AUTHTOKEN}` placeholder; only a Cloudflare quick tunnel was tested.
+- Tunnel app paths + custom local services: done (PR #424, auto-merge on). Every new app gets `/apps/<name>` auto-assigned (was catalog-only, collision-safe); new `App.target` column (+ migration 0027) lets admins register a local service at a path (`POST /api/apps/custom`, e.g. `/home-assistant → http://localhost:8123`); `PUT /api/tunnel/service` now persists `tunnel_auto_start`; UI "Open at /path" link + custom-app form. Server tests pass, ruff clean; web lint/typecheck/build clean. Not browser-verified (no Playwright on the machine); not run against a real tunnel host.
 - models.dev providers left out (SDK needed): watsonx, GitLab, SAP AI Core, gateways. Vertex untried.
 
 ## Next
