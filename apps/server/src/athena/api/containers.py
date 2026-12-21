@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from athena import audit
@@ -130,6 +130,25 @@ async def get_logs(
     tail: Annotated[int, Query(ge=1, le=10_000)] = 200,
 ) -> LogsOut:
     return LogsOut(lines=await _call(service.logs, runtime, ref, tail))
+
+
+@router.get(
+    "/{ref}/logs/download",
+    operation_id="downloadContainerLogs",
+    response_class=Response,
+    responses={200: {"content": {"text/plain": {}}}},
+)
+async def download_logs(
+    ref: ContainerRef,
+    runtime: RuntimeDep,
+) -> Response:
+    """The container's complete log as a downloadable text file."""
+    text = await _call(service.full_logs, runtime, ref)
+    return Response(
+        text,
+        media_type="text/plain",
+        headers={"Content-Disposition": f'attachment; filename="{ref}.log"'},
+    )
 
 
 @router.get(

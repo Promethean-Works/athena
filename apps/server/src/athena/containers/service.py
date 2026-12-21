@@ -117,14 +117,23 @@ def remove(runtime: Runtime, ref: str, force: bool) -> None:
         raise ContainerError(_message(exc)) from exc
 
 
-def logs(runtime: Runtime, ref: str, tail: int) -> list[str]:
+def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
     try:
         text = runtime.client().container.logs(check_ref(ref), tail=tail, timestamps=False)
     except NoSuchContainer as exc:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:
         raise ContainerError(_message(exc)) from exc
-    return str(text).splitlines()
+    return str(text)
+
+
+def logs(runtime: Runtime, ref: str, tail: int) -> list[str]:
+    return _logs_text(runtime, ref, tail).splitlines()
+
+
+def full_logs(runtime: Runtime, ref: str) -> str:
+    """The container's complete log output (no tail limit)."""
+    return _logs_text(runtime, ref, None)
 
 
 def follow_logs_command(runtime: Runtime, ref: str, tail: int) -> list[str]:

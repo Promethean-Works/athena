@@ -14,7 +14,8 @@
     "disconnected": "Disconnected",
     "connecting": "Connecting…",
     "title": "Logs · {{name}}",
-    "empty": "No log output."
+    "empty": "No log output.",
+    "download": "Download full log"
   },
   "runtime": {
     "startFailed": "Couldn't start the runtime",
@@ -59,6 +60,7 @@
     "standalone": "Standalone containers",
     "actionsFor": "Actions for {{name}}",
     "logs": "Logs",
+    "downloadLogs": "Download logs",
     "shell": "Shell",
     "restart": "Restart",
     "stop": "Stop",
