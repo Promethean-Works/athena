@@ -336,3 +336,24 @@ def test_tailscale_install_on_linux_without_root_explains_what_to_do(monkeypatch
     monkeypatch.setattr(tailscale, "_fetch_script", lambda: pytest.fail("fetched install.sh"))
     with pytest.raises(RuntimeError, match="needs root"):
         asyncio.run(tailscale.TailscaleTunnelProvider().install(object()))
+
+
+def test_service_toggle_persists_tunnel_auto_start(client: TestClient, monkeypatch) -> None:
+    """Enabling/disabling the system service saves tunnel_auto_start (it used to be lost
+    when the provider's configure_service ran as a separate job)."""
+    from athena.tunnel.cloudflare import CloudflareTunnelProvider
+
+    async def fake_configure(self, job, enabled, ports=None, provider_config=None):
+        await job.log("configured")
+
+    monkeypatch.setattr(CloudflareTunnelProvider, "configure_service", fake_configure)
+
+    config = {"quick_tunnel": False, "tunnel_name": "home", "api_token": TOKEN}
+    client.put("/api/tunnel/config", json={"provider": "cloudflare", "config": config})
+
+    res = client.put("/api/tunnel/service", params={"enabled": True})
+    assert res.status_code == 200, res.text
+    assert client.get("/api/settings/system").json()["tunnel_auto_start"] is True
+
+    client.put("/api/tunnel/service", params={"enabled": False})
+    assert client.get("/api/settings/system").json()["tunnel_auto_start"] is False

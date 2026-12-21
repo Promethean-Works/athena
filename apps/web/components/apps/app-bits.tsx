@@ -71,27 +71,45 @@ export function webPorts(app: AppOut): string[] {
 export function OpenLinks({ app }: { app: AppOut }) {
   const { t } = useTranslation("apps")
   const ports = webPorts(app)
-  if (app.status === "stopped" || app.status === "not_deployed") return null
+  const running = app.status === "running"
   return (
     <>
-      {ports.map((port) => (
+      {running &&
+        ports.map((port) => (
+          <Button
+            key={port}
+            variant="outline"
+            size="sm"
+            nativeButton={false}
+            render={
+              <a
+                href={`${window.location.protocol}//${window.location.hostname}:${port}`}
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
+          >
+            <ExternalLinkIcon data-icon="inline-start" />
+            {ports.length > 1 ? `:${port}` : t("open")}
+          </Button>
+        ))}
+      {app.tunnel_path && (
         <Button
-          key={port}
           variant="outline"
           size="sm"
           nativeButton={false}
           render={
             <a
-              href={`${window.location.protocol}//${window.location.hostname}:${port}`}
+              href={`${window.location.origin}${app.tunnel_path}`}
               target="_blank"
               rel="noreferrer"
             />
           }
         >
           <ExternalLinkIcon data-icon="inline-start" />
-          {ports.length > 1 ? `:${port}` : t("open")}
+          {t("openAtPath", { path: app.tunnel_path })}
         </Button>
-      ))}
+      )}
     </>
   )
 }

@@ -739,6 +739,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/apps/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Custom App
+         * @description Register a local service Athena doesn't control (no compose, no deploy).
+         *
+         *     The app is exposed at `path` through the tunnel and proxied to `target`.
+         */
+        post: operations["createCustomApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/apps/{name}/tunnel-path": {
         parameters: {
             query?: never;
@@ -3273,6 +3295,8 @@ export interface components {
             web_port?: number | null;
             /** Tunnel Path */
             tunnel_path?: string | null;
+            /** Target */
+            target?: string | null;
             /** Title */
             title?: string | null;
             /** Icon */
@@ -3327,6 +3351,8 @@ export interface components {
             web_port?: number | null;
             /** Tunnel Path */
             tunnel_path?: string | null;
+            /** Target */
+            target?: string | null;
             /** Title */
             title?: string | null;
             /** Icon */
@@ -3785,6 +3811,15 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+        };
+        /** CustomAppIn */
+        CustomAppIn: {
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Target */
+            target: string;
         };
         /** DashboardCard */
         DashboardCard: {
@@ -7281,6 +7316,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createCustomApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomAppIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppOut"];
                 };
             };
             /** @description Validation Error */

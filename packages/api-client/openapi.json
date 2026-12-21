@@ -1451,6 +1451,48 @@
         }
       }
     },
+    "/api/apps/custom": {
+      "post": {
+        "tags": [
+          "apps"
+        ],
+        "summary": "Create Custom App",
+        "description": "Register a local service Athena doesn't control (no compose, no deploy).\n\nThe app is exposed at `path` through the tunnel and proxied to `target`.",
+        "operationId": "createCustomApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomAppIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/apps/{name}/tunnel-path": {
       "put": {
         "tags": [
@@ -8485,6 +8527,17 @@
             ],
             "title": "Tunnel Path"
           },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
           "title": {
             "anyOf": [
               {
@@ -8634,6 +8687,17 @@
               }
             ],
             "title": "Tunnel Path"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
           },
           "title": {
             "anyOf": [
@@ -9882,6 +9946,33 @@
           "password"
         ],
         "title": "Credentials"
+      },
+      "CustomAppIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 63,
+            "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 63,
+            "title": "Path"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 2048,
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "path",
+          "target"
+        ],
+        "title": "CustomAppIn"
       },
       "DashboardCard": {
         "properties": {
