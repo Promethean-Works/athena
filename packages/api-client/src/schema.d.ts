@@ -1049,6 +1049,10 @@ export interface paths {
          * @description Turning the terminal off also closes the terminals that are open.
          *
          *     Tunnel secrets left empty or out of `tunnel_config` keep their stored value.
+         *
+         *     Saving path-based routing (`athena_path`, `tunnel_paths`, ports) also reloads or
+         *     stops the Caddy reverse proxy on the spot, so the change takes effect instead of
+         *     being silently ignored. Starting Caddy is the tunnel start flow's job.
          */
         put: operations["setSystemSettings"];
         post?: never;
