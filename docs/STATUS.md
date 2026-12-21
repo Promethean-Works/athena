@@ -53,3 +53,4 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 ## Blockers
 
 - None. The first release (release-please PR #3, `RELEASE_PLEASE_TOKEN` is set) is on hold: the maintainer merges it once every Must item in `docs/plans/release-0.1.0.md` is ticked. Agents: don't merge it or turn on its auto-merge.
+- Container full log + download: `GET /api/containers/{ref}/logs/download` added (no tail limit); web UI has "Download full log" in the logs sheet and "Download logs" in the containers table menu. API client regenerated. Server tests, ruff, web lint/typecheck/build all pass; browser-verified end-to-end with Playwright (sign in → containers → logs sheet → download, file contains the log lines). Ready for PR; not yet pushed.

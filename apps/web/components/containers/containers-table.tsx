@@ -10,6 +10,7 @@ import {
   SquareTerminalIcon,
   SquareIcon,
   Trash2Icon,
+  DownloadIcon,
 } from "lucide-react"
 
 import { api, errorMessage, type Schemas } from "@workspace/api-client"
@@ -267,6 +268,21 @@ export function ContainersTable() {
                             <DropdownMenuItem onClick={() => setLogsFor(c)}>
                               <ScrollTextIcon />
                               {t("table.logs")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                const a = document.createElement("a")
+                                a.href = `/api/containers/${encodeURIComponent(
+                                  c.name
+                                )}/logs/download`
+                                a.download = `${c.name}.log`
+                                document.body.appendChild(a)
+                                a.click()
+                                document.body.removeChild(a)
+                              }}
+                            >
+                              <DownloadIcon />
+                              {t("table.downloadLogs")}
                             </DropdownMenuItem>
                             {canShell && c.state === "running" && (
                               <DropdownMenuItem onClick={() => setShellFor(c)}>

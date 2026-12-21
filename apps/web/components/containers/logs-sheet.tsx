@@ -6,9 +6,12 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@workspace/ui/components/sheet"
+import { Button } from "@workspace/ui/components/button"
+import { DownloadIcon } from "lucide-react"
 
 import { LogView } from "@/components/log-view"
 import { useEventStream } from "@/hooks/use-event-stream"
@@ -56,6 +59,21 @@ export function LogsSheet({
             placeholder={t("logs.empty")}
           />
         </div>
+        <SheetFooter>
+          {container && (
+            <Button variant="outline" size="sm" nativeButton={false} render={
+              <a
+                href={`/api/containers/${encodeURIComponent(
+                  container.name
+                )}/logs/download`}
+                download={`${container.name}.log`}
+              >
+                <DownloadIcon />
+                {t("logs.download")}
+              </a>
+            } />
+          )}
+        </SheetFooter>
       </SheetContent>
     </Sheet>
   )

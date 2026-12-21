@@ -209,6 +209,29 @@ def test_container_actions_need_csrf(api: TestClient) -> None:
     assert api.post("/api/containers/abc123def456/stop").status_code == 403
 
 
+def test_download_container_logs(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_full_logs(rt: Runtime, ref: str) -> str:
+        assert ref == "abc123def456"
+        return "line one\nline two\nline three\n"
+
+    monkeypatch.setattr(service, "full_logs", fake_full_logs)
+    res = api.get("/api/containers/abc123def456/logs/download")
+    assert res.status_code == 200
+    assert res.text == "line one\nline two\nline three\n"
+    assert res.headers["content-type"].startswith("text/plain")
+    assert 'attachment; filename="abc123def456.log"' in res.headers["content-disposition"]
+
+
+def test_download_container_logs_404_when_missing(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fake_full_logs(rt: Runtime, ref: str) -> str:
+        raise ContainerNotFoundError(f"No container {ref!r}")
+
+    monkeypatch.setattr(service, "full_logs", fake_full_logs)
+    assert api.get("/api/containers/nope/logs/download").status_code == 404
+
+
 def test_start_runtime_when_nothing_to_start(tmp_path: Path) -> None:
     client = signed_in(TestClient(make_app(tmp_path)))  # Colima missing: only "setup"
     assert client.post("/api/containers/runtime/start").status_code == 409

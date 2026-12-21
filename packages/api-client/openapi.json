@@ -952,6 +952,47 @@
         }
       }
     },
+    "/api/containers/{ref}/logs/download": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Download Logs",
+        "description": "The container's complete log as a downloadable text file.",
+        "operationId": "downloadContainerLogs",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/plain": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/{ref}/logs/stream": {
       "get": {
         "tags": [
