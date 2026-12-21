@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.0-rc.9](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.8...v0.1.0-rc.9) (2026-12-21)
+
+
+### Features
+
+* add manual check for updates ([#417](https://github.com/Promethean-Works/athena/issues/417)) ([46e6e51](https://github.com/Promethean-Works/athena/commit/46e6e51d3a4085132f9bd4f89ecce40c9a2c5523))
+* **containers:** show and download full container logs ([#421](https://github.com/Promethean-Works/athena/issues/421)) ([73e19eb](https://github.com/Promethean-Works/athena/commit/73e19ebb21a86995876fed8d5da5a86bb56afbd9))
+* **i18n:** complete missing translations for all languages ([#419](https://github.com/Promethean-Works/athena/issues/419)) ([3e0cd62](https://github.com/Promethean-Works/athena/commit/3e0cd629a6215f6ff27ccd42f744b253c2f4fa47))
+* **settings:** show Caddy route mappings on the system screen ([#420](https://github.com/Promethean-Works/athena/issues/420)) ([075af71](https://github.com/Promethean-Works/athena/commit/075af7116f03ee78015118262180e174445f0375))
+
 ## [0.1.0-rc.8](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.7...v0.1.0-rc.8) (2026-12-19)
 
 
