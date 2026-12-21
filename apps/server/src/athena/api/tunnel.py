@@ -312,15 +312,16 @@ async def configure_tunnel_service(
     except SecretError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e)) from e
 
+    # Persist the auto-start flag synchronously so the PUT response reflects it
+    # (the provider's configure_service runs in a background job).
+    settings.tunnel_auto_start = enabled
+    await asyncio.to_thread(save, settings_file, settings)
+
     async def service_job(job: Job) -> None:
         try:
             await provider.configure_service(
                 job, enabled, ports=settings.tunnel_ports, provider_config=provider_config
             )
-            # Persist the auto-start flag so enabling/disabling the system service
-            # is saved even if the page is closed before a separate settings save.
-            settings.tunnel_auto_start = enabled
-            await asyncio.to_thread(save, settings_file, settings)
             await job.log(f"Auto-start service {'enabled' if enabled else 'disabled'}")
         except Exception as e:
             await job.log(f"Service config failed: {e}")
