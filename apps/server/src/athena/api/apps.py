@@ -42,6 +42,9 @@ class AppOut(BaseModel):
     """The port "Open" should use, when the catalog declares one."""
     tunnel_path: str | None = None
     """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
+    target: str | None = None
+    """For custom/local apps Athena doesn't control: the local URL to proxy to,
+    e.g. "http://localhost:8123"."""
     title: str | None = None
     """The store app's display name (e.g. "Home Assistant"), for catalog apps."""
     icon: str | None = None
@@ -169,6 +172,7 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
         catalog_id=app.catalog_id,
         web_port=_web_port(request, app, entry),
         tunnel_path=app.tunnel_path,
+        target=app.target,
         title=entry.meta.title if entry else None,
         icon=entry.meta.icon if entry else None,
         status=state,
@@ -363,9 +367,11 @@ def deploy_new_app(
     if files:
         store.write_files(name, files)
     db_app = App(name=name, source=source, kind="compose", catalog_id=catalog_id)
-    # Auto-create a tunnel path for catalog-installed apps: /apps/<name>.
-    if catalog_id:
-        db_app.tunnel_path = f"/apps/{name}"
+    # Auto-assign a tunnel path /apps/<name> so the app can be exposed through the
+    # tunnel when path-based routing is on. Skip if another app already uses it.
+    candidate = f"/apps/{name}"
+    if not db.exec(select(App).where(App.tunnel_path == candidate)).first():
+        db_app.tunnel_path = candidate
     db.add(db_app)
     db.commit()
     audit.record(
@@ -394,6 +400,66 @@ async def create_app(
     return deploy_new_app(
         request, runtime, user, db, name=body.name, compose_text=body.compose, source=body.source
     )
+
+
+class CustomAppIn(BaseModel):
+    name: str = Field(pattern=APP_NAME, max_length=63)
+    """Compose-project-style name: lowercase letters, digits, dash and underscore."""
+    path: str = Field(max_length=63)
+    """Public path to expose this app at, e.g. "/home-assistant"."""
+    target: str = Field(max_length=2048)
+    """Local URL to proxy to, e.g. "http://localhost:8123"."""
+
+
+@router.post(
+    "/custom",
+    operation_id="createCustomApp",
+    dependencies=[require_admin],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_custom_app(
+    body: CustomAppIn,
+    request: Request,
+    user: Authed,
+    db: DbSession,
+) -> AppOut:
+    """Register a local service Athena doesn't control (no compose, no deploy).
+
+    The app is exposed at `path` through the tunnel and proxied to `target`.
+    """
+    if db.exec(select(App).where(App.name == body.name)).first():
+        raise HTTPException(status.HTTP_409_CONFLICT, f"An app named {body.name!r} exists")
+    path = body.path.strip()
+    if not path.startswith("/"):
+        path = f"/{path}"
+    for reserved in ("/api", "/s", "/dav", "/mcp"):
+        if path == reserved or path.startswith(reserved + "/"):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"path {path!r} is reserved by Athena ({reserved})",
+            )
+    other = db.exec(select(App).where(App.tunnel_path == path, App.name != body.name)).first()
+    if other:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"path {path!r} is already used by app {other.name}",
+        )
+    if not (body.target.startswith("http://") or body.target.startswith("https://")):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"target must be an http(s) URL: {body.target!r}",
+        )
+    db_app = App(
+        name=body.name,
+        source="custom",
+        kind="command",
+        tunnel_path=path,
+        target=body.target,
+    )
+    db.add(db_app)
+    db.commit()
+    audit.record(db, user.user.username, "app.create_custom", body.name, detail=body.target)
+    return _summarize(request, db_app, [])
 
 
 class AppTunnelPathIn(BaseModel):

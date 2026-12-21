@@ -52,13 +52,17 @@ import { useAppJobs } from "@/components/apps/use-app-jobs"
 import { useAppsList } from "@/components/apps/use-apps-list"
 import { AppIcon } from "@/components/store/app-icon"
 
-export function AppsGrid() {
+export function AppsGrid(
+  { ref }: { ref?: React.Ref<{ load: () => void }> },
+) {
   const { t } = useTranslation("apps")
   const { user } = useAuth()
   const { apps, error, load } = useAppsList()
   const [removing, setRemoving] = React.useState<string | null>(null)
 
   const jobs = useAppJobs(() => void load())
+
+  React.useImperativeHandle(ref, () => ({ load }), [load])
 
   if (error && !apps) {
     return (

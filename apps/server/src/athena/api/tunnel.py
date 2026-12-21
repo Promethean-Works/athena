@@ -317,6 +317,10 @@ async def configure_tunnel_service(
             await provider.configure_service(
                 job, enabled, ports=settings.tunnel_ports, provider_config=provider_config
             )
+            # Persist the auto-start flag so enabling/disabling the system service
+            # is saved even if the page is closed before a separate settings save.
+            settings.tunnel_auto_start = enabled
+            await asyncio.to_thread(save, settings_file, settings)
             await job.log(f"Auto-start service {'enabled' if enabled else 'disabled'}")
         except Exception as e:
             await job.log(f"Service config failed: {e}")

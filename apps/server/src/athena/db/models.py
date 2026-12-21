@@ -68,6 +68,9 @@ class App(SQLModel, table=True):
     """For catalog installs: "<catalog>/<app id>", e.g. "builtin/jellyfin"."""
     tunnel_path: str | None = Field(default=None, max_length=63)
     """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
+    target: str | None = Field(default=None, max_length=2048)
+    """For apps Athena doesn't control (custom/local services): the local URL to
+    proxy to, e.g. "http://localhost:8123". Athena-managed apps leave this null."""
     created_at: datetime = Field(default_factory=utcnow, sa_type=DateTime(timezone=True))
     updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime(timezone=True))
 

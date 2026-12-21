@@ -4,6 +4,20 @@
   },
   "newApp": "New app",
   "open": "Open",
+  "openAtPath": "Open at {{path}}",
+  "customApp": {
+    "name": "Name",
+    "nameHelp": "A short name for this local service. It can't be changed later.",
+    "nameInvalid": "Use lowercase letters, digits, dashes or underscores, starting with a letter or digit.",
+    "path": "Path",
+    "pathHelp": "Public path to expose the service at, e.g. /home-assistant.",
+    "pathInvalid": "The path must start with /.",
+    "target": "Target",
+    "targetHelp": "Local URL to proxy to, e.g. http://localhost:8123.",
+    "add": "Add custom app",
+    "added": "Custom app added",
+    "addFailed": "Couldn't add custom app"
+  },
   "list": {
     "failed": "Couldn't list apps"
   },
