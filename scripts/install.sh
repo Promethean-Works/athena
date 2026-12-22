@@ -149,6 +149,10 @@ ATHENA_PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
 # it's a file (`bash install.sh`, `./install.sh`), and when it was piped in
 # (`curl … | bash`, which can't be re-exec'd) run root commands with sudo via
 # `run`. macOS must run as a normal user (Homebrew and Colima are per-user).
+# `check_privileges` deliberately references the script's arguments: when it
+# re-execs with sudo it must forward them (`exec sudo bash "$0" "$@"`) so a
+# `--version`/`--wheel`/… given on the command line survives the elevation.
+# shellcheck disable=SC2120
 check_privileges() {
   if [ "$OS" = darwin ]; then
     if [ "$(id -u)" -eq 0 ]; then
@@ -491,6 +495,8 @@ print_done() {
 main() {
   parse_args "$@"
   detect_platform
+  # Forward the original args: check_privileges re-execs with sudo and passes "$@".
+  # shellcheck disable=SC2119
   check_privileges
   if [ "$DRY_RUN" -eq 1 ]; then say "Dry run: nothing will be changed"; fi
   if [ "$UNINSTALL" -eq 1 ]; then
