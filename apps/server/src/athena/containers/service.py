@@ -123,13 +123,42 @@ def update_container(runtime: Runtime, ref: str) -> ContainerOut:
         c = runtime.client().container.inspect(check_ref(ref))
     except DockerException as exc:
         raise ContainerError(_message(exc)) from exc
+    name = c.name.lstrip("/")
     image = c.config.image
-    # pull latest
-    try:
+    import contextlib
+    with contextlib.suppress(DockerException):
         runtime.client().image.pull(image)
-    except DockerException:
-        pass
-    return recreate_container(runtime, ref, image=image)
+    ports: dict[str, str] = {}
+    for priv, bindings in (c.network_settings.ports or {}).items():
+        for b in bindings or []:
+            hp = b.get("HostPort")
+            if hp:
+                ports[priv] = hp
+    env: dict[str, str] = {}
+    for e in (c.config.env or []):
+        if "=" in e:
+            k, v = e.split("=", 1)
+            env[k] = v
+    networks = list((c.network_settings.networks or {}).keys())
+    network_mode = getattr(c.host_config, "network_mode", None)
+    import contextlib
+    with contextlib.suppress(DockerException):
+        runtime.client().container.remove(check_ref(ref), force=True)
+    # run new container
+    kwargs = {"detach": True, "name": name}
+    if ports:
+        kwargs["publish"] = [(h, cont) for cont, h in ports.items()]
+    if env:
+        kwargs["envs"] = env
+    if networks:
+        kwargs["networks"] = networks
+    if network_mode:
+        kwargs["network"] = network_mode
+    try:
+        new_c = runtime.client().container.run(image, **kwargs)
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    return to_out(new_c)
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
