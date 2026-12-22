@@ -220,7 +220,6 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-<<<<<<< HEAD
 # ---------------------------------------------------------------- recreate
 
 
@@ -236,7 +235,6 @@ async def recreate_container_route(
     result = await _call(service.recreate_container, runtime, ref, body.image)
     audit.record(db, user.user.username, "container.recreate", ref)
     return result
-=======
 # ---------------------------------------------------------------- stats
 
 
@@ -248,7 +246,7 @@ async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
 @router.get("/{ref}/stats", operation_id="getContainerStats")
 async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
     return await _call(service.container_stats, runtime, ref)
->>>>>>> origin/main
+
 
 
 # ---------------------------------------------------------------- runtime
