@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.0-rc.12](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.11...v0.1.0-rc.12) (2026-12-22)
+
+
+### Features
+
+* **web:** move editable Caddy routes to the Caddy card ([#435](https://github.com/Promethean-Works/athena/issues/435)) ([e915a41](https://github.com/Promethean-Works/athena/commit/e915a41768a9f8beec9a948c6fc6e0cff295c63a))
+
+
+### Bug Fixes
+
+* chown data dir so containers can write temp/WAL files ([#434](https://github.com/Promethean-Works/athena/issues/434)) ([1490bad](https://github.com/Promethean-Works/athena/commit/1490bade2fdc5a1f94561c0450de5241ad5c8de2))
+* **scripts:** installer tmp scope and root elevation ([#436](https://github.com/Promethean-Works/athena/issues/436)) ([36dbda1](https://github.com/Promethean-Works/athena/commit/36dbda177ee87de8dfada504011b701d2787fad5))
+* shellcheck race in CVE image scan ([#439](https://github.com/Promethean-Works/athena/issues/439)) ([e782b8e](https://github.com/Promethean-Works/athena/commit/e782b8e808955ac416664a7f90015866ad755b16))
+
 ## [0.1.0-rc.11](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.10...v0.1.0-rc.11) (2026-12-22)
 
 
