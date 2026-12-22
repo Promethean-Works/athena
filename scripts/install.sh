@@ -29,6 +29,9 @@ DRY_RUN=0
 NO_RUNTIME=0
 UNINSTALL=0
 PURGE=0
+# Set to `sudo` on Linux when the script was piped in and can't be re-exec'd as
+# root; `run` then prefixes root commands with sudo. Empty/unset otherwise.
+SUDO=""
 
 usage() {
   cat <<EOF
@@ -54,12 +57,17 @@ warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 has()  { command -v "$1" >/dev/null 2>&1; }
 
-# Runs a command, or only prints it with --dry-run.
+# Runs a command, or only prints it with --dry-run. On Linux, when the script
+# was piped in and couldn't be re-exec'd as root, root commands run with sudo.
 run() {
   if [ "$DRY_RUN" -eq 1 ]; then
     printf '  [dry-run] %s\n' "$*"
   else
-    "$@"
+    if [ "$OS" = linux ] && [ -n "${SUDO:-}" ]; then
+      "$SUDO" "$@"
+    else
+      "$@"
+    fi
   fi
 }
 
@@ -135,17 +143,35 @@ PATH_MARK="# Added by the Athena installer"
 ATHENA_PATH_LINE='export PATH="$HOME/.local/bin:$PATH"'
 
 # Linux runs Athena as a root service; macOS runs it as the logged-in user.
+# On Linux the install writes to /opt/athena, /var/lib/athena and /usr/local/bin
+# and manages the systemd service, so it needs root. Rather than making the user
+# run the whole script as root, elevate here: re-exec the script with sudo when
+# it's a file (`bash install.sh`, `./install.sh`), and when it was piped in
+# (`curl … | bash`, which can't be re-exec'd) run root commands with sudo via
+# `run`. macOS must run as a normal user (Homebrew and Colima are per-user).
 check_privileges() {
-  if [ "$OS" = linux ] && [ "$(id -u)" -ne 0 ]; then
-    if [ "$DRY_RUN" -eq 1 ]; then
-      warn "not root: a real install on Linux needs root (re-run with sudo)"
-    else
-      die "on Linux the installer must run as root: curl -fsSL … | sudo bash"
+  if [ "$OS" = darwin ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+      die "on macOS run the installer as your normal user, not root (Homebrew and Colima are per-user)"
     fi
+    return
   fi
-  if [ "$OS" = darwin ] && [ "$(id -u)" -eq 0 ]; then
-    die "on macOS run the installer as your normal user, not root (Homebrew and Colima are per-user)"
+  # Linux: elevate to root instead of requiring the user to run as root.
+  if [ "$(id -u)" -eq 0 ]; then return; fi   # already root
+  if [ "$DRY_RUN" -eq 1 ]; then
+    warn "not root: a real install on Linux needs root (re-run with sudo)"
+    return
   fi
+  has sudo || die "on Linux the installer needs root (sudo) to install to /opt/athena and /usr/local/bin"
+  # Re-exec as root when the script is a real file. When piped (`curl … | bash`),
+  # `$0` is `bash` itself (not a file), so the streamed contents can't be re-exec'd;
+  # fall through and let `run` prefix root commands with sudo.
+  if [ -f "$0" ]; then
+    say "Elevating to root with sudo"
+    exec sudo bash "$0" "$@"
+  fi
+  SUDO=sudo
+  say "Running as $(id -un); root steps will use sudo"
 }
 
 resolve_version() {
@@ -194,7 +220,7 @@ install_runtime_linux() {
       if [ "$DRY_RUN" -eq 1 ]; then
         printf '  [dry-run] curl -fsSL https://get.docker.com | sh\n'
       else
-        curl -fsSL https://get.docker.com | sh
+        curl -fsSL https://get.docker.com | ${SUDO:+sudo } sh
       fi
       ;;
     arch|manjaro|endeavouros) run pacman -Sy --noconfirm --needed docker docker-compose ;;
@@ -344,7 +370,7 @@ install_uv() {
   if [ "$DRY_RUN" -eq 1 ]; then
     printf '  [dry-run] curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=%s UV_NO_MODIFY_PATH=1 sh\n' "$INSTALL_ROOT/bin"
   else
-    curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$INSTALL_ROOT/bin" UV_NO_MODIFY_PATH=1 sh
+    curl -LsSf https://astral.sh/uv/install.sh | ${SUDO:+sudo } env UV_INSTALL_DIR="$INSTALL_ROOT/bin" UV_NO_MODIFY_PATH=1 sh
   fi
   UV="$INSTALL_ROOT/bin/uv"
 }
@@ -395,7 +421,12 @@ download_release_wheel() {
 }
 
 install_athena() {
-  local source="$WHEEL" tmp=""
+  local source="$WHEEL"
+  # `tmp` must stay in scope after this function returns: the EXIT trap below
+  # (set in the download branch) references `$tmp` when the script exits. If it
+  # were `local` here, the trap would fire against an unbound variable under
+  # `set -u` and abort the install with "tmp: unbound variable".
+  tmp=""
   say "Installing Athena $VERSION"
   uv_env
   run mkdir -p "$BIN_DIR" "$DATA_DIR"
