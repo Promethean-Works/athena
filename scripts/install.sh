@@ -65,7 +65,7 @@ run() {
     printf '  [dry-run] %s\n' "$*"
   else
     if [ "$OS" = linux ] && [ -n "${SUDO:-}" ]; then
-      "$SUDO" -E "$@"
+      "$SUDO" "$@"
     else
       "$@"
     fi
@@ -460,7 +460,11 @@ install_athena() {
       http://*|https://*) source="athena-server @ $source" ;;
     esac
   fi
-  run "$UV" tool install --force --python 3.13 "$source"
+  if [ -n "${SUDO:-}" ]; then
+    sudo env UV_TOOL_DIR="$UV_TOOL_DIR" UV_TOOL_BIN_DIR="$UV_TOOL_BIN_DIR" UV_PYTHON_INSTALL_DIR="$UV_PYTHON_INSTALL_DIR" "$UV" tool install --force --python 3.13 "$source"
+  else
+    "$UV" tool install --force --python 3.13 "$source"
+  fi
   say "Registering the Athena service"
   if [ "$OS" = linux ]; then
     run "$BIN_DIR/athena" service install --data-dir "$DATA_DIR" --user "$INSTALLING_USER"
