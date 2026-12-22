@@ -2,6 +2,7 @@
 
 import contextlib
 import logging
+import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -28,6 +29,33 @@ def _sqlite_pragmas(dbapi_conn, _record) -> None:
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA journal_mode=WAL")
     cursor.close()
+
+
+def _chown_to_current(path: Path) -> None:
+    """Best-effort: make ``path`` owned by the user Athena runs as.
+
+    The data dir is bind-mounted into containers (e.g. ``/app/data``). A container
+    running as a non-root user can only write to a directory owned by that user, so
+    match the host-side data dir to the user Athena runs as. On Windows there's no
+    ``chown``; it's wrapped so a permission problem never fails startup.
+
+    The Linux service runs as root (no ``User=`` in the systemd unit). A root-owned
+    data dir can't be written by containers that drop to a regular user, so match
+    the app-store convention: when root, use the usual first user (1000:1000), the
+    same UID/GID PUID/PGID resolves to.
+    """
+    getuid = getattr(os, "getuid", None)
+    getgid = getattr(os, "getgid", None)
+    chown = getattr(os, "chown", None)
+    if not (getuid and getgid and chown):
+        return
+    try:
+        uid, gid = getuid(), getgid()
+        if uid == 0:
+            uid, gid = 1000, 1000
+        chown(path, uid, gid)
+    except OSError:
+        pass
 
 
 def _private(path: Path) -> None:
@@ -57,6 +85,10 @@ def _private(path: Path) -> None:
                     path.parent,
                     mode,
                 )
+        # Match the data dir to the user Athena runs so it can create temp/WAL files
+        # there, including when the dir already exists and is owned by another user
+        # (the usual container case: root-built image, non-root container user).
+        _chown_to_current(path.parent)
         path.touch(mode=0o600, exist_ok=True)
         path.chmod(0o600)
 
