@@ -122,9 +122,9 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           if [ -n "$RELEASE_VERSION" ]; then
-            sudo bash scripts/install.sh --version "$RELEASE_VERSION"
+            bash scripts/install.sh --version "$RELEASE_VERSION"
           else
-            sudo bash scripts/install.sh --wheel "$(ls dist/athena_server-*.whl)"
+            bash scripts/install.sh --wheel "$(ls dist/athena_server-*.whl)"
           fi
 
       - name: Install (macOS)
@@ -168,7 +168,7 @@ jobs:
         run: |
           args=()
           for id in $EXPECT; do args+=(--expect "$id"); done
-          uv run scripts/e2e/smoke.py --url http://localhost:8420 --out e2e-out "${args[@]}"
+          uv run scripts/e2e/smoke.py --url http://localhost:80 --out e2e-out "${args[@]}"
 
       # docs/specs/https.md: self-signed HTTPS on 8443 (CA-verified TLS, Secure cookie,
       # LAN redirect), still on after a service restart, and `athena https off` brings
@@ -226,14 +226,14 @@ jobs:
           if (Test-Path $data) { Write-Error "data dir left behind: $data" }
           if (Get-ScheduledTask -TaskName Athena -ErrorAction SilentlyContinue) { Write-Error 'Scheduled Task left behind' }
 
-      - name: Nothing listens on 8420 after uninstall
+      - name: Nothing listens on 80 after uninstall
         shell: bash
         run: |
           for _ in $(seq 1 15); do
-            curl -sf -o /dev/null http://localhost:8420/api/health || exit 0
+            curl -sf -o /dev/null http://localhost:80/api/health || exit 0
             sleep 2
           done
-          echo "::error::Athena still answers on :8420 after uninstall"
+          echo "::error::Athena still answers on :80 after uninstall"
           exit 1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -294,10 +294,10 @@ jobs:
       - name: The service answers
         run: |
           for _ in $(seq 1 45); do
-            curl -sf http://localhost:8420/api/health && exit 0
+            curl -sf http://localhost:80/api/health && exit 0
             sleep 2
           done
-          echo "::error::Athena didn't answer on :8420"
+          echo "::error::Athena didn't answer on :80"
           exit 1
 
       - name: A second install changes nothing in the profile

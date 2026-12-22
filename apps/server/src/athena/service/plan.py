@@ -13,6 +13,9 @@ class ServiceSpec:
 
     python: Path  # interpreter of the installed athena-server (sys.executable)
     data_dir: Path
+    user: str | None = None  # Linux: run the service as this user (None = root)
+    group: str | None = None
+    supplementary_groups: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -32,6 +32,7 @@ PURGE=0
 # Set to `sudo` on Linux when the script was piped in and can't be re-exec'd as
 # root; `run` then prefixes root commands with sudo. Empty/unset otherwise.
 SUDO=""
+INSTALLING_USER=""
 
 usage() {
   cat <<EOF
@@ -160,22 +161,26 @@ check_privileges() {
     fi
     return
   fi
-  # Linux: elevate to root instead of requiring the user to run as root.
-  if [ "$(id -u)" -eq 0 ]; then return; fi   # already root
-  if [ "$DRY_RUN" -eq 1 ]; then
-    warn "not root: a real install on Linux needs root (re-run with sudo)"
+  # Linux: the script runs as the invoking user; privileged steps self-elevate
+  # with sudo. The service and data end up owned by that user (never root).
+  if [ "$(id -u)" -eq 0 ]; then
+    # Already root (e.g. sudo bash install.sh): prefer the original user.
+    if [ -n "${SUDO_USER:-}" ]; then
+      INSTALLING_USER="$SUDO_USER"
+    else
+      INSTALLING_USER="$(id -un)"
+    fi
+    SUDO=""
     return
   fi
-  has sudo || die "on Linux the installer needs root (sudo) to install to /opt/athena and /usr/local/bin"
-  # Re-exec as root when the script is a real file. When piped (`curl … | bash`),
-  # `$0` is `bash` itself (not a file), so the streamed contents can't be re-exec'd;
-  # fall through and let `run` prefix root commands with sudo.
-  if [ -f "$0" ]; then
-    say "Elevating to root with sudo"
-    exec sudo bash "$0" "$@"
+  INSTALLING_USER="$(id -un)"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    warn "not root: a real install on Linux needs sudo for privileged steps"
+    return
   fi
+  has sudo || die "on Linux the installer needs sudo to install to /opt/athena and /usr/local/bin"
   SUDO=sudo
-  say "Running as $(id -un); root steps will use sudo"
+  say "Running as $(id -un); privileged steps will use sudo"
 }
 
 resolve_version() {
@@ -434,6 +439,10 @@ install_athena() {
   say "Installing Athena $VERSION"
   uv_env
   run mkdir -p "$BIN_DIR" "$DATA_DIR"
+  if [ "$OS" = linux ]; then
+    run chown -R "$INSTALLING_USER:$INSTALLING_USER" "$DATA_DIR" "$INSTALL_ROOT" 2>/dev/null || true
+    run chmod 0755 "$DATA_DIR"
+  fi
   if [ -z "$source" ]; then
     # A release wheel is downloaded and checked against the release's SHA256SUMS first.
     # A --wheel path or URL is the caller's own build and is installed as given.
@@ -451,9 +460,19 @@ install_athena() {
       http://*|https://*) source="athena-server @ $source" ;;
     esac
   fi
-  run "$UV" tool install --force --python 3.13 "$source"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    run "$UV" tool install --force --python 3.13 "$source"
+  elif [ -n "${SUDO:-}" ]; then
+    sudo env UV_TOOL_DIR="$UV_TOOL_DIR" UV_TOOL_BIN_DIR="$UV_TOOL_BIN_DIR" UV_PYTHON_INSTALL_DIR="$UV_PYTHON_INSTALL_DIR" "$UV" tool install --force --python 3.13 "$source"
+  else
+    "$UV" tool install --force --python 3.13 "$source"
+  fi
   say "Registering the Athena service"
-  run "$BIN_DIR/athena" service install --data-dir "$DATA_DIR"
+  if [ "$OS" = linux ]; then
+    run "$BIN_DIR/athena" service install --data-dir "$DATA_DIR" --user "$INSTALLING_USER"
+  else
+    run "$BIN_DIR/athena" service install --data-dir "$DATA_DIR"
+  fi
 }
 
 uninstall_athena() {

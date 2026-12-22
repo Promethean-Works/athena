@@ -53,4 +53,16 @@ if [ -n "$branch" ] && [ "$git_dir" = "$common_dir" ]; then
   exit 1
 fi
 
+# Ruff: lint + format check on staged Python (fast, runs in seconds).
+if command -v uv >/dev/null 2>&1 && [ -d apps/server ]; then
+  if ! uv run --directory apps/server ruff check; then
+    echo "pre-commit: ERROR: ruff check failed. Fix with: cd apps/server && uv run ruff check --fix"
+    exit 1
+  fi
+  if ! uv run --directory apps/server ruff format --check; then
+    echo "pre-commit: ERROR: ruff format failed. Fix with: cd apps/server && uv run ruff format"
+    exit 1
+  fi
+fi
+
 exit 0

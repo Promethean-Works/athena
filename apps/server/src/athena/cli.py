@@ -169,13 +169,64 @@ def _service(args: argparse.Namespace) -> int:
 
     try:
         if args.service_command == "install":
-            if sys.platform.startswith("linux") and os.geteuid() != 0 and not args.dry_run:  # type: ignore[attr-defined]
+            _linux = sys.platform.startswith("linux")
+            if _linux and os.geteuid() != 0 and not args.dry_run:  # type: ignore[attr-defined]
                 print(
                     "error: on Linux the Athena service is installed as root (use sudo)",
                     file=sys.stderr,
                 )
                 return 1
-            spec = ServiceSpec(python=Path(sys.executable), data_dir=Path(args.data_dir))
+            # Resolve the user the service runs as. When invoked via sudo, prefer
+            # SUDO_USER over root; refuse to install as root without a real user.
+            user = getattr(args, "user", None)
+            group = getattr(args, "group", None)
+            if sys.platform.startswith("linux") and os.geteuid() == 0 and not user:
+                sudo_user = os.environ.get("SUDO_USER")
+                if sudo_user:
+                    user = sudo_user
+                else:
+                    print(
+                        "error: installing as root without SUDO_USER; pass --user <name>",
+                        file=sys.stderr,
+                    )
+                    return 1
+            if user and not group:
+                import pwd
+
+                _grp = __import__("grp")
+                _pw = pwd.getpwnam(user)
+                group = _grp.getgrgid(_pw.pw_gid).gr_name
+            supplementary = ("docker",) if user else ()
+            # Record the installing user so a root Athena can drop the terminal and
+            # chown data to them.
+            if sys.platform.startswith("linux") and user:
+                from athena.host_user import current_user, write_host_user_record
+
+                if os.geteuid() == 0:
+                    import pwd as _pwd
+
+                    pw = _pwd.getpwnam(user)
+                    import grp as _grp
+
+                    gr = _grp.getgrgid(pw.pw_gid)
+                    rec_user = __import__("athena.host_user", fromlist=["HostUser"]).HostUser(
+                        username=pw.pw_name,
+                        uid=pw.pw_uid,
+                        gid=pw.pw_gid,
+                        group=gr.gr_name,
+                        home=__import__("pathlib").Path(pw.pw_dir),
+                        shell=pw.pw_shell or "/bin/sh",
+                    )
+                    write_host_user_record(rec_user)
+                else:
+                    write_host_user_record(current_user())
+            spec = ServiceSpec(
+                python=Path(sys.executable),
+                data_dir=Path(args.data_dir),
+                user=user,
+                group=group,
+                supplementary_groups=supplementary if user else (),
+            )
             plan = build_install(spec)
             if args.port is not None and not _set_port(
                 Path(args.data_dir), args.port, args.dry_run
@@ -798,6 +849,8 @@ def build_parser() -> argparse.ArgumentParser:
     install = service_sub.add_parser("install", help="register Athena to start automatically")
     install.add_argument("--data-dir", type=Path, default=default_data_dir())
     install.add_argument("--port", type=int, help="save it as server.port in athena.json")
+    install.add_argument("--user", help="Linux: run the service as this user")
+    install.add_argument("--group", help="Linux: the service's primary group")
     install.add_argument("--dry-run", action="store_true")
     uninstall = service_sub.add_parser("uninstall", help="remove the registration")
     uninstall.add_argument("--dry-run", action="store_true")
