@@ -58,6 +58,7 @@ class _Posix:
             termios.tcsetwinsize(slave, (rows, cols))
             preexec = None
             if drop_to is not None:
+
                 def preexec() -> None:
                     # Running as root here. Drop to the installing user before exec, so
                     # an interactive shell never runs as root. initgroups pulls in the
@@ -253,7 +254,11 @@ class PtySession:
         self.argv = argv
         backend = _Windows if sys.platform == "win32" else _Posix
         self._pty = backend(
-            argv, cols, rows, str(cwd) if cwd else None, dict(env) if env is not None else None,
+            argv,
+            cols,
+            rows,
+            str(cwd) if cwd else None,
+            dict(env) if env is not None else None,
             drop_to,
         )
         self._queue: asyncio.Queue[bytes | None] = asyncio.Queue(QUEUE_SIZE)

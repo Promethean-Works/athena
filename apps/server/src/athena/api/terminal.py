@@ -179,6 +179,7 @@ class Plan:
     env: dict[str, str] | None = None
     drop_to: Any = None
 
+
 async def _plan(ws: WebSocket, target: str) -> Plan:
     store: CapabilityStore = ws.app.state.capabilities
     caps = {c.id: c for c in (await store.get()).capabilities}

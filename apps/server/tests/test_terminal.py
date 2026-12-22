@@ -71,8 +71,9 @@ def test_pty_drops_to_host_user_when_requested(monkeypatch) -> None:
     class FakeProc:
         pid = 1234
 
-    def fake_popen(argv, *, stdin, stdout, stderr, cwd, env, start_new_session,
-                   close_fds, preexec_fn=None) -> FakeProc:
+    def fake_popen(
+        argv, *, stdin, stdout, stderr, cwd, env, start_new_session, close_fds, preexec_fn=None
+    ) -> FakeProc:
         captured["preexec_fn"] = preexec_fn
         return FakeProc()
 
@@ -212,8 +213,9 @@ def test_pty_drops_root_when_asked(monkeypatch: pytest.MonkeyPatch) -> None:
     class FakeProc:
         pid = 1234
 
-    def fake_popen(argv, *, stdin, stdout, stderr, cwd, env, start_new_session,
-                   close_fds, preexec_fn=None) -> FakeProc:
+    def fake_popen(
+        argv, *, stdin, stdout, stderr, cwd, env, start_new_session, close_fds, preexec_fn=None
+    ) -> FakeProc:
         captured["preexec_fn"] = preexec_fn
         return FakeProc()
 
@@ -419,18 +421,23 @@ def _terminal_ws() -> type:
     class FakeStore:
         async def get(self) -> CapabilityManifest:
             manifest = CapabilityManifest(
-                os="linux", os_version="test", arch="x86_64",
+                os="linux",
+                os_version="test",
+                arch="x86_64",
                 detected_at=datetime.now(UTC),
-                capabilities=[Capability(id="terminal.host", label="Terminal",
-                        status="ready", provider="pty")],
+                capabilities=[
+                    Capability(id="terminal.host", label="Terminal", status="ready", provider="pty")
+                ],
             )
             return manifest
 
     class FakeWS:
         class State:
             capabilities = FakeStore()
+
             def terminal_shell(self=None):
                 return py("print(input().upper())")
+
         app = type("A", (), {"state": State()})()
 
     return FakeWS

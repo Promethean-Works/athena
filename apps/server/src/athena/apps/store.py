@@ -155,5 +155,3 @@ class AppStore:
 
 def compose(runtime: Runtime, name: str, path: Path, *args: str) -> list[str]:
     return runtime.command("compose", "--project-name", name, "--file", str(path), *args)
-
-
