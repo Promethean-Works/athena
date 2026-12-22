@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-rc.11](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.10...v0.1.0-rc.11) (2026-12-22)
+
+
+### Features
+
+* link to prometheus-shadcn template in nav ([#430](https://github.com/Promethean-Works/athena/issues/430)) ([db40221](https://github.com/Promethean-Works/athena/commit/db4022104c6635a2a7693c260136ae8cc5832eec))
+
+
+### Bug Fixes
+
+* **tunnel:** keep focus while typing custom paths; stop writing app paths to tunnel_paths ([#432](https://github.com/Promethean-Works/athena/issues/432)) ([18082cd](https://github.com/Promethean-Works/athena/commit/18082cd6d664b447e5ba07d4aa7c976af31c39d7))
+
 ## [0.1.0-rc.10](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.9...v0.1.0-rc.10) (2026-12-21)
 
 

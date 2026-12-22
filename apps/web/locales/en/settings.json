@@ -241,7 +241,8 @@
       "placeholder": "Path or target",
       "pathPlaceholder": "Path (e.g. /home-assistant)",
       "targetPlaceholder": "Target (e.g. http://localhost:8123)",
-      "add": "Add path"
+      "add": "Add path",
+      "pathsInvalid": "Fix the path entries before saving."
     },
     "publicAddress": "Public address",
     "install": "Install {{name}}",

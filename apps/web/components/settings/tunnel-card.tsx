@@ -338,15 +338,24 @@ export function TunnelCard() {
   const [config, setConfig] = React.useState<Config>({})
   const [ports, setPorts] = React.useState<Record<string, string>>({})
   const [athenaPath, setAthenaPath] = React.useState<string | null>(null)
-  const [appPaths, setAppPaths] = React.useState<Record<string, string>>({})
-  const [customPaths, setCustomPaths] = React.useState<Record<string, string>>({})
+  type CustomPath = { id: string; path: string; target: string }
+  const nextCustomPathId = () => `cp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  const [customPaths, setCustomPaths] = React.useState<CustomPath[]>([])
   const [appsList, setAppsList] = React.useState<Schemas["AppOut"][]>([])
 
   const loadDraft = React.useCallback((data: SystemSettings) => {
     setConfig(data.tunnel_config ?? {})
     setPorts(Object.fromEntries(Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)])))
     setAthenaPath(data.athena_path ?? null)
-    setAppPaths(Object.fromEntries(Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v])))
+    // tunnel_paths holds custom "<path>" -> target routes. Installed app paths live in
+    // App.tunnel_path (emitted by autostart._build_routes) and are not stored here.
+    setCustomPaths(
+      Object.entries(data.tunnel_paths ?? {}).map(([path, target]) => ({
+        id: nextCustomPathId(),
+        path,
+        target,
+      }))
+    )
   }, [])
 
   const refreshStatus = React.useCallback(async () => {
@@ -354,12 +363,11 @@ export function TunnelCard() {
     const settingsRes = await api.GET("/api/settings/system")
     const appsRes = await api.GET("/api/apps")
     if (statusRes.data) setStatus(statusRes.data)
-    if (settingsRes.data) {
-      setSettings(settingsRes.data)
-      loadDraft(settingsRes.data)
-    }
+    if (settingsRes.data) setSettings(settingsRes.data)
     if (appsRes.data) setAppsList(appsRes.data)
-  }, [loadDraft])
+    // Deliberately not reloaded here: refresh (and job/auto-start triggers) must not
+    // clobber unsaved drafts. Paths reload on mount and after a successful save.
+  }, [])
 
 
   React.useEffect(() => {
@@ -385,12 +393,13 @@ export function TunnelCard() {
     }
     portsMap[hostname] = n
   }
-  const pathsMap: Record<string, string> = {}
-  for (const [path, target] of Object.entries({...appPaths, ...customPaths})) {
-    if (path && target) pathsMap[path] = target
-  }
-  const pathsValid = Object.entries(pathsMap).every(([path]) =>
-    path.startsWith("/") && !path.endsWith("/") && !path.includes("..")
+  const rows = customPaths.filter(({ path, target }) => path || target)
+  const pathsMap: Record<string, string> = Object.fromEntries(
+    rows.map(({ path, target }) => [path, target])
+  )
+  const pathsValid = rows.every(
+    ({ path, target }) =>
+      !!target && path.startsWith("/") && !path.endsWith("/") && !path.includes("..")
   )
   const dirty =
     settings !== null &&
@@ -670,50 +679,14 @@ export function TunnelCard() {
                     <FieldDescription>{t("tunnel.paths.appsHelp")}</FieldDescription>
                   </FieldContent>
                   <div className="flex flex-col gap-2">
-                    {appsList.map((app) => {
-                      const value = appPaths[app.name] ?? ""
-                      return (
-                        <div key={app.name} className="flex items-center gap-2 min-w-0">
-                          <Badge variant="secondary">{app.name}</Badge>
-                          <Input
-                            id={`tunnel-app-path-${app.name}`}
-                            placeholder={t("tunnel.paths.placeholder")}
-                            value={value}
-                            onChange={(e) =>
-                              setAppPaths({ ...appPaths, [app.name]: e.target.value })
-                            }
-                            disabled={!user.is_admin}
-                            className="flex-1"
-                          />
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => {
-                              const next = { ...appPaths }
-                              delete next[app.name]
-                              setAppPaths(next)
-                            }}
-                            disabled={!user.is_admin}
-                            aria-label="Remove path"
-                          >
-                            <Trash2Icon />
-                          </Button>
-                        </div>
-                      )
-                    })}
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => {
-                        const next = { ...appPaths }
-                        next[`app-${Object.keys(next).length}`] = ""
-                        setAppPaths(next)
-                      }}
-                      disabled={!user.is_admin}
-                      aria-label={t("tunnel.paths.add")}
-                    >
-                      <PlusIcon />
-                    </Button>
+                    {appsList.map((app) => (
+                      <div key={app.name} className="flex items-center gap-2 min-w-0">
+                        <Badge variant="secondary">{app.name}</Badge>
+                        <span className="flex-1 truncate font-mono text-sm text-muted-foreground">
+                          {app.tunnel_path ?? `/apps/${app.name}`}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </Field>
 
@@ -723,37 +696,40 @@ export function TunnelCard() {
                     <FieldDescription>{t("tunnel.paths.customHelp")}</FieldDescription>
                   </FieldContent>
                   <div className="flex flex-col gap-2">
-                    {Object.entries(customPaths).map(([path, target]) => (
-                      <div key={path} className="flex items-center gap-2 min-w-0">
+                    {customPaths.map(({ id, path, target }) => (
+                      <div key={id} className="flex items-center gap-2 min-w-0">
                         <Input
-                          id={`tunnel-custom-path-p-${path}`}
+                          id={`tunnel-custom-path-p-${id}`}
                           placeholder={t("tunnel.paths.pathPlaceholder")}
                           value={path}
-                          onChange={(e) => {
-                            const next = { ...customPaths }
-                            delete next[path]
-                            next[e.target.value] = target
-                            setCustomPaths(next)
-                          }}
+                          onChange={(e) =>
+                            setCustomPaths(
+                              customPaths.map((p) =>
+                                p.id === id ? { ...p, path: e.target.value } : p
+                              )
+                            )
+                          }
                           disabled={!user.is_admin}
                           className="flex-1 max-w-[160px]"
                         />
                         <Input
-                          id={`tunnel-custom-path-t-${path}`}
+                          id={`tunnel-custom-path-t-${id}`}
                           placeholder={t("tunnel.paths.targetPlaceholder")}
                           value={target}
-                          onChange={(e) => setCustomPaths({ ...customPaths, [path]: e.target.value })}
+                          onChange={(e) =>
+                            setCustomPaths(
+                              customPaths.map((p) =>
+                                p.id === id ? { ...p, target: e.target.value } : p
+                              )
+                            )
+                          }
                           disabled={!user.is_admin}
                           className="flex-1"
                         />
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => {
-                            const next = { ...customPaths }
-                            delete next[path]
-                            setCustomPaths(next)
-                          }}
+                          onClick={() => setCustomPaths(customPaths.filter((p) => p.id !== id))}
                           disabled={!user.is_admin}
                           aria-label="Remove path"
                         >
@@ -764,11 +740,12 @@ export function TunnelCard() {
                     <Button
                       variant="outline"
                       size="icon"
-                      onClick={() => {
-                        const next = { ...customPaths }
-                        next[`custom-${Object.keys(next).length}`] = ""
-                        setCustomPaths(next)
-                      }}
+                      onClick={() =>
+                        setCustomPaths([
+                          ...customPaths,
+                          { id: nextCustomPathId(), path: "", target: "" },
+                        ])
+                      }
                       disabled={!user.is_admin}
                       aria-label={t("tunnel.paths.add")}
                     >
@@ -778,19 +755,24 @@ export function TunnelCard() {
                 </Field>
 
                 {dirty && (
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => loadDraft(settings)}
-                    >
-                      {t("tunnel.discard")}
-                    </Button>
-                    <Button
-                      onClick={() => void saveDraft()}
-                      disabled={!canEdit || !portsValid}
-                    >
-                      {t("tunnel.saveChanges")}
-                    </Button>
+                  <div className="flex flex-col gap-2">
+                    {!pathsValid && (
+                      <p className="text-sm text-destructive">{t("tunnel.paths.pathsInvalid")}</p>
+                    )}
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => loadDraft(settings)}
+                      >
+                        {t("tunnel.discard")}
+                      </Button>
+                      <Button
+                        onClick={() => void saveDraft()}
+                        disabled={!canEdit || !portsValid || !pathsValid}
+                      >
+                        {t("tunnel.saveChanges")}
+                      </Button>
+                    </div>
                   </div>
                 )}
 
