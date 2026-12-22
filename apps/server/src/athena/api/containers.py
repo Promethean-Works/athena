@@ -198,6 +198,18 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+# ---------------------------------------------------------------- update
+
+
+@router.post("/{ref}/update", operation_id="updateContainer")
+async def update_container_route(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(service.update_container, runtime, ref)
+    audit.record(db, user.user.username, "container.update", ref)
+    return result
+
 # ---------------------------------------------------------------- runtime
 
 

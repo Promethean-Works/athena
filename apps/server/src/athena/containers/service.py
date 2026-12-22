@@ -117,6 +117,21 @@ def remove(runtime: Runtime, ref: str, force: bool) -> None:
         raise ContainerError(_message(exc)) from exc
 
 
+def update_container(runtime: Runtime, ref: str) -> ContainerOut:
+    """Pull the latest image and recreate the container (Cosmos update)."""
+    try:
+        c = runtime.client().container.inspect(check_ref(ref))
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    image = c.config.image
+    # pull latest
+    try:
+        runtime.client().image.pull(image)
+    except DockerException:
+        pass
+    return recreate_container(runtime, ref, image=image)
+
+
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
     try:
         text = runtime.client().container.logs(check_ref(ref), tail=tail, timestamps=False)
