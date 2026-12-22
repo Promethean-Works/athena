@@ -43,6 +43,8 @@ class ContainerError(RuntimeError):
 
 class ContainerNotFoundError(ContainerError):
     pass
+
+
 class NetworkOut(BaseModel):
     id: str
     name: str
@@ -155,7 +157,11 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
         except DockerException:
             inspected = n
         containers = []
-        for c in (getattr(inspected, "containers", None) or {}).values() if isinstance(getattr(inspected, "containers", None), dict) else []:
+        for c in (
+            (getattr(inspected, "containers", None) or {}).values()
+            if isinstance(getattr(inspected, "containers", None), dict)
+            else []
+        ):
             name = getattr(c, "name", None)
             if name:
                 containers.append(name)
@@ -171,7 +177,13 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
     return sorted(out, key=lambda n: n.name)
 
 
-def create_network(runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None, attach_athena: bool = False) -> NetworkOut:
+def create_network(
+    runtime: Runtime,
+    name: str,
+    driver: str = "bridge",
+    subnet: str | None = None,
+    attach_athena: bool = False,
+) -> NetworkOut:
 
     kwargs = {"driver": driver, "check_duplicate": True}
     if subnet:
@@ -183,12 +195,11 @@ def create_network(runtime: Runtime, name: str, driver: str = "bridge", subnet: 
     result = NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
     if attach_athena:
         import os
+
         container_name = os.environ.get("ATHENA_CONTAINER_NAME") or os.environ.get("HOSTNAME")
         if container_name:
-            try:
+            with contextlib.suppress(DockerException):
                 runtime.client().network.connect(name, container_name)
-            except DockerException:
-                pass
     return result
 
 
@@ -230,7 +241,9 @@ def attach_network(runtime: Runtime, container_ref: str, network_ref: str) -> No
 
 def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
     try:
-        runtime.client().network.disconnect(check_network(network_ref), check_ref(container_ref), force=True)
+        runtime.client().network.disconnect(
+            check_network(network_ref), check_ref(container_ref), force=True
+        )
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
 
