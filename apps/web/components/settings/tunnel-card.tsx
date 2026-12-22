@@ -339,14 +339,29 @@ export function TunnelCard() {
   const [ports, setPorts] = React.useState<Record<string, string>>({})
   const [athenaPath, setAthenaPath] = React.useState<string | null>(null)
   const [appPaths, setAppPaths] = React.useState<Record<string, string>>({})
-  const [customPaths, setCustomPaths] = React.useState<Record<string, string>>({})
+  type CustomPath = { id: string; path: string; target: string }
+  const nextCustomPathId = () => `cp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+  const [customPaths, setCustomPaths] = React.useState<CustomPath[]>([])
   const [appsList, setAppsList] = React.useState<Schemas["AppOut"][]>([])
 
   const loadDraft = React.useCallback((data: SystemSettings) => {
     setConfig(data.tunnel_config ?? {})
     setPorts(Object.fromEntries(Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)])))
     setAthenaPath(data.athena_path ?? null)
-    setAppPaths(Object.fromEntries(Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v])))
+    // tunnel_paths holds "/apps/<name>" -> target for installed apps and
+    // "<path>" -> target for custom paths. Split them by key prefix.
+    setAppPaths(
+      Object.fromEntries(
+        Object.entries(data.tunnel_paths ?? {})
+          .filter(([k]) => k.startsWith("/apps/"))
+          .map(([k, v]) => [k.slice("/apps/".length), v])
+      )
+    )
+    setCustomPaths(
+      Object.entries(data.tunnel_paths ?? {})
+        .filter(([k]) => !k.startsWith("/apps/"))
+        .map(([path, target]) => ({ id: nextCustomPathId(), path, target }))
+    )
   }, [])
 
   const refreshStatus = React.useCallback(async () => {
@@ -386,7 +401,10 @@ export function TunnelCard() {
     portsMap[hostname] = n
   }
   const pathsMap: Record<string, string> = {}
-  for (const [path, target] of Object.entries({...appPaths, ...customPaths})) {
+  for (const [appName, target] of Object.entries(appPaths)) {
+    if (target) pathsMap[`/apps/${appName}`] = target
+  }
+  for (const { path, target } of customPaths) {
     if (path && target) pathsMap[path] = target
   }
   const pathsValid = Object.entries(pathsMap).every(([path]) =>
@@ -723,37 +741,40 @@ export function TunnelCard() {
                     <FieldDescription>{t("tunnel.paths.customHelp")}</FieldDescription>
                   </FieldContent>
                   <div className="flex flex-col gap-2">
-                    {Object.entries(customPaths).map(([path, target]) => (
-                      <div key={path} className="flex items-center gap-2 min-w-0">
+                    {customPaths.map(({ id, path, target }) => (
+                      <div key={id} className="flex items-center gap-2 min-w-0">
                         <Input
-                          id={`tunnel-custom-path-p-${path}`}
+                          id={`tunnel-custom-path-p-${id}`}
                           placeholder={t("tunnel.paths.pathPlaceholder")}
                           value={path}
-                          onChange={(e) => {
-                            const next = { ...customPaths }
-                            delete next[path]
-                            next[e.target.value] = target
-                            setCustomPaths(next)
-                          }}
+                          onChange={(e) =>
+                            setCustomPaths(
+                              customPaths.map((p) =>
+                                p.id === id ? { ...p, path: e.target.value } : p
+                              )
+                            )
+                          }
                           disabled={!user.is_admin}
                           className="flex-1 max-w-[160px]"
                         />
                         <Input
-                          id={`tunnel-custom-path-t-${path}`}
+                          id={`tunnel-custom-path-t-${id}`}
                           placeholder={t("tunnel.paths.targetPlaceholder")}
                           value={target}
-                          onChange={(e) => setCustomPaths({ ...customPaths, [path]: e.target.value })}
+                          onChange={(e) =>
+                            setCustomPaths(
+                              customPaths.map((p) =>
+                                p.id === id ? { ...p, target: e.target.value } : p
+                              )
+                            )
+                          }
                           disabled={!user.is_admin}
                           className="flex-1"
                         />
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => {
-                            const next = { ...customPaths }
-                            delete next[path]
-                            setCustomPaths(next)
-                          }}
+                          onClick={() => setCustomPaths(customPaths.filter((p) => p.id !== id))}
                           disabled={!user.is_admin}
                           aria-label="Remove path"
                         >
@@ -764,11 +785,12 @@ export function TunnelCard() {
                     <Button
                       variant="outline"
                       size="icon"
-                      onClick={() => {
-                        const next = { ...customPaths }
-                        next[`custom-${Object.keys(next).length}`] = ""
-                        setCustomPaths(next)
-                      }}
+                      onClick={() =>
+                        setCustomPaths([
+                          ...customPaths,
+                          { id: nextCustomPathId(), path: "", target: "" },
+                        ])
+                      }
                       disabled={!user.is_admin}
                       aria-label={t("tunnel.paths.add")}
                     >
