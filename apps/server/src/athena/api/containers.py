@@ -27,9 +27,11 @@ from athena.containers.runtime import (
 )
 from athena.containers.service import (
     CONTAINER_REF,
+    NETWORK_REF,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+    NetworkOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -38,6 +40,7 @@ from athena.platform.store import CapabilityStore
 router = APIRouter(prefix="/containers", tags=["containers"])
 
 ContainerRef = Annotated[str, Path(pattern=CONTAINER_REF, max_length=255)]
+NetworkRef = Annotated[str, Path(pattern=NETWORK_REF, max_length=255)]
 
 
 def _require_admin(user: Authed) -> None:
@@ -198,6 +201,78 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+# ---------------------------------------------------------------- networks
+
+
+class NetworkCreateIn(BaseModel):
+    name: Annotated[str, Field(pattern=NETWORK_REF, min_length=1, max_length=255)]
+    driver: str = "bridge"
+    subnet: str | None = None
+    attach_athena: bool = False
+
+
+@router.get("/networks", operation_id="listContainerNetworks")
+async def list_container_networks(runtime: RuntimeDep) -> list[NetworkOut]:
+    return await _call(service.list_networks, runtime)
+
+
+@router.post("/networks", operation_id="createContainerNetwork", status_code=status.HTTP_201_CREATED)
+async def create_container_network(
+    body: NetworkCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> NetworkOut:
+    _require_admin(user)
+    result = await _call(service.create_network, runtime, body.name, body.driver, body.subnet, body.attach_athena)
+    audit.record(db, user.user.username, "container.network.create", result.name)
+    return result
+
+
+@router.delete("/networks/{name}", operation_id="deleteContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_container_network(
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    await _call(service.remove_network, runtime, name)
+    audit.record(db, user.user.username, "container.network.delete", name)
+
+
+class ContainerNetworksOut(BaseModel):
+    networks: list[NetworkOut]
+    attached: list[str]
+
+
+@router.get("/{ref}/networks", operation_id="getContainerNetworks")
+async def get_container_networks(ref: ContainerRef, runtime: RuntimeDep) -> ContainerNetworksOut:
+    all_nets, attached = await _call(service.container_networks, runtime, ref)
+    return ContainerNetworksOut(networks=all_nets, attached=attached)
+
+
+@router.post("/{ref}/networks/{name}", operation_id="attachContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+async def attach_container_network(
+    ref: ContainerRef,
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    await _call(service.attach_network, runtime, ref, name)
+    audit.record(db, user.user.username, "container.network.attach", f"{ref}->{name}")
+
+
+@router.delete("/{ref}/networks/{name}", operation_id="detachContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+async def detach_container_network(
+    ref: ContainerRef,
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    await _call(service.detach_network, runtime, ref, name)
+    audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
 # ---------------------------------------------------------------- runtime
 
 

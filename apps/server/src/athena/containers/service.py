@@ -1,5 +1,6 @@
 """Container operations on top of a `Runtime`. Blocking: call from a worker thread."""
 
+import contextlib
 import re
 from datetime import datetime
 from typing import Literal
@@ -41,6 +42,21 @@ class ContainerError(RuntimeError):
 
 
 class ContainerNotFoundError(ContainerError):
+    pass
+class NetworkOut(BaseModel):
+    id: str
+    name: str
+    driver: str
+    scope: str
+    containers: list[str]
+    """Container names attached to this network."""
+
+
+class NetworkError(RuntimeError):
+    pass
+
+
+class NetworkNotFoundError(NetworkError):
     pass
 
 
@@ -115,6 +131,108 @@ def remove(runtime: Runtime, ref: str, force: bool) -> None:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:
         raise ContainerError(_message(exc)) from exc
+
+
+NETWORK_REF = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
+_NETWORK_REF_RE = re.compile(NETWORK_REF)
+
+
+def check_network(ref: str) -> str:
+    if not _NETWORK_REF_RE.match(ref):
+        raise NetworkNotFoundError(f"Invalid network reference: {ref!r}")
+    return ref
+
+
+def list_networks(runtime: Runtime) -> list[NetworkOut]:
+    try:
+        networks = runtime.client().network.list()
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
+    out: list[NetworkOut] = []
+    for n in networks:
+        try:
+            inspected = runtime.client().network.inspect(n.id)
+        except DockerException:
+            inspected = n
+        containers = []
+        for c in (getattr(inspected, "containers", None) or {}).values() if isinstance(getattr(inspected, "containers", None), dict) else []:
+            name = getattr(c, "name", None)
+            if name:
+                containers.append(name)
+        out.append(
+            NetworkOut(
+                id=n.id[:12],
+                name=n.name,
+                driver=n.driver or "bridge",
+                scope=n.scope or "local",
+                containers=sorted(containers),
+            )
+        )
+    return sorted(out, key=lambda n: n.name)
+
+
+def create_network(runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None, attach_athena: bool = False) -> NetworkOut:
+
+    kwargs = {"driver": driver, "check_duplicate": True}
+    if subnet:
+        kwargs["ipam"] = {"Config": [{"Subnet": subnet}]}
+    try:
+        resp = runtime.client().network.create(name, **kwargs)
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
+    result = NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
+    if attach_athena:
+        import os
+        container_name = os.environ.get("ATHENA_CONTAINER_NAME") or os.environ.get("HOSTNAME")
+        if container_name:
+            try:
+                runtime.client().network.connect(name, container_name)
+            except DockerException:
+                pass
+    return result
+
+
+def remove_network(runtime: Runtime, ref: str) -> None:
+    try:
+        net = runtime.client().network.inspect(check_network(ref))
+    except DockerException as exc:
+        raise NetworkNotFoundError(f"No network {ref!r}") from exc
+    # Cosmos behavior: detach a single attached container before removing.
+    containers = getattr(net, "containers", None)
+    if isinstance(containers, dict) and len(containers) == 1:
+        for cid in containers:
+            with contextlib.suppress(DockerException):
+                runtime.client().network.disconnect(ref, cid, force=True)
+    try:
+        runtime.client().network.remove(check_network(ref))
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
+
+
+def container_networks(runtime: Runtime, ref: str) -> tuple[list[NetworkOut], list[str]]:
+    all_nets = list_networks(runtime)
+    try:
+        c = runtime.client().container.inspect(check_ref(ref))
+    except NoSuchContainer as exc:
+        raise ContainerNotFoundError(f"No container {ref!r}") from exc
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    attached = list((c.network_settings.networks or {}).keys())
+    return all_nets, attached
+
+
+def attach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
+    try:
+        runtime.client().network.connect(check_network(network_ref), check_ref(container_ref))
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
+
+
+def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
+    try:
+        runtime.client().network.disconnect(check_network(network_ref), check_ref(container_ref), force=True)
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
