@@ -49,7 +49,7 @@ def test_database_files_are_private_to_their_owner(tmp_path) -> None:
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     for extra in path.parent.glob("athena.db-*"):  # -wal, -shm
         assert stat.S_IMODE(extra.stat().st_mode) & 0o077 == 0, extra.name
-    fresh = Database(tmp_path / "made" / "athena.db")
+    Database(tmp_path / "made" / "athena.db")
     assert stat.S_IMODE((tmp_path / "made").stat().st_mode) == 0o755
 
 

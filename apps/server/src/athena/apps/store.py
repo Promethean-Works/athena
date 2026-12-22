@@ -99,6 +99,7 @@ class AppStore:
         # to the installing user when Athena runs as root and make it world-writable.
         ensure_owner(data_dir)
         make_shared(data_dir)
+        make_shared(data_dir)
         if path.is_file():
             shutil.copyfile(path, path.with_name("compose.prev.yaml"))
         path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
@@ -156,33 +157,3 @@ def compose(runtime: Runtime, name: str, path: Path, *args: str) -> list[str]:
     return runtime.command("compose", "--project-name", name, "--file", str(path), *args)
 
 
-def compose(runtime: Runtime, name: str, path: Path, *args: str) -> list[str]:
-    return runtime.command("compose", "--project-name", name, "--file", str(path), *args)
-
-
-def _chown_to_current(path: Path) -> None:
-    """Best-effort: make ``path`` owned by the user Athena runs as.
-
-    Containers mount app data dirs (e.g. ``/app/data``). A container running as a
-    non-root user (UID 1000) can only write to a bind-mounted directory owned by
-    that user, so the host-side dir must match the user Athena runs as. On Windows
-    there's no ``chown``; it's wrapped so a permission problem never fails a
-    deploy.
-
-    The Linux service runs as root (no ``User=`` in the systemd unit). A root-owned
-    data dir can't be written by containers that drop to a regular user, so match
-    ``resolve_default``'s convention: when root, use the usual first user (1000:1000),
-    the same UID/GID PUID/PGID resolves to.
-    """
-    getuid = getattr(os, "getuid", None)
-    getgid = getattr(os, "getgid", None)
-    chown = getattr(os, "chown", None)
-    if not (getuid and getgid and chown):
-        return
-    try:
-        uid, gid = getuid(), getgid()
-        if uid == 0:
-            uid, gid = 1000, 1000
-        chown(path, uid, gid)
-    except OSError:
-        pass

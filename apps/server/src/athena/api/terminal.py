@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlmodel import Session
 
 from athena import audit, system_settings
+from athena import host_user as host_user_mod
 from athena.auth.deps import COOKIE_NAME, Authed, DbSession
 from athena.auth.service import session_for_token
 from athena.containers.runtime import RuntimeUnavailableError, runtime_from
@@ -41,7 +42,6 @@ from athena.containers.service import ContainerNotFoundError, check_ref
 from athena.platform.store import CapabilityStore
 from athena.terminal import shells
 from athena.terminal.pty import PtySession
-from athena import host_user as host_user_mod
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/terminal", tags=["terminal"])

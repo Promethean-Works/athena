@@ -8,8 +8,8 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from athena.db.models import FileLocation, SystemSetting, User
-from athena.host_user import make_shared
 from athena.files.paths import BadPath, Conflict, NotFound
+from athena.host_user import make_shared
 
 SEEDED_KEY = "files_defaults_seeded"
 

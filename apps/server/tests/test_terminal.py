@@ -65,7 +65,7 @@ def test_pty_drops_to_host_user_when_requested(monkeypatch) -> None:
 
     from athena.host_user import HostUser
 
-    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    user = HostUser("alice", 1234, 5678, "alice", Path("/home/alice"), "/bin/bash")
     captured = {}
 
     class FakeProc:
@@ -206,7 +206,7 @@ def test_pty_drops_root_when_asked(monkeypatch: pytest.MonkeyPatch) -> None:
 
     from athena.host_user import HostUser
 
-    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    user = HostUser("alice", 1234, 5678, "alice", Path("/home/alice"), "/bin/bash")
     captured = {}
 
     class FakeProc:
@@ -384,7 +384,7 @@ def test_unsupported_host(client_for) -> None:
 def test_host_terminal_opens_with_recorded_user(client_for, monkeypatch) -> None:
     from athena.host_user import HostUser
 
-    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    user = HostUser("alice", 1234, 5678, "alice", Path("/home/alice"), "/bin/bash")
     monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: user)
     monkeypatch.setattr("os.geteuid", lambda: 0)
     monkeypatch.setattr("os.setuid", lambda uid: None)
@@ -394,7 +394,7 @@ def test_host_terminal_opens_with_recorded_user(client_for, monkeypatch) -> None
         ws.send_text(hello(client))
         assert json.loads(ws.receive_text())["type"] == "ready"
         ws.send_text(json.dumps({"type": "input", "data": "whoami" + ENTER}))
-        out, code = read_until_exit(ws)
+        _out, code = read_until_exit(ws)
     assert code == 0
     rows = audit_rows(client)
     assert ("terminal.open", "host", None) in rows
@@ -421,14 +421,16 @@ def _terminal_ws() -> type:
             manifest = CapabilityManifest(
                 os="linux", os_version="test", arch="x86_64",
                 detected_at=datetime.now(UTC),
-                capabilities=[Capability(id="terminal.host", label="Terminal", status="ready", provider="pty")],
+                capabilities=[Capability(id="terminal.host", label="Terminal",
+                        status="ready", provider="pty")],
             )
             return manifest
 
     class FakeWS:
         class State:
             capabilities = FakeStore()
-            terminal_shell = lambda self=None: py("print(input().upper())")
+            def terminal_shell(self=None):
+                return py("print(input().upper())")
         app = type("A", (), {"state": State()})()
 
     return FakeWS
@@ -438,17 +440,17 @@ def _terminal_ws() -> type:
 def test_plan_drops_root_when_root(client_for, monkeypatch) -> None:
     from athena.host_user import HostUser
 
-    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    user = HostUser("alice", 1234, 5678, "alice", Path("/home/alice"), "/bin/bash")
     monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: user)
     monkeypatch.setattr("os.geteuid", lambda: 0)
-    from athena.api.terminal import _plan
+    from athena.api.terminal import Closed, _plan
 
     plan = asyncio.run(_plan(_terminal_ws(), "host"))
     assert plan.drop_to is user
     monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: None)
     import pytest as _pytest
 
-    with _pytest.raises(Exception):
+    with _pytest.raises(Closed):
         asyncio.run(_plan(_terminal_ws(), "host"))
 
 

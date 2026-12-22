@@ -12,7 +12,7 @@ from alembic.config import Config
 from sqlalchemy import Engine, event
 from sqlmodel import Session, create_engine
 
-from athena.host_user import make_private, prepare_data_dir
+from athena.host_user import prepare_data_dir
 
 log = logging.getLogger(__name__)
 

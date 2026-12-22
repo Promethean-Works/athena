@@ -11,12 +11,12 @@ The record is written by `athena service install` when it runs as root with a us
 user": it must not invent one, and the terminal refuses to open.
 """
 
+import contextlib
+import grp
 import json
 import logging
 import os
 import pwd
-import grp
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -147,10 +147,8 @@ def write_host_user_record(user: HostUser, path: Path | None = None) -> Path:
     path = path or HOST_USER_RECORD
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(user.as_dict(), indent=2) + "\n", encoding="utf-8")
-    try:
+    with contextlib.suppress(OSError):
         os.chmod(path, 0o644)
-    except OSError:
-        pass
     return path
 
 
@@ -259,11 +257,9 @@ def prepare_data_dir(data_dir: Path) -> None:
         except OSError as exc:
             log.warning("couldn't chown %s to %s: %s", data_dir, user.username, exc)
             return
-    try:
+    with contextlib.suppress(OSError):
         os.chmod(data_dir, DATA_ROOT_MODE)
-    except OSError:
-        pass
-    for name, is_dir in (("logs", True), ("updates", True), ("rclone", True), ("backup", True)):
+    for name, _is_dir in (("logs", True), ("updates", True), ("rclone", True), ("backup", True)):
         path = data_dir / name
         if path.is_dir():
             make_private(path, directory=True)

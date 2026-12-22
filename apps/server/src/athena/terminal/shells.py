@@ -21,10 +21,7 @@ def host_shell(user=None) -> list[str]:
     try:
         import pwd
 
-        if user is not None:
-            shell = user.shell
-        else:
-            shell = pwd.getpwuid(os.getuid()).pw_shell
+        shell = user.shell if user is not None else pwd.getpwuid(os.getuid()).pw_shell
     except (ImportError, KeyError, AttributeError):
         shell = os.environ.get("SHELL", "")
     if not shell or not os.access(shell, os.X_OK) or shell.endswith(("/nologin", "/false")):

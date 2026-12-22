@@ -169,7 +169,8 @@ def _service(args: argparse.Namespace) -> int:
 
     try:
         if args.service_command == "install":
-            if sys.platform.startswith("linux") and os.geteuid() != 0 and not args.dry_run:  # type: ignore[attr-defined]
+            _linux = sys.platform.startswith("linux")
+            if _linux and os.geteuid() != 0 and not args.dry_run:  # type: ignore[attr-defined]
                 print(
                     "error: on Linux the Athena service is installed as root (use sudo)",
                     file=sys.stderr,
@@ -192,7 +193,9 @@ def _service(args: argparse.Namespace) -> int:
             if user and not group:
                 import pwd
 
-                group = pwd.getpwnam(user).pw_name and __import__("grp").getgrgid(pwd.getpwnam(user).pw_gid).gr_name
+                _grp = __import__("grp")
+                _pw = pwd.getpwnam(user)
+                group = _grp.getgrgid(_pw.pw_gid).gr_name
             supplementary = ("docker",) if user else ()
             # Record the installing user so a root Athena can drop the terminal and
             # chown data to them.
@@ -846,7 +849,7 @@ def build_parser() -> argparse.ArgumentParser:
     install = service_sub.add_parser("install", help="register Athena to start automatically")
     install.add_argument("--data-dir", type=Path, default=default_data_dir())
     install.add_argument("--port", type=int, help="save it as server.port in athena.json")
-    install.add_argument("--user", help="Linux: run the service as this user (default: the installing user)")
+    install.add_argument("--user", help="Linux: run the service as this user")
     install.add_argument("--group", help="Linux: the service's primary group")
     install.add_argument("--dry-run", action="store_true")
     uninstall = service_sub.add_parser("uninstall", help="remove the registration")
