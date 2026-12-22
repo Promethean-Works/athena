@@ -1,9 +1,11 @@
 "use client"
 
 import * as React from "react"
+import { PlusIcon, Trash2Icon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import { api, errorMessage, type Schemas } from "@workspace/api-client"
+import { Button } from "@workspace/ui/components/button"
 import {
   Card,
   CardContent,
@@ -15,20 +17,35 @@ import {
   Field,
   FieldContent,
   FieldDescription,
-  FieldGroup,
   FieldLabel,
+  FieldSeparator,
 } from "@workspace/ui/components/field"
+import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
+import { toast } from "@workspace/ui/components/toast"
+
+import { useAuth } from "@/components/auth-provider"
+import { patchSystemSettings } from "@/components/settings/system-settings"
 
 type SystemSettings = Schemas["SystemSettings"]
 type TunnelStatus = Schemas["TunnelStatusResponse"]
 
-/** Settings → System: read-only view of the routes Caddy serves (path → target). */
+/** Settings → Caddy routes: editable view of the routes the local Caddy reverse
+ * proxy forwards (path → target). Path-based routing is shared by every tunnel
+ * provider, so it's configured here rather than on the Remote access card. */
 export function CaddyMappingsCard() {
   const { t } = useTranslation("settings")
+  const { user } = useAuth()
+  const canEdit = user.is_admin
   const [settings, setSettings] = React.useState<SystemSettings | null>(null)
   const [status, setStatus] = React.useState<TunnelStatus | null>(null)
   const [error, setError] = React.useState<string | null>(null)
+  const [saving, setSaving] = React.useState(false)
+  // Typed fields stay a draft until Save: typing used to send a request per
+  // keystroke and lock the field while each one ran.
+  const [athenaPath, setAthenaPath] = React.useState("")
+  const [ports, setPorts] = React.useState<Record<string, string>>({})
+  const [paths, setPaths] = React.useState<Record<string, string>>({})
 
   React.useEffect(() => {
     let cancelled = false
@@ -38,8 +55,21 @@ export function CaddyMappingsCard() {
         api.GET("/api/tunnel/status"),
       ])
       if (cancelled) return
-      if (settingsRes.data) setSettings(settingsRes.data)
-      else setError(errorMessage(settingsRes.error))
+      if (settingsRes.data) {
+        const data = settingsRes.data
+        setSettings(data)
+        setAthenaPath(data.athena_path ?? "")
+        setPorts(
+          Object.fromEntries(
+            Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)]),
+          ),
+        )
+        setPaths(
+          Object.fromEntries(
+            Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v]),
+          ),
+        )
+      } else setError(errorMessage(settingsRes.error))
       if (statusRes.data) setStatus(statusRes.data)
     }
     load()
@@ -48,35 +78,97 @@ export function CaddyMappingsCard() {
     }
   }, [])
 
-  if (settings === null || status === null) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("caddyMappings.title")}</CardTitle>
-          <CardDescription>{t("caddyMappings.description")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-12 w-full" />
-        </CardContent>
-      </Card>
+  const sameJson = (a: unknown, b: unknown) =>
+    JSON.stringify(a) === JSON.stringify(b)
+
+  const portsMap: Record<string, number> = {}
+  let portsValid = true
+  for (const [hostname, value] of Object.entries(ports)) {
+    const n = Number(value)
+    if (!Number.isInteger(n) || n < 1 || n > 65535) {
+      portsValid = false
+      continue
+    }
+    portsMap[hostname] = n
+  }
+  const pathsMap: Record<string, string> = {}
+  let pathsValid = true
+  for (const [path, target] of Object.entries(paths)) {
+    if (!path || !target) {
+      pathsValid = false
+      continue
+    }
+    if (!path.startsWith("/") || path.endsWith("/") || path.includes("..")) {
+      pathsValid = false
+      continue
+    }
+    pathsMap[path] = target
+  }
+  const dirty =
+    settings !== null &&
+    (athenaPath !== (settings.athena_path ?? "") ||
+      !sameJson(portsMap, settings.tunnel_ports ?? {}) ||
+      !sameJson(pathsMap, settings.tunnel_paths ?? {}))
+
+  async function saveDraft() {
+    if (!portsValid || !pathsValid) return
+    const data = await save(
+      {
+        athena_path: athenaPath,
+        tunnel_ports: portsMap,
+        tunnel_paths: pathsMap,
+      },
+      t("tunnel.saveChanges"),
     )
+    if (data) {
+      setAthenaPath(data.athena_path ?? "")
+      setPorts(
+        Object.fromEntries(
+          Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)]),
+        ),
+      )
+      setPaths(
+        Object.fromEntries(
+          Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v]),
+        ),
+      )
+    }
   }
 
-  const routes: { path: string; target: string }[] = []
-  if (settings.athena_path) {
-    routes.push({
-      path: settings.athena_path,
-      target: t("caddyMappings.target.athena"),
-    })
+  async function save(
+    next: Partial<SystemSettings>,
+    message: string
+  ): Promise<SystemSettings | null> {
+    if (!settings) return null
+    setSaving(true)
+    const { data, error } = await patchSystemSettings(next)
+    setSaving(false)
+    if (!data) {
+      toast.add({
+        type: "error",
+        title: t("tunnel.saveFailed"),
+        description: errorMessage(error),
+      })
+      return null
+    }
+    setSettings(data)
+    toast.add({ type: "success", title: message })
+    return data
   }
-  for (const [path, target] of Object.entries(settings.tunnel_paths)) {
-    routes.push({ path, target: resolveTarget(target) })
-  }
-  for (const [hostname, port] of Object.entries(settings.tunnel_ports)) {
-    routes.push({
-      path: hostname || t("caddyMappings.path.default"),
-      target: t("caddyMappings.target.port", { port }),
-    })
+
+  function loadDraft() {
+    if (!settings) return
+    setAthenaPath(settings.athena_path ?? "")
+    setPorts(
+      Object.fromEntries(
+        Object.entries(settings.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)]),
+      ),
+    )
+    setPaths(
+      Object.fromEntries(
+        Object.entries(settings.tunnel_paths ?? {}).map(([k, v]) => [k, v]),
+      ),
+    )
   }
 
   return (
@@ -86,26 +178,160 @@ export function CaddyMappingsCard() {
         <CardDescription>{t("caddyMappings.description")}</CardDescription>
       </CardHeader>
       <CardContent>
-        {error !== null ? (
+        {settings === null || status === null ? (
+          <Skeleton className="h-12 w-full" />
+        ) : error !== null ? (
           <FieldDescription className="text-destructive">{error}</FieldDescription>
-        ) : routes.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
-            {t("caddyMappings.none")}
-          </p>
         ) : (
-          <FieldGroup>
-            {routes.map((route, idx) => (
-              <Field key={idx} orientation="horizontal">
-                <FieldContent>
-                  <FieldLabel htmlFor={`caddy-path-${idx}`}>
-                    {route.path}
-                  </FieldLabel>
-                  <FieldDescription className="font-mono text-sm">
-                    {route.target}
-                  </FieldDescription>
-                </FieldContent>
-              </Field>
-            ))}
+          <>
+            <Field orientation="vertical">
+              <FieldContent>
+                <FieldLabel htmlFor="caddy-athena-path">
+                  {t("tunnel.paths.athena")}
+                </FieldLabel>
+                <FieldDescription>{t("tunnel.paths.athenaHelp")}</FieldDescription>
+              </FieldContent>
+              <Input
+                id="caddy-athena-path"
+                placeholder="/athena"
+                value={athenaPath}
+                onChange={(e) => setAthenaPath(e.target.value)}
+                disabled={!canEdit || saving}
+                className="w-48"
+              />
+            </Field>
+
+            <FieldSeparator />
+            <Field orientation="vertical">
+              <FieldContent>
+                <FieldLabel>{t("tunnel.port.label")}</FieldLabel>
+                <FieldDescription>{t("tunnel.port.help")}</FieldDescription>
+              </FieldContent>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                {Object.entries(ports).map(([hostname, value]) => (
+                  <div key={hostname} className="flex gap-2 min-w-0">
+                    <Input
+                      id={`caddy-port-host-${hostname || "default"}`}
+                      placeholder={t("tunnel.port.placeholderHost")}
+                      value={hostname}
+                      onChange={(e) =>
+                        setPorts({ ...ports, [e.target.value]: value })
+                      }
+                      disabled={!canEdit || saving}
+                      className="flex-1"
+                    />
+                    <Input
+                      id={`caddy-port-port-${hostname || "default"}`}
+                      inputMode="numeric"
+                      value={value}
+                      onChange={(e) =>
+                        setPorts({ ...ports, [hostname]: e.target.value })
+                      }
+                      disabled={!canEdit || saving}
+                      aria-invalid={
+                        !Number.isInteger(Number(value)) ||
+                        Number(value) < 1 ||
+                        Number(value) > 65535
+                      }
+                      className="w-24"
+                    />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        const next = { ...ports }
+                        delete next[hostname]
+                        setPorts(next)
+                      }}
+                      disabled={!canEdit || saving || Object.keys(ports).length === 1}
+                      aria-label={t("tunnel.port.remove")}
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    const next = { ...ports }
+                    next[String(Object.keys(next).length)] = ""
+                    setPorts(next)
+                  }}
+                  disabled={!canEdit || saving}
+                  aria-label={t("tunnel.port.add")}
+                >
+                  <PlusIcon />
+                </Button>
+              </div>
+              <FieldDescription className="text-sm">
+                {t("tunnel.port.description")}
+              </FieldDescription>
+            </Field>
+
+            <FieldSeparator />
+            <Field orientation="vertical">
+              <FieldContent>
+                <FieldLabel>{t("tunnel.paths.custom")}</FieldLabel>
+                <FieldDescription>{t("tunnel.paths.customHelp")}</FieldDescription>
+              </FieldContent>
+              <div className="flex flex-col gap-2">
+                {Object.entries(paths).map(([path, target]) => (
+                  <div key={path} className="flex items-center gap-2 min-w-0">
+                    <Input
+                      id={`caddy-custom-path-p-${path}`}
+                      placeholder={t("tunnel.paths.pathPlaceholder")}
+                      value={path}
+                      onChange={(e) => {
+                        const next = { ...paths }
+                        delete next[path]
+                        next[e.target.value] = target
+                        setPaths(next)
+                      }}
+                      disabled={!canEdit || saving}
+                      className="flex-1 max-w-[160px]"
+                    />
+                    <Input
+                      id={`caddy-custom-path-t-${path}`}
+                      placeholder={t("tunnel.paths.targetPlaceholder")}
+                      value={target}
+                      onChange={(e) =>
+                        setPaths({ ...paths, [path]: e.target.value })
+                      }
+                      disabled={!canEdit || saving}
+                      className="flex-1"
+                    />
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => {
+                        const next = { ...paths }
+                        delete next[path]
+                        setPaths(next)
+                      }}
+                      disabled={!canEdit || saving}
+                      aria-label="Remove path"
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  </div>
+                ))}
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => {
+                    const next = { ...paths }
+                    next[`custom-${Object.keys(next).length}`] = ""
+                    setPaths(next)
+                  }}
+                  disabled={!canEdit || saving}
+                  aria-label={t("tunnel.paths.add")}
+                >
+                  <PlusIcon />
+                </Button>
+              </div>
+            </Field>
+
             {status.proxy_url && (
               <Field orientation="horizontal">
                 <FieldContent>
@@ -118,15 +344,23 @@ export function CaddyMappingsCard() {
                 </FieldContent>
               </Field>
             )}
-          </FieldGroup>
+
+            {dirty && canEdit && !saving && (
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={loadDraft}>
+                  {t("tunnel.discard")}
+                </Button>
+                <Button
+                  onClick={() => void saveDraft()}
+                  disabled={!portsValid || !pathsValid}
+                >
+                  {t("tunnel.saveChanges")}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
   )
-}
-
-function resolveTarget(target: string): string {
-  if (target === "athena") return "Athena"
-  if (target.startsWith("app:")) return `App: ${target.slice(4)}`
-  return target
 }
