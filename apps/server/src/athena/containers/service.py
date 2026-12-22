@@ -100,7 +100,11 @@ def list_containers(runtime: Runtime) -> list[ContainerOut]:
 
 def container_stats(runtime: Runtime, ref: str | None = None) -> list[ContainerStatsOut]:
     try:
-        stats = runtime.client().container.stats(all=True) if ref is None else runtime.client().container.stats(ref)
+        stats = (
+            runtime.client().container.stats(all=True)
+            if ref is None
+            else runtime.client().container.stats(ref)
+        )
     except DockerException as exc:
         raise ContainerError(_message(exc)) from exc
     out: list[ContainerStatsOut] = []
