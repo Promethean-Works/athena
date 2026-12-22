@@ -30,11 +30,8 @@ from athena.containers.service import (
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
-<<<<<<< HEAD
-    ImageOut,
-=======
     ContainerStatsOut,
->>>>>>> origin/main
+    ImageOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -224,7 +221,6 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-<<<<<<< HEAD
 # ---------------------------------------------------------------- images
 
 
@@ -266,7 +262,6 @@ async def prune_container_images(runtime: RuntimeDep, user: Authed, db: DbSessio
     count = await _call(service.prune_images, runtime)
     audit.record(db, user.user.username, "container.image.prune", str(count))
     return {"removed": count}
-=======
 # ---------------------------------------------------------------- stats
 
 
@@ -278,7 +273,7 @@ async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
 @router.get("/{ref}/stats", operation_id="getContainerStats")
 async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
     return await _call(service.container_stats, runtime, ref)
->>>>>>> origin/main
+
 
 
 # ---------------------------------------------------------------- runtime
