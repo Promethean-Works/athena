@@ -30,6 +30,7 @@ from athena.containers.service import (
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+    ContainerStatsOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -196,6 +197,19 @@ async def stream_logs(
                 await proc.wait()
 
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+# ---------------------------------------------------------------- stats
+
+
+@router.get("/stats", operation_id="listContainerStats")
+async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime)
+
+
+@router.get("/{ref}/stats", operation_id="getContainerStats")
+async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime, ref)
 
 
 # ---------------------------------------------------------------- runtime
