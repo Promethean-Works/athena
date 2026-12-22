@@ -18,7 +18,7 @@ _REF_RE = re.compile(CONTAINER_REF)
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
 
-Action = Literal["start", "stop", "restart"]
+Action = Literal["start", "stop", "restart", "pause", "unpause", "kill"]
 
 
 class ContainerOut(BaseModel):
@@ -35,6 +35,18 @@ class ContainerOut(BaseModel):
     project: str | None
     """Compose project, if the container belongs to one."""
     service: str | None
+
+
+class ContainerStatsOut(BaseModel):
+    name: str
+    cpu_percentage: float
+    memory_used: int
+    memory_limit: int
+    memory_percentage: float
+    net_download: int
+    net_upload: int
+    block_read: int
+    block_write: int
 
 
 class ContainerError(RuntimeError):
@@ -87,6 +99,35 @@ def list_containers(runtime: Runtime) -> list[ContainerOut]:
     return sorted((to_out(c) for c in containers), key=lambda c: (c.project or "~", c.name))
 
 
+def container_stats(runtime: Runtime, ref: str | None = None) -> list[ContainerStatsOut]:
+    try:
+        stats = (
+            runtime.client().container.stats(all=True)
+            if ref is None
+            else runtime.client().container.stats(ref)
+        )
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    out: list[ContainerStatsOut] = []
+    for s in stats:
+        if ref is not None and s.container_name.lstrip("/") != ref and s.container_id[:12] != ref:
+            continue
+        out.append(
+            ContainerStatsOut(
+                name=s.container_name.lstrip("/"),
+                cpu_percentage=s.cpu_percentage,
+                memory_used=s.memory_used,
+                memory_limit=s.memory_limit,
+                memory_percentage=s.memory_percentage,
+                net_download=s.net_download,
+                net_upload=s.net_upload,
+                block_read=s.block_read,
+                block_write=s.block_write,
+            )
+        )
+    return out
+
+
 def get_container(runtime: Runtime, ref: str) -> ContainerOut:
     try:
         return to_out(runtime.client().container.inspect(check_ref(ref)))
@@ -99,9 +140,14 @@ def get_container(runtime: Runtime, ref: str) -> ContainerOut:
 def act(runtime: Runtime, ref: str, action: Action) -> ContainerOut:
     containers = runtime.client().container
     try:
-        {"start": containers.start, "stop": containers.stop, "restart": containers.restart}[action](
-            check_ref(ref)
-        )
+        {
+            "start": containers.start,
+            "stop": containers.stop,
+            "restart": containers.restart,
+            "pause": containers.pause,
+            "unpause": containers.unpause,
+            "kill": containers.kill,
+        }[action](check_ref(ref))
     except NoSuchContainer as exc:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:
