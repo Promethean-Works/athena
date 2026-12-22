@@ -51,22 +51,28 @@ def _systemd_quote(arg: str) -> str:
 def systemd_unit(spec: ServiceSpec) -> str:
     argv = [_posix(spec.python), *_serve_args(spec, posix=True)]
     exec_start = " ".join(_systemd_quote(a) for a in argv)
-    return f"""[Unit]
-Description=Athena home server
-Documentation=https://github.com/Promethean-Works/athena
-After=network-online.target docker.service
-Wants=network-online.target
-
-[Service]
-Type=simple
-ExecStart={exec_start}
-Restart=on-failure
-RestartSec=5
-Environment=PYTHONUNBUFFERED=1
-
-[Install]
-WantedBy=multi-user.target
-"""
+    lines = [
+        "[Unit]",
+        "Description=Athena home server",
+        "Documentation=https://github.com/Promethean-Works/athena",
+        "After=network-online.target docker.service",
+        "Wants=network-online.target",
+        "",
+        "[Service]",
+        "Type=simple",
+        f"ExecStart={exec_start}",
+        "Restart=on-failure",
+        "RestartSec=5",
+        "Environment=PYTHONUNBUFFERED=1",
+    ]
+    if spec.user:
+        lines.append(f"User={spec.user}")
+    if spec.group:
+        lines.append(f"Group={spec.group}")
+    if spec.supplementary_groups:
+        lines.append(f"SupplementaryGroups={' '.join(spec.supplementary_groups)}")
+    lines += ["", "[Install]", "WantedBy=multi-user.target", ""]
+    return "\n".join(lines)
 
 
 def _linux_install(spec: ServiceSpec) -> Plan:
