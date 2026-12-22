@@ -54,3 +54,4 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 ## Blockers
 
 - None. The first release (release-please PR #3, `RELEASE_PLEASE_TOKEN` is set) is on hold: the maintainer merges it once every Must item in `docs/plans/release-0.1.0.md` is ticked. Agents: don't merge it or turn on its auto-merge
+- Tunnel custom-path focus loss + installed app paths not saving: fixed in `apps/web/components/settings/tunnel-card.tsx` (stable row ids so typing doesn't remount; `/apps/<name>` routes derived for app targets). PR #431 open, auto-merge on. Not browser-verified yet.
