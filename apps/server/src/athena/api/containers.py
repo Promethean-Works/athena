@@ -105,6 +105,7 @@ async def restart_container(
 ) -> ContainerOut:
     return await _act(ref, "restart", runtime, user, db)
 
+
 @router.post("/{ref}/pause", operation_id="pauseContainer")
 async def pause_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
@@ -124,7 +125,6 @@ async def kill_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "kill", runtime, user, db)
-
 
 
 @router.delete("/{ref}", operation_id="removeContainer", status_code=status.HTTP_204_NO_CONTENT)
