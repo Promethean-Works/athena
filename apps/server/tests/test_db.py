@@ -51,3 +51,86 @@ def test_database_files_are_private_to_their_owner(tmp_path) -> None:
         assert stat.S_IMODE(extra.stat().st_mode) & 0o077 == 0, extra.name
     fresh = Database(tmp_path / "made" / "athena.db")
     assert stat.S_IMODE(fresh.engine.url.database and (tmp_path / "made").stat().st_mode) == 0o700
+
+
+def test_private_chowns_data_dir_to_current_user(tmp_path, monkeypatch) -> None:
+    """The data dir a container mounts must be writable by the user Athena runs
+    as, so match it to that user — including when the dir already exists."""
+    import os
+    import sys
+
+    import pytest
+
+    from athena.db.engine import _private
+
+    if sys.platform == "win32":
+        pytest.skip("POSIX permissions")
+
+    captured: dict[str, tuple[int, int]] = {}
+
+    def fake_chown(path, uid, gid):
+        captured["args"] = (uid, gid)
+
+    monkeypatch.setattr(os, "getuid", lambda: 1000)
+    monkeypatch.setattr(os, "getgid", lambda: 1000)
+    monkeypatch.setattr(os, "chown", fake_chown)
+
+    path = tmp_path / "existing-data" / "athena.db"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"")
+    _private(path)
+    assert captured["args"] == (1000, 1000)
+
+
+def test_private_chowns_data_dir_to_1000_when_running_as_root(tmp_path, monkeypatch) -> None:
+    """On Linux the systemd service runs as root; a root-owned data dir can't be
+    written by containers that drop to a regular user (UID 1000), so fall back to
+    the usual first user, matching what @uid/@gid resolve to."""
+    import os
+    import sys
+
+    import pytest
+
+    from athena.db.engine import _private
+
+    if sys.platform == "win32":
+        pytest.skip("POSIX permissions")
+
+    captured: dict[str, tuple[int, int]] = {}
+
+    def fake_chown(path, uid, gid):
+        captured["args"] = (uid, gid)
+
+    monkeypatch.setattr(os, "getuid", lambda: 0)
+    monkeypatch.setattr(os, "getgid", lambda: 0)
+    monkeypatch.setattr(os, "chown", fake_chown)
+
+    path = tmp_path / "existing-data" / "athena.db"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"")
+    _private(path)
+    assert captured["args"] == (1000, 1000)
+
+
+def test_private_without_chown_still_works(tmp_path, monkeypatch) -> None:
+    """A missing chown (e.g. Windows) must not break startup."""
+    import os
+    import sys
+
+    import pytest
+
+    from athena.db.engine import Database, _private
+
+    if sys.platform == "win32":
+        pytest.skip("POSIX permissions")
+
+    monkeypatch.setattr(os, "getuid", None)
+    monkeypatch.setattr(os, "getgid", None)
+    monkeypatch.setattr(os, "chown", None)
+
+    path = tmp_path / "existing-data" / "athena.db"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(b"")
+    _private(path)
+    db = Database(path)
+    db.migrate()
