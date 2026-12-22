@@ -31,6 +31,7 @@ from athena.containers.service import (
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+    ContainerStatsOut,
     VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
@@ -106,6 +107,27 @@ async def restart_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "restart", runtime, user, db)
+
+
+@router.post("/{ref}/pause", operation_id="pauseContainer")
+async def pause_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    return await _act(ref, "pause", runtime, user, db)
+
+
+@router.post("/{ref}/unpause", operation_id="unpauseContainer")
+async def unpause_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    return await _act(ref, "unpause", runtime, user, db)
+
+
+@router.post("/{ref}/kill", operation_id="killContainer")
+async def kill_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    return await _act(ref, "kill", runtime, user, db)
 
 
 @router.delete("/{ref}", operation_id="removeContainer", status_code=status.HTTP_204_NO_CONTENT)
@@ -247,6 +269,20 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
 
 
 # ---------------------------------------------------------------- runtime
+
+# ---------------------------------------------------------------- stats
+
+
+@router.get("/stats", operation_id="listContainerStats")
+async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime)
+
+
+@router.get("/{ref}/stats", operation_id="getContainerStats")
+async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime, ref)
+
+
 
 # ---------------------------------------------------------------- runtime
 
