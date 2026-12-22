@@ -165,7 +165,12 @@ def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeO
         v = runtime.client().volume.create(name, driver=driver)
     except DockerException as exc:
         raise VolumeError(_message(exc)) from exc
-    return VolumeOut(name=v.name, driver=v.driver or driver, mountpoint=v.mountpoint or "", scope=v.scope or "local")
+    return VolumeOut(
+        name=v.name,
+        driver=v.driver or driver,
+        mountpoint=v.mountpoint or "",
+        scope=v.scope or "local",
+    )
 
 
 def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:

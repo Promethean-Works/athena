@@ -27,10 +27,10 @@ from athena.containers.runtime import (
 )
 from athena.containers.service import (
     CONTAINER_REF,
+    VOLUME_REF,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
-    VOLUME_REF,
     VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
@@ -223,7 +223,9 @@ async def create_container_volume(
     return result
 
 
-@router.delete("/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT
+)
 async def delete_container_volume(
     name: Annotated[str, Path(pattern=VOLUME_REF, max_length=255)],
     runtime: RuntimeDep,
@@ -242,6 +244,8 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
     count = await _call(service.prune_volumes, runtime)
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
+
+
 # ---------------------------------------------------------------- runtime
 
 # ---------------------------------------------------------------- runtime
