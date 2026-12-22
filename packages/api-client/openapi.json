@@ -1046,6 +1046,140 @@
         }
       }
     },
+    "/api/containers/images": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Images",
+        "operationId": "listContainerImages",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImageOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainerimages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images/pull": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Pull Container Image",
+        "operationId": "pullContainerImage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagePullIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images/{ref}": {
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Remove Container Image",
+        "operationId": "removeContainerImage",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Force"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images/prune": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Prune Container Images",
+        "operationId": "pruneContainerImages",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Prunecontainerimages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/onboarding": {
       "get": {
         "tags": [
@@ -10833,6 +10967,58 @@
           "dns_providers"
         ],
         "title": "HttpsStatus"
+      },
+      "ImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "repo_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Repo Tags"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "repo_tags",
+          "size",
+          "created"
+        ],
+        "title": "ImageOut"
+      },
+      "ImagePullIn": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref"
+        ],
+        "title": "ImagePullIn"
       },
       "InstallableOut": {
         "properties": {

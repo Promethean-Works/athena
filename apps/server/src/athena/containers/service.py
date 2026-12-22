@@ -36,6 +36,76 @@ class ContainerOut(BaseModel):
     service: str | None
 
 
+class ImageOut(BaseModel):
+    id: str
+    repo_tags: list[str]
+    size: int
+    created: datetime | None
+
+
+class ImageError(RuntimeError):
+    pass
+
+
+class ImageNotFoundError(ImageError):
+    pass
+
+
+IMAGE_REF = r"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,254}$"
+_IMAGE_REF_RE = re.compile(IMAGE_REF)
+
+
+def check_image(ref: str) -> str:
+    if not _IMAGE_REF_RE.match(ref):
+        raise ImageNotFoundError(f"Invalid image reference: {ref!r}")
+    return ref
+
+
+def list_images(runtime: Runtime) -> list[ImageOut]:
+    try:
+        images = runtime.client().image.list()
+    except DockerException as exc:
+        raise ImageError(_message(exc)) from exc
+    out: list[ImageOut] = []
+    for img in images:
+        out.append(
+            ImageOut(
+                id=img.id[:12],
+                repo_tags=img.repo_tags or [],
+                size=img.size or 0,
+                created=img.created,
+            )
+        )
+    return sorted(out, key=lambda i: (i.repo_tags[0] if i.repo_tags else "~",))
+
+
+def pull_image(runtime: Runtime, ref: str) -> ImageOut:
+    try:
+        img = runtime.client().image.pull(ref)
+    except DockerException as exc:
+        raise ImageError(_message(exc)) from exc
+    return ImageOut(
+        id=img.id[:12],
+        repo_tags=img.repo_tags or [ref],
+        size=img.size or 0,
+        created=img.created,
+    )
+
+
+def remove_image(runtime: Runtime, ref: str, force: bool = False) -> None:
+    try:
+        runtime.client().image.remove(check_image(ref), force=force)
+    except DockerException as exc:
+        raise ImageError(_message(exc)) from exc
+
+
+def prune_images(runtime: Runtime) -> int:
+    try:
+        return runtime.client().image.prune()
+    except DockerException as exc:
+        raise ImageError(_message(exc)) from exc
+
+
 class ContainerError(RuntimeError):
     pass
 

@@ -30,6 +30,7 @@ from athena.containers.service import (
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+    ImageOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -197,6 +198,40 @@ async def stream_logs(
 
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
+
+# ---------------------------------------------------------------- images
+
+
+@router.get("/images", operation_id="listContainerImages")
+async def list_container_images(runtime: RuntimeDep) -> list[ImageOut]:
+    return await _call(service.list_images, runtime)
+
+
+class ImagePullIn(BaseModel):
+    ref: str
+
+
+@router.post("/images/pull", operation_id="pullContainerImage")
+async def pull_container_image(body: ImagePullIn, runtime: RuntimeDep, user: Authed, db: DbSession) -> ImageOut:
+    _require_admin(user)
+    result = await _call(service.pull_image, runtime, body.ref)
+    audit.record(db, user.user.username, "container.image.pull", body.ref)
+    return result
+
+
+@router.delete("/images/{ref:path}", operation_id="removeContainerImage", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_container_image(ref: str, runtime: RuntimeDep, user: Authed, db: DbSession, force: bool = False) -> None:
+    _require_admin(user)
+    await _call(service.remove_image, runtime, ref, force)
+    audit.record(db, user.user.username, "container.image.remove", ref)
+
+
+@router.post("/images/prune", operation_id="pruneContainerImages")
+async def prune_container_images(runtime: RuntimeDep, user: Authed, db: DbSession) -> dict:
+    _require_admin(user)
+    count = await _call(service.prune_images, runtime)
+    audit.record(db, user.user.username, "container.image.prune", str(count))
+    return {"removed": count}
 
 # ---------------------------------------------------------------- runtime
 
