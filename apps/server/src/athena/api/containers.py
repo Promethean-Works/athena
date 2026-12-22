@@ -31,7 +31,11 @@ from athena.containers.service import (
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+<<<<<<< HEAD
     NetworkOut,
+=======
+    ContainerStatsOut,
+>>>>>>> origin/main
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -107,6 +111,27 @@ async def restart_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "restart", runtime, user, db)
+
+
+@router.post("/{ref}/pause", operation_id="pauseContainer")
+async def pause_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    return await _act(ref, "pause", runtime, user, db)
+
+
+@router.post("/{ref}/unpause", operation_id="unpauseContainer")
+async def unpause_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    return await _act(ref, "unpause", runtime, user, db)
+
+
+@router.post("/{ref}/kill", operation_id="killContainer")
+async def kill_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    return await _act(ref, "kill", runtime, user, db)
 
 
 @router.delete("/{ref}", operation_id="removeContainer", status_code=status.HTTP_204_NO_CONTENT)
@@ -201,6 +226,7 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+<<<<<<< HEAD
 # ---------------------------------------------------------------- networks
 
 
@@ -289,6 +315,19 @@ async def detach_container_network(
     _require_admin(user)
     await _call(service.detach_network, runtime, ref, name)
     audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
+=======
+# ---------------------------------------------------------------- stats
+
+
+@router.get("/stats", operation_id="listContainerStats")
+async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime)
+
+
+@router.get("/{ref}/stats", operation_id="getContainerStats")
+async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime, ref)
+>>>>>>> origin/main
 
 
 # ---------------------------------------------------------------- runtime
