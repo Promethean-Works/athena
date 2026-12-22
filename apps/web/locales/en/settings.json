@@ -256,7 +256,7 @@
   },
   "caddyMappings": {
     "title": "Caddy routes",
-    "description": "The paths the local Caddy reverse proxy forwards, and where each one goes. Configured under Remote access → paths.",
+    "description": "The paths the local Caddy reverse proxy forwards, and where each one goes. Path-based routing is shared by every tunnel provider, so it's configured here.",
     "none": "No routes configured.",
     "proxyUrl": "Local proxy URL",
     "path": {
