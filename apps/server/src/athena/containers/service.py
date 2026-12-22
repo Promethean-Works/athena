@@ -236,6 +236,71 @@ def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> No
         raise NetworkError(_message(exc)) from exc
 
 
+class VolumeOut(BaseModel):
+    name: str
+    driver: str
+    mountpoint: str
+    scope: str
+
+
+class VolumeError(RuntimeError):
+    pass
+
+
+class VolumeNotFoundError(VolumeError):
+    pass
+
+
+VOLUME_REF = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
+_VOLUME_REF_RE = re.compile(VOLUME_REF)
+
+
+def check_volume(ref: str) -> str:
+    if not _VOLUME_REF_RE.match(ref):
+        raise VolumeNotFoundError(f"Invalid volume reference: {ref!r}")
+    return ref
+
+
+def list_volumes(runtime: Runtime) -> list[VolumeOut]:
+    try:
+        volumes = runtime.client().volume.list()
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+    out: list[VolumeOut] = []
+    for v in volumes:
+        out.append(
+            VolumeOut(
+                name=v.name,
+                driver=v.driver or "local",
+                mountpoint=v.mountpoint or "",
+                scope=v.scope or "local",
+            )
+        )
+    return sorted(out, key=lambda v: v.name)
+
+
+def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeOut:
+    try:
+        v = runtime.client().volume.create(name, driver=driver)
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+    return VolumeOut(name=v.name, driver=v.driver or driver, mountpoint=v.mountpoint or "", scope=v.scope or "local")
+
+
+def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:
+    try:
+        runtime.client().volume.remove(check_volume(ref), force=force)
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+
+
+def prune_volumes(runtime: Runtime) -> int:
+    try:
+        return runtime.client().volume.prune()
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+
+
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
     try:
         text = runtime.client().container.logs(check_ref(ref), tail=tail, timestamps=False)
