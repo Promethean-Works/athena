@@ -1047,6 +1047,231 @@
       }
     },
     "/api/containers/stacks": {
+<<<<<<< HEAD
+=======
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Stacks",
+        "operationId": "listContainerStacks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StackOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainerstacks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/stacks/{project}/{action}": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Stack Action Route",
+        "operationId": "stackAction",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "start",
+                "stop",
+                "restart",
+                "pause",
+                "unpause",
+                "kill"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerOut"
+                  },
+                  "title": "Response Stackaction"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Volumes",
+        "operationId": "listContainerVolumes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VolumeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Create Container Volume",
+        "operationId": "createContainerVolume",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolumeCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes/{name}": {
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Delete Container Volume",
+        "operationId": "deleteContainerVolume",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Force"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes/prune": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Prune Container Volumes",
+        "operationId": "pruneContainerVolumes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Prunecontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/stats": {
+>>>>>>> 18efa79 (merge main and resolve conflicts)
       "get": {
         "tags": [
           "containers"
