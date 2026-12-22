@@ -65,7 +65,7 @@ run() {
     printf '  [dry-run] %s\n' "$*"
   else
     if [ "$OS" = linux ] && [ -n "${SUDO:-}" ]; then
-      "$SUDO" "$@"
+      "$SUDO" -E "$@"
     else
       "$@"
     fi
