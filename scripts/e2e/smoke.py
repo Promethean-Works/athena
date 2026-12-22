@@ -4,7 +4,7 @@
 # ///
 """Browser smoke test against an installed Athena (the service, not a dev server).
 
-    uv run scripts/e2e/smoke.py --url http://localhost:8420 --out e2e-out \\
+    uv run scripts/e2e/smoke.py --url http://localhost:80 --out e2e-out \\
         --expect terminal.host --expect containers
 
 The data dir must be fresh: it creates the admin through /setup. It checks:
@@ -101,7 +101,7 @@ def sign_in(page: Page, password: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://localhost:8420")
+    ap.add_argument("--url", default="http://localhost:80")
     ap.add_argument("--out", type=Path, default=Path("e2e-out"))
     ap.add_argument("--expect", action="append", default=[], help="capability id that must be ready")
     ap.add_argument("--timeout", type=float, default=120)
