@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-rc.13](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.12...v0.1.0-rc.13) (2026-12-22)
+
+
+### Bug Fixes
+
+* rework permissions so app data is shared across OS users ([#440](https://github.com/Promethean-Works/athena/issues/440)) ([7487206](https://github.com/Promethean-Works/athena/commit/74872069c6dea058b3abfcad8d144d2fc5f20a32))
+
 ## [0.1.0-rc.12](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.11...v0.1.0-rc.12) (2026-12-22)
 
 
