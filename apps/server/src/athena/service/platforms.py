@@ -71,6 +71,9 @@ def systemd_unit(spec: ServiceSpec) -> str:
         lines.append(f"Group={spec.group}")
     if spec.supplementary_groups:
         lines.append(f"SupplementaryGroups={' '.join(spec.supplementary_groups)}")
+    if spec.user:
+        lines.append("AmbientCapabilities=CAP_NET_BIND_SERVICE")
+        lines.append("CapabilityBoundingSet=CAP_NET_BIND_SERVICE")
     lines += ["", "[Install]", "WantedBy=multi-user.target", ""]
     return "\n".join(lines)
 
