@@ -1046,13 +1046,13 @@
         }
       }
     },
-    "/api/containers/networks": {
+    "/api/containers/stacks": {
       "get": {
         "tags": [
           "containers"
         ],
-        "summary": "List Container Networks",
-        "operationId": "listContainerNetworks",
+        "summary": "List Container Stacks",
+        "operationId": "listContainerStacks",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1060,110 +1060,46 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/NetworkOut"
+                    "$ref": "#/components/schemas/StackOut"
                   },
                   "type": "array",
-                  "title": "Response Listcontainernetworks"
+                  "title": "Response Listcontainerstacks"
                 }
               }
             }
           }
         }
-      },
+      }
+    },
+    "/api/containers/stacks/{project}/{action}": {
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Create Container Network",
-        "operationId": "createContainerNetwork",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkCreateIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetworkOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/networks/{name}": {
-      "delete": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Delete Container Network",
-        "operationId": "deleteContainerNetwork",
+        "summary": "Stack Action Route",
+        "operationId": "stackAction",
         "parameters": [
           {
-            "name": "name",
+            "name": "project",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Name"
+              "title": "Project"
             }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/{ref}/networks": {
-      "get": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Get Container Networks",
-        "operationId": "getContainerNetworks",
-        "parameters": [
           {
-            "name": "ref",
+            "name": "action",
             "in": "path",
             "required": true,
             "schema": {
+              "enum": [
+                "start",
+                "stop",
+                "restart"
+              ],
               "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
+              "title": "Action"
             }
           }
         ],
@@ -1173,104 +1109,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContainerNetworksOut"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerOut"
+                  },
+                  "title": "Response Stackaction"
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/{ref}/networks/{name}": {
-      "post": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Attach Container Network",
-        "operationId": "attachContainerNetwork",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Detach Container Network",
-        "operationId": "detachContainerNetwork",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          },
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -9833,30 +9679,6 @@
         ],
         "title": "ConfigStep"
       },
-      "ContainerNetworksOut": {
-        "properties": {
-          "networks": {
-            "items": {
-              "$ref": "#/components/schemas/NetworkOut"
-            },
-            "type": "array",
-            "title": "Networks"
-          },
-          "attached": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Attached"
-          }
-        },
-        "type": "object",
-        "required": [
-          "networks",
-          "attached"
-        ],
-        "title": "ContainerNetworksOut"
-      },
       "ContainerOut": {
         "properties": {
           "id": {
@@ -12387,74 +12209,6 @@
         ],
         "title": "NameIn"
       },
-      "NetworkCreateIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-            "title": "Name"
-          },
-          "driver": {
-            "type": "string",
-            "title": "Driver",
-            "default": "bridge"
-          },
-          "subnet": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subnet"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "NetworkCreateIn"
-      },
-      "NetworkOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "driver": {
-            "type": "string",
-            "title": "Driver"
-          },
-          "scope": {
-            "type": "string",
-            "title": "Scope"
-          },
-          "containers": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Containers"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "driver",
-          "scope",
-          "containers"
-        ],
-        "title": "NetworkOut"
-      },
       "NetworkSettings": {
         "properties": {
           "host": {
@@ -14697,6 +14451,32 @@
           "name"
         ],
         "title": "SourceIn"
+      },
+      "StackOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/ContainerOut"
+            },
+            "type": "array",
+            "title": "Containers"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "containers",
+          "status"
+        ],
+        "title": "StackOut"
       },
       "StartUpdate": {
         "properties": {
