@@ -1046,6 +1046,47 @@
         }
       }
     },
+    "/api/containers/run": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Run Container Route",
+        "operationId": "runContainer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunContainerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/onboarding": {
       "get": {
         "tags": [
@@ -13890,6 +13931,72 @@
         "type": "object",
         "title": "Retention",
         "description": "How many versions of each item a plan keeps (`restic forget --keep-\u2026`)."
+      },
+      "RunContainerIn": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ports"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Env"
+          },
+          "networks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "RunContainerIn"
       },
       "RuntimeInstallIn": {
         "properties": {
