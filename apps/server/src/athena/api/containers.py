@@ -198,6 +198,22 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
+# ---------------------------------------------------------------- recreate
+
+
+class RecreateIn(BaseModel):
+    image: str | None = None
+
+
+@router.post("/{ref}/recreate", operation_id="recreateContainer")
+async def recreate_container_route(
+    ref: ContainerRef, body: RecreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(service.recreate_container, runtime, ref, body.image)
+    audit.record(db, user.user.username, "container.recreate", ref)
+    return result
+
 # ---------------------------------------------------------------- runtime
 
 
