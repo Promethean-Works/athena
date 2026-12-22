@@ -17,7 +17,7 @@ _REF_RE = re.compile(CONTAINER_REF)
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
 
-Action = Literal["start", "stop", "restart"]
+Action = Literal["start", "stop", "restart", "pause", "unpause", "kill"]
 
 
 class ContainerOut(BaseModel):
@@ -98,9 +98,14 @@ def get_container(runtime: Runtime, ref: str) -> ContainerOut:
 def act(runtime: Runtime, ref: str, action: Action) -> ContainerOut:
     containers = runtime.client().container
     try:
-        {"start": containers.start, "stop": containers.stop, "restart": containers.restart}[action](
-            check_ref(ref)
-        )
+        {
+            "start": containers.start,
+            "stop": containers.stop,
+            "restart": containers.restart,
+            "pause": containers.pause,
+            "unpause": containers.unpause,
+            "kill": containers.kill,
+        }[action](check_ref(ref))
     except NoSuchContainer as exc:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:
