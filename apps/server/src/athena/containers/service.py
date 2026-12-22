@@ -140,12 +140,13 @@ def recreate_container(runtime: Runtime, ref: str, image: str | None = None) -> 
             env[k] = v
     # extract networks
     networks = list((c.network_settings.networks or {}).keys())
+    network_mode = getattr(c.host_config, "network_mode", None)
     # remove old
     try:
         runtime.client().container.remove(check_ref(ref), force=True)
     except DockerException:
         pass
-    return run_container(runtime, img, name=name, ports=ports, env=env, networks=networks)
+    return run_container(runtime, img, name=name, ports=ports, env=env, networks=networks, network_mode=network_mode)
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
