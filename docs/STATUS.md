@@ -30,6 +30,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Catalog smoke test (#169–#176): store apps installed on macOS arm64 (Colima); `smoke: skip` marks heavy ones. Next: `Catalog smoke` workflow (amd64/arm64).
 - Tunnel follow-ups (#150): ngrok service files hold a `${NGROK_AUTHTOKEN}` placeholder; only a Cloudflare quick tunnel was tested.
 - Tunnel app paths + custom local services (PR #424, auto-merge on): `/apps/<name>` auto-assigned to every new app (was catalog-only, collision-safe); new `App.target` column (+ migration 0027) lets admins register a local service at a path (`POST /api/apps/custom`, e.g. `/home-assistant → http://localhost:8123`); `PUT /api/tunnel/service` now persists `tunnel_auto_start`; UI "Open at /path" link + custom-app form. Tests clean. Not browser-verified; not run against a tunnel host.
+- Tunnel custom-path focus loss + installed app paths not saving: fixed in `apps/web/components/settings/tunnel-card.tsx` (stable row ids so typing doesn't remount; `/apps/<name>` routes derived for app targets). PR #431 open, auto-merge on. Not browser-verified yet.
 - models.dev providers left out (SDK needed): watsonx, GitLab, SAP AI Core, gateways.
 
 ## Next
@@ -54,4 +55,3 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 ## Blockers
 
 - None. The first release (release-please PR #3, `RELEASE_PLEASE_TOKEN` is set) is on hold: the maintainer merges it once every Must item in `docs/plans/release-0.1.0.md` is ticked. Agents: don't merge it or turn on its auto-merge
-- Tunnel custom-path focus loss + installed app paths not saving: fixed in `apps/web/components/settings/tunnel-card.tsx` (stable row ids so typing doesn't remount; `/apps/<name>` routes derived for app targets). PR #431 open, auto-merge on. Not browser-verified yet.
