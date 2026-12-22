@@ -9,7 +9,6 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 ## In progress
 
 - Pentest pass 2 (jobs, headers, automation): PR open. Next: back up `users/`. Untested: backup/restore, update, HTTPS, tunnels, rclone.
-- Package manager UI (`docs/specs/package-manager-ui.md`): merged (#327, #328). Not verified: real MacPorts/Homebrew/Scoop/Chocolatey installs; hand-written MacPorts/winget/scoop/choco fixtures.
 - Multi-user (`docs/specs/multi-user.md`): follow-up: user assistant.
 - Onboarding wizard: built; see HISTORY for what is unverified.
 - i18n (`docs/specs/i18n.md`): in one PR; native review (all but pt-BR machine-made), stable API error codes, hard-coded-text lint rule.
@@ -29,7 +28,6 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Not verified in browser: compose variant picker (#109), cloud wizard (#97), remote cards (#92).
 - Catalog smoke test (#169–#176): store apps installed on macOS arm64 (Colima); `smoke: skip` marks heavy ones. Next: `Catalog smoke` workflow (amd64/arm64).
 - Tunnel follow-ups (#150): ngrok service files hold a `${NGROK_AUTHTOKEN}` placeholder; only a Cloudflare quick tunnel was tested.
-- Tunnel app paths + custom local services (PR #424, auto-merge on): `/apps/<name>` auto-assigned to every new app (was catalog-only, collision-safe); new `App.target` column (+ migration 0027) lets admins register a local service at a path (`POST /api/apps/custom`, e.g. `/home-assistant → http://localhost:8123`); `PUT /api/tunnel/service` now persists `tunnel_auto_start`; UI "Open at /path" link + custom-app form. Tests clean. Not browser-verified; not run against a tunnel host.
 - models.dev providers left out (SDK needed): watsonx, GitLab, SAP AI Core, gateways.
 
 ## Next
