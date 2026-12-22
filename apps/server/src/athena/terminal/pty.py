@@ -31,6 +31,8 @@ POLL_SECONDS = 0.2
 
 # select.select() has an FD_SETSIZE limit (often 1024). Use select.poll() which has no limit.
 _POLL = hasattr(select, "poll")
+# `drop_to` is the user a root Athena drops the pty child to. Imported lazily to avoid a
+# circular import; the host_user module is the single source of truth.
 # argv[1:] is the real command. Exit 127 like a shell when it can't be found.
 CTTY_SHIM = (
     "import fcntl,os,sys,termios\n"
@@ -42,7 +44,7 @@ CTTY_SHIM = (
 
 
 class _Posix:
-    def __init__(self, argv: list[str], cols: int, rows: int, cwd, env) -> None:
+    def __init__(self, argv: list[str], cols: int, rows: int, cwd, env, drop_to=None) -> None:
         import pty
         import termios
 
@@ -54,6 +56,28 @@ class _Posix:
         slave = self.slave
         try:
             termios.tcsetwinsize(slave, (rows, cols))
+            preexec = None
+            if drop_to is not None:
+                def preexec() -> None:
+                    # Running as root here. Drop to the installing user before exec, so
+                    # an interactive shell never runs as root. initgroups pulls in the
+                    # user's supplementary groups (e.g. docker) from /etc/group.
+                    try:
+                        import os as _os
+
+                        _os.initgroups(drop_to.username, drop_to.gid)
+                    except (OSError, AttributeError):
+                        try:
+                            import os as _os
+
+                            _os.setgroups([drop_to.gid])
+                        except OSError:
+                            pass
+                    import os as _os
+
+                    _os.setgid(drop_to.gid)
+                    _os.setuid(drop_to.uid)
+
             self.proc = subprocess.Popen(
                 [sys.executable, "-I", "-c", CTTY_SHIM, *argv],
                 stdin=slave,
@@ -63,6 +87,7 @@ class _Posix:
                 env=env,
                 start_new_session=True,
                 close_fds=True,
+                preexec_fn=preexec,
             )
         except BaseException:
             os.close(self.master)
@@ -173,7 +198,7 @@ def keep_a_hidden_console() -> bool:
 
 
 class _Windows:
-    def __init__(self, argv: list[str], cols: int, rows: int, cwd, env) -> None:
+    def __init__(self, argv: list[str], cols: int, rows: int, cwd, env, drop_to=None) -> None:
         from winpty import PtyProcess  # pyright: ignore[reportMissingImports]
 
         keep_a_hidden_console()
@@ -223,11 +248,13 @@ class PtySession:
         rows: int = 24,
         cwd: Path | None = None,
         env: Mapping[str, str] | None = None,
+        drop_to=None,
     ) -> None:
         self.argv = argv
         backend = _Windows if sys.platform == "win32" else _Posix
         self._pty = backend(
-            argv, cols, rows, str(cwd) if cwd else None, dict(env) if env is not None else None
+            argv, cols, rows, str(cwd) if cwd else None, dict(env) if env is not None else None,
+            drop_to,
         )
         self._queue: asyncio.Queue[bytes | None] = asyncio.Queue(QUEUE_SIZE)
         self._loop = asyncio.get_running_loop()

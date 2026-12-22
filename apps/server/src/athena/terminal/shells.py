@@ -12,7 +12,7 @@ from athena.containers.runtime import Runtime
 CONTAINER_SHELL = "if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi"
 
 
-def host_shell() -> list[str]:
+def host_shell(user=None) -> list[str]:
     """The service user's login shell on POSIX; PowerShell 7 or Windows PowerShell."""
     if sys.platform == "win32":
         exe = shutil.which("pwsh.exe") or shutil.which("powershell.exe") or "powershell.exe"
@@ -21,8 +21,11 @@ def host_shell() -> list[str]:
     try:
         import pwd
 
-        shell = pwd.getpwuid(os.getuid()).pw_shell
-    except (ImportError, KeyError):
+        if user is not None:
+            shell = user.shell
+        else:
+            shell = pwd.getpwuid(os.getuid()).pw_shell
+    except (ImportError, KeyError, AttributeError):
         shell = os.environ.get("SHELL", "")
     if not shell or not os.access(shell, os.X_OK) or shell.endswith(("/nologin", "/false")):
         shell = "/bin/sh"
@@ -85,10 +88,15 @@ def container_shell(runtime: Runtime, ref: str) -> list[str]:
     )
 
 
-def shell_env() -> dict[str, str]:
+def shell_env(user=None) -> dict[str, str]:
     env = dict(os.environ)
     env["TERM"] = "xterm-256color"
     env["COLORTERM"] = "truecolor"
+    if sys.platform != "win32" and user is not None:
+        env["HOME"] = str(user.home)
+        env["USER"] = user.username
+        env["LOGNAME"] = user.username
+        env["SHELL"] = user.shell
     if sys.platform != "win32":
         env.setdefault("LANG", "C.UTF-8")
     return env

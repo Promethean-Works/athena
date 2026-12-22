@@ -57,7 +57,49 @@ def test_pty_output_and_exit_code() -> None:
     assert code == 3
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="POSIX pty reader")
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX preexec_fn")
+def test_pty_drops_to_host_user_when_requested(monkeypatch) -> None:
+    """PtySession passes a preexec_fn that drops to the recorded user only when
+    drop_to is set; otherwise preexec_fn is None."""
+    import asyncio
+
+    from athena.host_user import HostUser
+
+    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    captured = {}
+
+    class FakeProc:
+        pid = 1234
+
+    def fake_popen(argv, *, stdin, stdout, stderr, cwd, env, start_new_session,
+                   close_fds, preexec_fn=None) -> FakeProc:
+        captured["preexec_fn"] = preexec_fn
+        return FakeProc()
+
+    monkeypatch.setattr("athena.terminal.pty.subprocess.Popen", fake_popen)
+
+    async def main() -> None:
+        nonlocal captured
+        pty = PtySession(py("print('root shell')"), drop_to=user)
+        assert captured["preexec_fn"] is not None
+        first_preexec = captured["preexec_fn"]
+        await pty.close()
+
+        captured.clear()
+        pty = PtySession(py("print('normal shell')"), drop_to=None)
+        assert captured["preexec_fn"] is None
+        await pty.close()
+
+        seen = {}
+        monkeypatch.setattr("os.setgid", lambda gid: seen.__setitem__("gid", gid))
+        monkeypatch.setattr("os.setuid", lambda uid: seen.__setitem__("uid", uid))
+        monkeypatch.setattr("os.setgroups", lambda groups: seen.__setitem__("groups", groups))
+        first_preexec()
+        assert seen["uid"] == 1234 and seen["gid"] == 5678, seen
+
+    asyncio.run(main())
+
+
 def test_pty_output_survives_exit_before_first_read() -> None:
     """macOS drops unread pty output about a second after a program exits, so a reader
     thread starved on a busy CI runner saw an empty terminal (the flaky failure of
@@ -155,6 +197,62 @@ def test_container_shell_uses_the_runtime_cli() -> None:
 def test_host_shell_is_a_login_shell() -> None:
     argv = shells.host_shell()
     assert argv[-1] == "-l" and Path(argv[0]).exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX pty child")
+def test_pty_drops_root_when_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    """When drop_to is set, the preexec_fn drops to that user's uid/gid."""
+    import asyncio
+
+    from athena.host_user import HostUser
+
+    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    captured = {}
+
+    class FakeProc:
+        pid = 1234
+
+    def fake_popen(argv, *, stdin, stdout, stderr, cwd, env, start_new_session,
+                   close_fds, preexec_fn=None) -> FakeProc:
+        captured["preexec_fn"] = preexec_fn
+        return FakeProc()
+
+    monkeypatch.setattr("athena.terminal.pty.subprocess.Popen", fake_popen)
+
+    async def main() -> None:
+        PtySession(py("print('dropped')"), drop_to=user)
+        assert captured["preexec_fn"] is not None
+
+        calls: list[tuple[str, int]] = []
+        monkeypatch.setattr("os.setgid", lambda gid: calls.append(("setgid", gid)))
+        monkeypatch.setattr("os.setuid", lambda uid: calls.append(("setuid", uid)))
+        captured["preexec_fn"]()
+        assert ("setgid", 5678) in calls
+        assert ("setuid", 1234) in calls
+
+    asyncio.run(main())
+
+
+def test_pty_does_not_drop_root_without_drop_root(monkeypatch: pytest.MonkeyPatch) -> None:
+    """With drop_root=False the child keeps its uid even when Athena runs as root."""
+    from athena.terminal import pty as pty_mod
+
+    calls: list[tuple[int, ...]] = []
+
+    monkeypatch.setattr(pty_mod.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(pty_mod.os, "setgid", lambda gid: calls.append(("setgid", gid)))
+    monkeypatch.setattr(pty_mod.os, "setuid", lambda uid: calls.append(("setuid", uid)))
+
+    backend = pty_mod._Posix(py("print('not dropped')"), 80, 24, None, None, drop_to=None)
+    try:
+        out = b""
+        while (chunk := backend.read()) is not None:
+            out += chunk
+    finally:
+        backend.close_fd()
+
+    assert calls == []
+    assert b"not dropped" in out
 
 
 # ---------------------------------------------------------------- the WebSocket
@@ -283,26 +381,75 @@ def test_unsupported_host(client_for) -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="no root concept on Windows")
-def test_host_terminal_refuses_to_run_as_root(client_for, monkeypatch) -> None:
-    """Athena must not open a host terminal while running as root."""
-    monkeypatch.setattr("athena.api.terminal.os.geteuid", lambda: 0)
+def test_host_terminal_opens_with_recorded_user(client_for, monkeypatch) -> None:
+    from athena.host_user import HostUser
+
+    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: user)
+    monkeypatch.setattr("os.geteuid", lambda: 0)
+    monkeypatch.setattr("os.setuid", lambda uid: None)
+    monkeypatch.setattr("os.setgid", lambda gid: None)
+    client = client_for()
+    with client.websocket_connect("/api/terminal/ws") as ws:
+        ws.send_text(hello(client))
+        assert json.loads(ws.receive_text())["type"] == "ready"
+        ws.send_text(json.dumps({"type": "input", "data": "whoami" + ENTER}))
+        out, code = read_until_exit(ws)
+    assert code == 0
+    rows = audit_rows(client)
+    assert ("terminal.open", "host", None) in rows
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="no root concept on Windows")
+def test_host_terminal_refuses_without_recorded_user(client_for, monkeypatch) -> None:
+    monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: None)
+    monkeypatch.setattr("os.geteuid", lambda: 0)
     client = client_for()
     with client.websocket_connect("/api/terminal/ws") as ws:
         ws.send_text(hello(client))
         code, reason = closed_with(ws)
     assert code == 4409
-    assert "root" in reason.lower()
+    assert "recorded" in reason.lower() or "installing user" in reason.lower()
     assert not [r for r in audit_rows(client) if r[0] == "terminal.open"]
+
+
+def _terminal_ws() -> type:
+    from athena.platform.capabilities import Capability
+
+    class FakeStore:
+        async def get(self) -> CapabilityManifest:
+            manifest = CapabilityManifest(
+                os="linux", os_version="test", arch="x86_64",
+                detected_at=datetime.now(UTC),
+                capabilities=[Capability(id="terminal.host", label="Terminal", status="ready", provider="pty")],
+            )
+            return manifest
+
+    class FakeWS:
+        class State:
+            capabilities = FakeStore()
+            terminal_shell = lambda self=None: py("print(input().upper())")
+        app = type("A", (), {"state": State()})()
+
+    return FakeWS
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="no root concept on Windows")
-def test_host_terminal_sessions_refuses_to_run_as_root(client_for, monkeypatch) -> None:
-    monkeypatch.setattr("athena.api.terminal.os.geteuid", lambda: 0)
-    client = client_for()
-    res = client.post("/api/terminal/sessions", json={"target": "host"})
-    assert res.status_code == 409
-    assert "root" in res.json()["detail"].lower()
-    assert not [r for r in audit_rows(client) if r[0] == "terminal.open"]
+def test_plan_drops_root_when_root(client_for, monkeypatch) -> None:
+    from athena.host_user import HostUser
+
+    user = HostUser("alice", 1234, 5678, "alice", __import__("pathlib").Path("/home/alice"), "/bin/bash")
+    monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: user)
+    monkeypatch.setattr("os.geteuid", lambda: 0)
+    from athena.api.terminal import _plan
+
+    plan = asyncio.run(_plan(_terminal_ws(), "host"))
+    assert plan.drop_to is user
+    monkeypatch.setattr("athena.host_user.resolve_host_user", lambda: None)
+    import pytest as _pytest
+
+    with _pytest.raises(Exception):
+        asyncio.run(_plan(_terminal_ws(), "host"))
 
 
 def test_bad_targets(client_for) -> None:

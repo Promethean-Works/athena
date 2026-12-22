@@ -27,6 +27,7 @@ import os
 import sys
 import time
 from dataclasses import dataclass
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, Field, ValidationError
@@ -40,6 +41,7 @@ from athena.containers.service import ContainerNotFoundError, check_ref
 from athena.platform.store import CapabilityStore
 from athena.terminal import shells
 from athena.terminal.pty import PtySession
+from athena import host_user as host_user_mod
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/terminal", tags=["terminal"])
@@ -66,21 +68,6 @@ class SessionOut(BaseModel):
 def _require_admin_user(user) -> None:
     if not user.is_admin:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only admins can open a terminal")
-
-
-def _refuse_root() -> str | None:
-    """A reason the host terminal can't open, or None when it's allowed.
-
-    An interactive root shell lets a compromised terminal session take over the whole
-    host, so Athena must not run the host terminal as root (Linux's systemd service
-    runs as root by design). The admin should run Athena as a non-root user instead.
-    """
-    if sys.platform != "win32" and hasattr(os, "geteuid") and os.geteuid() == 0:
-        return (
-            "The host terminal can't run as root. Run Athena as a non-root user, or "
-            "open a container shell instead."
-        )
-    return None
 
 
 @router.get("/sessions", response_model=list[SessionOut])
@@ -128,7 +115,8 @@ async def create_session(
             cols=body.cols,
             rows=body.rows,
             cwd=shells.home(),
-            env=shells.shell_env(),
+            env=plan.env or shells.shell_env(),
+            drop_to=plan.drop_to,
         )
     except Exception as exc:
         raise HTTPException(
@@ -188,7 +176,8 @@ class Plan:
     argv: list[str]
     target: str
     """For the audit log: "host" or "container:<ref>"."""
-
+    env: dict[str, str] | None = None
+    drop_to: Any = None
 
 async def _plan(ws: WebSocket, target: str) -> Plan:
     store: CapabilityStore = ws.app.state.capabilities
@@ -200,10 +189,27 @@ async def _plan(ws: WebSocket, target: str) -> Plan:
             (term.detail if term else None) or "This host has no terminal support",
         )
     if target == "host":
-        reason = _refuse_root()
-        if reason is not None:
-            raise Closed(4409, reason)
-        return Plan(ws.app.state.terminal_shell(), "host")
+        user = host_user_mod.resolve_host_user()
+        euid = os.geteuid() if hasattr(os, "geteuid") else 0
+        if sys.platform != "win32" and euid == 0 and user is None:
+            raise Closed(
+                4409,
+                "Athena is running as root but no installing user is recorded. "
+                "Re-run the installer as your normal user (it elevates per step) so "
+                "Athena runs as you, then restart.",
+            )
+        if sys.platform != "win32" and euid == 0 and user is not None:
+            drop_to = user
+            run_user = user
+        else:
+            drop_to = None
+            run_user = host_user_mod.current_user() if sys.platform != "win32" else None
+        return Plan(
+            ws.app.state.terminal_shell(),
+            "host",
+            env=shells.shell_env(run_user),
+            drop_to=drop_to,
+        )
     if target.startswith("container:"):
         try:
             ref = check_ref(target.removeprefix("container:"))
@@ -227,10 +233,26 @@ async def _plan_ws(request: Request, target: str) -> Plan:
             (term.detail if term else None) or "This host has no terminal support",
         )
     if target == "host":
-        reason = _refuse_root()
-        if reason is not None:
-            raise HTTPException(status.HTTP_409_CONFLICT, reason)
-        return Plan(request.app.state.terminal_shell(), "host")
+        user = host_user_mod.resolve_host_user()
+        euid = os.geteuid() if hasattr(os, "geteuid") else 0
+        if sys.platform != "win32" and euid == 0 and user is None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Athena is running as root but no installing user is recorded. "
+                "Re-run the installer as your normal user so Athena runs as you.",
+            )
+        if sys.platform != "win32" and euid == 0 and user is not None:
+            drop_to = user
+            run_user = user
+        else:
+            drop_to = None
+            run_user = host_user_mod.current_user() if sys.platform != "win32" else None
+        return Plan(
+            request.app.state.terminal_shell(),
+            "host",
+            env=shells.shell_env(run_user),
+            drop_to=drop_to,
+        )
     if target.startswith("container:"):
         try:
             ref = check_ref(target.removeprefix("container:"))
@@ -277,7 +299,8 @@ async def terminal_ws(ws: WebSocket, target: str = "host") -> None:
                 cols=hello.cols,
                 rows=hello.rows,
                 cwd=shells.home(),
-                env=shells.shell_env(),
+                env=plan.env or shells.shell_env(),
+                drop_to=plan.drop_to,
             )
         except Exception as exc:  # OSError, or pywinpty's own error on Windows
             raise Closed(4500, f"Couldn't start {plan.argv[0]}: {exc}") from exc

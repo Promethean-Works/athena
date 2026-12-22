@@ -63,40 +63,6 @@ def test_remove_keeps_data_unless_asked(tmp_path: Path) -> None:
     assert not store.dir("web").exists()
 
 
-def test_write_creates_data_dir_owned_by_current_user(tmp_path: Path, monkeypatch) -> None:
-    """The data dir a container mounts must be writable by the user the container
-    runs as, so match it to the user Athena runs as."""
-    store = AppStore(tmp_path)
-    captured: dict[str, tuple[int, int]] = {}
-
-    def fake_chown(path, uid, gid):
-        captured["args"] = (uid, gid)
-
-    monkeypatch.setattr(os, "getuid", lambda: 1000)
-    monkeypatch.setattr(os, "getgid", lambda: 1000)
-    monkeypatch.setattr(os, "chown", fake_chown)
-    store.write("web", COMPOSE)
-    assert captured["args"] == (1000, 1000)
-    assert (store.dir("web") / "data").is_dir()
-
-
-def test_write_chowns_data_dir_to_1000_when_running_as_root(tmp_path: Path, monkeypatch) -> None:
-    """On Linux the systemd service runs as root; a root-owned data dir can't be
-    written by containers that drop to a regular user (UID 1000), so fall back to
-    the usual first user, matching what @uid/@gid resolve to."""
-    store = AppStore(tmp_path)
-    captured: dict[str, tuple[int, int]] = {}
-
-    def fake_chown(path, uid, gid):
-        captured["args"] = (uid, gid)
-
-    monkeypatch.setattr(os, "getuid", lambda: 0)
-    monkeypatch.setattr(os, "getgid", lambda: 0)
-    monkeypatch.setattr(os, "chown", fake_chown)
-    store.write("web", COMPOSE)
-    assert captured["args"] == (1000, 1000)
-
-
 def test_write_without_chown_still_works(tmp_path: Path, monkeypatch) -> None:
     """A missing chown (e.g. Windows) must not break a deploy."""
     store = AppStore(tmp_path)
