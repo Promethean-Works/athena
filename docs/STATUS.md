@@ -54,3 +54,5 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 ## Blockers
 
 - None. The first release (release-please PR #3, `RELEASE_PLEASE_TOKEN` is set) is on hold: the maintainer merges it once every Must item in `docs/plans/release-0.1.0.md` is ticked. Agents: don't merge it or turn on its auto-merge
+
+- Caddy routes edit moved from Remote access card to editable Caddy card (PR #435, auto-merge on): tunnel_ports / athena_path / tunnel_paths now editable under Settings → System; Remote access card keeps provider config + app tunnel paths (read-only) + auto-start. Browser-verified.
