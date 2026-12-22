@@ -126,6 +126,7 @@ def update_container(runtime: Runtime, ref: str) -> ContainerOut:
     name = c.name.lstrip("/")
     image = c.config.image
     import contextlib
+
     with contextlib.suppress(DockerException):
         runtime.client().image.pull(image)
     ports: dict[str, str] = {}
@@ -135,13 +136,14 @@ def update_container(runtime: Runtime, ref: str) -> ContainerOut:
             if hp:
                 ports[priv] = hp
     env: dict[str, str] = {}
-    for e in (c.config.env or []):
+    for e in c.config.env or []:
         if "=" in e:
             k, v = e.split("=", 1)
             env[k] = v
     networks = list((c.network_settings.networks or {}).keys())
     network_mode = getattr(c.host_config, "network_mode", None)
     import contextlib
+
     with contextlib.suppress(DockerException):
         runtime.client().container.remove(check_ref(ref), force=True)
     # run new container
