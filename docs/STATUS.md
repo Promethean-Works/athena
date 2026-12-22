@@ -30,6 +30,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Catalog smoke test (#169–#176): store apps installed on macOS arm64 (Colima); `smoke: skip` marks heavy ones. Next: `Catalog smoke` workflow (amd64/arm64).
 - Tunnel follow-ups (#150): ngrok service files hold a `${NGROK_AUTHTOKEN}` placeholder; only a Cloudflare quick tunnel was tested.
 - Tunnel app paths + custom local services (PR #424, auto-merge on): `/apps/<name>` auto-assigned to every new app (was catalog-only, collision-safe); new `App.target` column (+ migration 0027) lets admins register a local service at a path (`POST /api/apps/custom`, e.g. `/home-assistant → http://localhost:8123`); `PUT /api/tunnel/service` now persists `tunnel_auto_start`; UI "Open at /path" link + custom-app form. Tests clean. Not browser-verified; not run against a tunnel host.
+- Tunnel custom-path focus loss + installed app paths not saving: PR #431 fixes custom-path typing focus (stable row ids) and custom-path load/save (tunnel_paths = custom only); app paths shown read-only from `App.tunnel_path` (the wrong `/apps/<name>` tunnel_paths write and phantom add button removed; editing app paths + the pre-existing Caddy `app:`-target resolver bug are a follow-up). Refresh no longer clobbers drafts; save disables on invalid/partial paths. Not browser-verified yet.
 - models.dev providers left out (SDK needed): watsonx, GitLab, SAP AI Core, gateways.
 
 ## Next
