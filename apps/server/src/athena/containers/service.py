@@ -1,5 +1,6 @@
 """Container operations on top of a `Runtime`. Blocking: call from a worker thread."""
 
+import contextlib
 import re
 from datetime import datetime
 from typing import Literal
@@ -134,7 +135,7 @@ def recreate_container(runtime: Runtime, ref: str, image: str | None = None) -> 
                 ports[priv] = hp
     # extract env
     env: dict[str, str] = {}
-    for e in (c.config.env or []):
+    for e in c.config.env or []:
         if "=" in e:
             k, v = e.split("=", 1)
             env[k] = v
@@ -142,11 +143,22 @@ def recreate_container(runtime: Runtime, ref: str, image: str | None = None) -> 
     networks = list((c.network_settings.networks or {}).keys())
     network_mode = getattr(c.host_config, "network_mode", None)
     # remove old
-    try:
+    with contextlib.suppress(DockerException):
         runtime.client().container.remove(check_ref(ref), force=True)
-    except DockerException:
-        pass
-    return run_container(runtime, img, name=name, ports=ports, env=env, networks=networks, network_mode=network_mode)
+    kwargs = {"detach": True, "name": name}
+    if ports:
+        kwargs["publish"] = [(h, cont) for cont, h in ports.items()]
+    if env:
+        kwargs["envs"] = env
+    if networks:
+        kwargs["networks"] = networks
+    if network_mode:
+        kwargs["network"] = network_mode
+    try:
+        new_c = runtime.client().container.run(img, **kwargs)
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    return to_out(new_c)
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
