@@ -1,6 +1,5 @@
 """Container operations on top of a `Runtime`. Blocking: call from a worker thread."""
 
-import contextlib
 import re
 from datetime import datetime
 from typing import Literal
@@ -43,8 +42,6 @@ class ContainerError(RuntimeError):
 
 class ContainerNotFoundError(ContainerError):
     pass
-
-
 class NetworkOut(BaseModel):
     id: str
     name: str
@@ -157,11 +154,7 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
         except DockerException:
             inspected = n
         containers = []
-        for c in (
-            (getattr(inspected, "containers", None) or {}).values()
-            if isinstance(getattr(inspected, "containers", None), dict)
-            else []
-        ):
+        for c in (getattr(inspected, "containers", None) or {}).values() if isinstance(getattr(inspected, "containers", None), dict) else []:
             name = getattr(c, "name", None)
             if name:
                 containers.append(name)
@@ -177,9 +170,8 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
     return sorted(out, key=lambda n: n.name)
 
 
-def create_network(
-    runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None
-) -> NetworkOut:
+def create_network(runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None) -> NetworkOut:
+    from python_on_whales import utils as whales_utils
 
     kwargs = {"driver": driver, "check_duplicate": True}
     if subnet:
@@ -200,8 +192,10 @@ def remove_network(runtime: Runtime, ref: str) -> None:
     containers = getattr(net, "containers", None)
     if isinstance(containers, dict) and len(containers) == 1:
         for cid in containers:
-            with contextlib.suppress(DockerException):
+            try:
                 runtime.client().network.disconnect(ref, cid, force=True)
+            except DockerException:
+                pass
     try:
         runtime.client().network.remove(check_network(ref))
     except DockerException as exc:
@@ -229,9 +223,7 @@ def attach_network(runtime: Runtime, container_ref: str, network_ref: str) -> No
 
 def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
     try:
-        runtime.client().network.disconnect(
-            check_network(network_ref), check_ref(container_ref), force=True
-        )
+        runtime.client().network.disconnect(check_network(network_ref), check_ref(container_ref), force=True)
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
 
@@ -284,12 +276,7 @@ def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeO
         v = runtime.client().volume.create(name, driver=driver)
     except DockerException as exc:
         raise VolumeError(_message(exc)) from exc
-    return VolumeOut(
-        name=v.name,
-        driver=v.driver or driver,
-        mountpoint=v.mountpoint or "",
-        scope=v.scope or "local",
-    )
+    return VolumeOut(name=v.name, driver=v.driver or driver, mountpoint=v.mountpoint or "", scope=v.scope or "local")
 
 
 def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:

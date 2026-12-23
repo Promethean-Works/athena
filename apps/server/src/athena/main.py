@@ -146,6 +146,28 @@ def create_app(
         await app.state.https.start()
         tunnel_autostart.auto_start(app)
         mounts_task = asyncio.create_task(_restore_mounts(app))
+        # Backfill tunnel paths for apps installed before auto-assign existed:
+        # every app gets /apps/<name> unless another app already uses it.
+        try:
+            from sqlmodel import select
+
+            from athena.db.models import App
+
+            for session in app.state.db.session():
+                apps_list = session.exec(select(App)).all()
+                used = {a.tunnel_path for a in apps_list if a.tunnel_path}
+                for a in apps_list:
+                    if a.tunnel_path:
+                        continue
+                    candidate = f"/apps/{a.name}"
+                    if candidate in used:
+                        continue
+                    a.tunnel_path = candidate
+                    used.add(candidate)
+                    session.add(a)
+                session.commit()
+        except Exception as exc:
+            log.warning("tunnel_path backfill failed: %s", exc)
         if settings.durable_execution_database_url:
             from pgtask import Client, TaskRegistry
             from pgtask import Worker as PgWorker

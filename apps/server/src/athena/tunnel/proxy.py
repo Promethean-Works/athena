@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from athena.tunnel.process import TunnelProcess, find_binary
-from athena.tunnel.verify import download_verified
+from athena.tunnel.verify import download, download_verified
 
 log = logging.getLogger(__name__)
 
@@ -40,10 +40,19 @@ _ARCH_ALIASES = {
     "amd64": "amd64",
     "aarch64": "arm64",
     "arm64": "arm64",
-    "armv7l": "arm",
-    "armv6l": "arm",
+    "armv7l": "armv7",
+    "armv6l": "armv6",
+    "armv5l": "armv5",
+    "armv5tel": "armv5",
     "i386": "386",
     "i686": "386",
+}
+
+_OS_ALIASES = {
+    "darwin": "mac",
+    "linux": "linux",
+    "windows": "windows",
+    "freebsd": "freebsd",
 }
 
 # Paths Athena reserves: these stay at root so links and the CLI keep working.
@@ -57,8 +66,8 @@ def _is_windows() -> bool:
 def release_asset(system: str, machine: str) -> str:
     """Name of the Caddy release asset for this OS and CPU."""
     arch = _ARCH_ALIASES.get(machine.lower())
-    system = system.lower()
-    if arch is None:
+    system = _OS_ALIASES.get(system.lower())
+    if arch is None or system is None:
         raise ValueError(f"caddy has no release for {system} on {machine}")
     suffix = ".zip" if system == "windows" else ".tar.gz"
     return f"caddy_{CADDY_VERSION}_{system}_{arch}{suffix}"
@@ -103,9 +112,51 @@ class CaddyProxy:
             tmpdir_path = Path(tmpdir)
             download_path = tmpdir_path / filename
 
-            await job.log(f"Downloading {filename} from the latest caddy release")
-            url = await asyncio.to_thread(download_verified, CADDY_REPO, filename, download_path)
-            await job.log(f"Downloaded {url} and checked its SHA-256")
+            await job.log(f"Downloading {filename} from the caddy release")
+            # Caddy's GitHub assets have no per-asset digest, so verify against
+            # the release's checksums.txt (same origin, separate file).
+            import re as _re
+
+            version = CADDY_VERSION
+            checksums_name = f"caddy_{version}_checksums.txt"
+            checksums_url = (
+                f"https://github.com/{CADDY_REPO}/releases/download/v{version}/{checksums_name}"
+            )
+            checksums_path = tmpdir_path / checksums_name
+            await asyncio.to_thread(download, checksums_url, checksums_path)
+            expected = None
+            for line in checksums_path.read_text().splitlines():
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].lstrip("*") == filename:
+                    expected = parts[0]
+                    break
+            if not expected:
+                raise RuntimeError(f"no checksum for {filename} in {checksums_name}")
+
+            asset_url = f"https://github.com/{CADDY_REPO}/releases/download/v{version}/{filename}"
+            await asyncio.to_thread(download, asset_url, download_path)
+            from athena.tunnel.verify import verify_sha256
+
+            import hashlib
+
+            def _verify() -> None:
+                algo = hashlib.sha512 if len(expected) == 128 else hashlib.sha256
+                h = algo()
+                with download_path.open("rb") as fh:
+                    for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                        h.update(chunk)
+                actual = h.hexdigest()
+                if not hmac.compare_digest(actual, expected.lower()):
+                    raise ChecksumError(
+                        f"{download_path.name} doesn't match its published checksum; not installing it"
+                    )
+
+            import hmac
+
+            from athena.tunnel.verify import ChecksumError
+
+            await asyncio.to_thread(_verify)
+            await job.log(f"Downloaded {asset_url} and checked its SHA-256")
 
             _bin_path(self.data_dir).parent.mkdir(parents=True, exist_ok=True)
             dest = _bin_path(self.data_dir)

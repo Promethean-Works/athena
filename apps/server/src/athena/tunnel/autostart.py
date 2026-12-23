@@ -68,9 +68,7 @@ async def _start_caddy(app: FastAPI, settings: SystemSettings, job: Job) -> None
         await job.log("Installing Caddy reverse proxy for path-based routing")
         await caddy.install(job)
     if settings.caddyfile_custom:
-        await job.log(
-            f"Starting Caddy reverse proxy on port {caddy.listen_port} (custom Caddyfile)"
-        )
+        await job.log(f"Starting Caddy reverse proxy on port {caddy.listen_port} (custom Caddyfile)")
         proxy_url = await caddy.start_file(job)
     else:
         routes, athena_path = _build_routes(app, settings)
