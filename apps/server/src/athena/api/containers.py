@@ -27,12 +27,12 @@ from athena.containers.runtime import (
 )
 from athena.containers.service import (
     CONTAINER_REF,
+    NETWORK_REF,
+    VOLUME_REF,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
-    NETWORK_REF,
     NetworkOut,
-    VOLUME_REF,
     VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
@@ -217,7 +217,9 @@ async def list_container_networks(runtime: RuntimeDep) -> list[NetworkOut]:
     return await _call(service.list_networks, runtime)
 
 
-@router.post("/networks", operation_id="createContainerNetwork", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/networks", operation_id="createContainerNetwork", status_code=status.HTTP_201_CREATED
+)
 async def create_container_network(
     body: NetworkCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> NetworkOut:
@@ -227,7 +229,11 @@ async def create_container_network(
     return result
 
 
-@router.delete("/networks/{name}", operation_id="deleteContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/networks/{name}",
+    operation_id="deleteContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 async def delete_container_network(
     name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
     runtime: RuntimeDep,
@@ -250,7 +256,11 @@ async def get_container_networks(ref: ContainerRef, runtime: RuntimeDep) -> Cont
     return ContainerNetworksOut(networks=all_nets, attached=attached)
 
 
-@router.post("/{ref}/networks/{name}", operation_id="attachContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+@router.post(
+    "/{ref}/networks/{name}",
+    operation_id="attachContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 async def attach_container_network(
     ref: ContainerRef,
     name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
@@ -263,7 +273,11 @@ async def attach_container_network(
     audit.record(db, user.user.username, "container.network.attach", f"{ref}->{name}")
 
 
-@router.delete("/{ref}/networks/{name}", operation_id="detachContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{ref}/networks/{name}",
+    operation_id="detachContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 async def detach_container_network(
     ref: ContainerRef,
     name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
@@ -274,6 +288,8 @@ async def detach_container_network(
     _require_admin(user)
     await _call(service.detach_network, runtime, ref, name)
     audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
+
+
 # ---------------------------------------------------------------- volumes
 
 
@@ -297,7 +313,9 @@ async def create_container_volume(
     return result
 
 
-@router.delete("/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT
+)
 async def delete_container_volume(
     name: Annotated[str, Path(pattern=VOLUME_REF, max_length=255)],
     runtime: RuntimeDep,
@@ -316,6 +334,8 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
     count = await _call(service.prune_volumes, runtime)
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
+
+
 # ---------------------------------------------------------------- runtime
 
 
