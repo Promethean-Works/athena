@@ -27,6 +27,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Not yet verified for real: other Linux system managers' install/uninstall (dnf, pacman, zypper, apk; apt checked in Lima VM, see #26) and every Windows manager.
 - Not verified in browser: compose variant picker (#109), cloud wizard (#97), remote cards (#92).
 - Catalog smoke test (#169–#176): store apps installed on macOS arm64 (Colima); `smoke: skip` marks heavy ones. Next: `Catalog smoke` workflow (amd64/arm64).
+- Container admin: all 10 service PRs (#443–#452) merged; stats/run/recreate/update routes restored (#457, auto-merge). Networks/Volumes UI tabs done (#455). Remaining UI tabs: Images, Stats, Run, Recreate, Update (server routes now exist for stats/run/recreate/update).
 - Tunnel follow-ups (#150): ngrok service files hold a `${NGROK_AUTHTOKEN}` placeholder; only a Cloudflare quick tunnel was tested.
 - models.dev providers left out (SDK needed): watsonx, GitLab, SAP AI Core, gateways.
 

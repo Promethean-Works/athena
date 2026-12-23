@@ -13,7 +13,7 @@ from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
 from athena.tunnel import get_provider
-from athena.tunnel.autostart import apply_caddy_routes, start_job
+from athena.tunnel.autostart import _build_routes, apply_caddy_routes, start_job
 from athena.tunnel.proxy import CaddyProxy
 
 log = logging.getLogger(__name__)

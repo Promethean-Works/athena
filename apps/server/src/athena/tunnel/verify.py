@@ -45,20 +45,44 @@ def download(url: str, dest: Path) -> None:
             out.write(chunk)
 
 
+import re as _re
+
+
+def _tag_for(name: str) -> str | None:
+    m = _re.search(r"_(\d+\.\d+\.\d+(?:[-+].+?)?)_", name)
+    if not m:
+        return None
+    return "v" + m.group(1)
+
+
 def github_asset(repo: str, name: str) -> tuple[str, str]:
     """(download URL, SHA-256 hex) of a release asset, both from the same release.
 
     The digest is the one GitHub records for the asset when it is uploaded.
     """
-    release = fetch_json(GITHUB_API.format(repo=repo))
-    for asset in release.get("assets", []):
-        if asset.get("name") != name:
+    tag = _tag_for(name)
+    urls = []
+    if tag:
+        urls.append(f"https://api.github.com/repos/{repo}/releases/tags/{tag}")
+    urls.append(GITHUB_API.format(repo=repo))
+    last_err = None
+    for url in urls:
+        try:
+            release = fetch_json(url)
+        except Exception as e:  # noqa: BLE001
+            last_err = e
             continue
-        digest = str(asset.get("digest") or "")
-        url = str(asset.get("browser_download_url") or "")
-        if not digest.startswith("sha256:") or not url.startswith("https://"):
-            raise ChecksumError(f"{name} has no published SHA-256 checksum; not installing it")
-        return url, digest.removeprefix("sha256:")
+        for asset in release.get("assets", []):
+            if asset.get("name") != name:
+                continue
+            digest = str(asset.get("digest") or "")
+            dl = str(asset.get("browser_download_url") or "")
+            if not digest.startswith("sha256:") or not dl.startswith("https://"):
+                raise ChecksumError(f"{name} has no published SHA-256 checksum; not installing it")
+            return dl, digest.removeprefix("sha256:")
+        last_err = ChecksumError(f"{repo} has no release asset named {name}")
+    if isinstance(last_err, Exception):
+        raise last_err
     raise ChecksumError(f"{repo} has no release asset named {name}")
 
 

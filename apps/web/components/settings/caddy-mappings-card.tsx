@@ -214,9 +214,16 @@ export function CaddyMappingsCard() {
                       id={`caddy-port-host-${hostname || "default"}`}
                       placeholder={t("tunnel.port.placeholderHost")}
                       value={hostname}
-                      onChange={(e) =>
-                        setPorts({ ...ports, [e.target.value]: value })
-                      }
+                      onChange={(e) => {
+                        // Keep the row in place: rebuilding the object with
+                        // spread would append the new hostname last and reorder
+                        // the rows, stealing focus while typing.
+                        const next: Record<string, string> = {}
+                        for (const [k, v] of Object.entries(ports)) {
+                          next[k === hostname ? e.target.value : k] = v
+                        }
+                        setPorts(next)
+                      }}
                       disabled={!canEdit || saving}
                       className="flex-1"
                     />
@@ -283,9 +290,13 @@ export function CaddyMappingsCard() {
                       placeholder={t("tunnel.paths.pathPlaceholder")}
                       value={path}
                       onChange={(e) => {
-                        const next = { ...paths }
-                        delete next[path]
-                        next[e.target.value] = target
+                        // Keep the row in place: delete+add would append the
+                        // new path last and reorder the rows, stealing focus
+                        // while typing.
+                        const next: Record<string, string> = {}
+                        for (const [k, v] of Object.entries(paths)) {
+                          next[k === path ? e.target.value : k] = v
+                        }
                         setPaths(next)
                       }}
                       disabled={!canEdit || saving}
