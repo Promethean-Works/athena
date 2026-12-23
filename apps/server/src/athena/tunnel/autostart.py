@@ -26,7 +26,7 @@ class _NoopJob:
 
 def _path_routing_on(settings: SystemSettings) -> bool:
     """Whether path-based routing (Caddy reverse proxy) is configured."""
-    return bool(settings.athena_path or settings.tunnel_paths)
+    return bool(settings.athena_path or settings.tunnel_paths or settings.caddyfile_custom)
 
 
 def _build_routes(app: FastAPI, settings: SystemSettings) -> tuple[list[dict[str, str]], str]:
@@ -54,8 +54,12 @@ def _build_routes(app: FastAPI, settings: SystemSettings) -> tuple[list[dict[str
 
 
 async def _start_caddy(app: FastAPI, settings: SystemSettings, job: Job) -> None:
-    """Install (if needed) and start Caddy with the path routes, keeping it on
-    ``app.state.caddy_proxy`` so later requests can reach the running proxy."""
+    """Install (if needed) and start Caddy, keeping it on
+    ``app.state.caddy_proxy`` so later requests can reach the running proxy.
+
+    When the admin is in custom mode (direct Caddyfile edit), the on-disk
+    Caddyfile is used as-is instead of being regenerated from structured settings.
+    """
     caddy = app.state.caddy_proxy
     if caddy is None:
         caddy = CaddyProxy(app.state.settings.data_dir, app.state.settings.port)
@@ -63,11 +67,17 @@ async def _start_caddy(app: FastAPI, settings: SystemSettings, job: Job) -> None
     if caddy.binary() is None:
         await job.log("Installing Caddy reverse proxy for path-based routing")
         await caddy.install(job)
-    routes, athena_path = _build_routes(app, settings)
-    await job.log(
-        f"Starting Caddy reverse proxy on port {caddy.listen_port} ({len(routes)} route(s))"
-    )
-    proxy_url = await caddy.start(job, routes, athena_path)
+    if settings.caddyfile_custom:
+        await job.log(
+            f"Starting Caddy reverse proxy on port {caddy.listen_port} (custom Caddyfile)"
+        )
+        proxy_url = await caddy.start_file(job)
+    else:
+        routes, athena_path = _build_routes(app, settings)
+        await job.log(
+            f"Starting Caddy reverse proxy on port {caddy.listen_port} ({len(routes)} route(s))"
+        )
+        proxy_url = await caddy.start(job, routes, athena_path)
     await job.log(f"Caddy proxy listening at {proxy_url}")
 
 
@@ -90,9 +100,13 @@ async def apply_caddy_routes(
         app.state.caddy_proxy = caddy
     if on:
         if caddy.status():
-            routes, athena_path = _build_routes(app, settings)
-            await caddy.reload(routes, athena_path)
-            await logger.log(f"Caddy proxy reloaded ({len(routes)} route(s))")
+            if settings.caddyfile_custom:
+                await caddy.reload_file()
+                await logger.log("Caddy proxy reloaded from custom Caddyfile")
+            else:
+                routes, athena_path = _build_routes(app, settings)
+                await caddy.reload(routes, athena_path)
+                await logger.log(f"Caddy proxy reloaded ({len(routes)} route(s))")
         # Not running: leave it to the tunnel start flow; don't auto-start here.
     elif caddy.status():
         await caddy.stop()
