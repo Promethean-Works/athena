@@ -13,7 +13,7 @@ from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
 from athena.tunnel import get_provider
-from athena.tunnel.autostart import apply_caddy_routes, start_job
+from athena.tunnel.autostart import _build_routes, apply_caddy_routes, start_job
 from athena.tunnel.proxy import CaddyProxy
 
 log = logging.getLogger(__name__)
@@ -345,3 +345,79 @@ async def configure_tunnel_service(
     )
 
     return TunnelStartResponse(job_id=job.id)
+
+
+class CaddyfileResponse(BaseModel):
+    content: str
+    path: str
+    custom: bool
+
+
+class CaddyfileRequest(BaseModel):
+    content: str
+
+
+@router.get("/caddyfile", response_model=CaddyfileResponse, dependencies=[require_admin])
+async def get_caddyfile(request: Request, settings_file: SettingsStore) -> CaddyfileResponse:
+    """Read the Caddyfile Athena uses (custom mode edits this file)."""
+    settings = load(settings_file)
+    caddy = request.app.state.caddy_proxy
+    if caddy is None:
+        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
+        request.app.state.caddy_proxy = caddy
+    content = caddy.read_caddyfile()
+    if not content and not settings.caddyfile_custom:
+        try:
+            routes, athena_path = _build_routes(request.app, settings)
+            content = caddy.generate_caddyfile(routes, athena_path)
+        except Exception:
+            content = ""
+    return CaddyfileResponse(
+        content=content,
+        path=str(caddy.caddyfile_path()),
+        custom=settings.caddyfile_custom,
+    )
+
+
+@router.put("/caddyfile", response_model=CaddyfileResponse, dependencies=[require_admin])
+async def put_caddyfile(
+    request: Request, body: CaddyfileRequest, settings_file: SettingsStore
+) -> CaddyfileResponse:
+    """Validate and write a custom Caddyfile, then reload if Caddy is running."""
+    settings = load(settings_file)
+    caddy = request.app.state.caddy_proxy
+    if caddy is None:
+        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
+        request.app.state.caddy_proxy = caddy
+    ok, msg = caddy.validate_caddyfile(body.content)
+    if not ok:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=msg or "invalid Caddyfile",
+        )
+    caddy.write_caddyfile(body.content)
+    settings.caddyfile_custom = True
+    await asyncio.to_thread(save, settings_file, settings)
+    if caddy.status():
+        try:
+            await caddy.reload_file()
+        except Exception as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return CaddyfileResponse(content=body.content, path=str(caddy.caddyfile_path()), custom=True)
+
+
+@router.post("/caddyfile/reset", response_model=CaddyfileResponse, dependencies=[require_admin])
+async def reset_caddyfile(request: Request, settings_file: SettingsStore) -> CaddyfileResponse:
+    """Discard the custom Caddyfile and regenerate from structured settings."""
+    settings = load(settings_file)
+    settings.caddyfile_custom = False
+    await asyncio.to_thread(save, settings_file, settings)
+    caddy = request.app.state.caddy_proxy
+    if caddy is None:
+        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
+        request.app.state.caddy_proxy = caddy
+    if caddy.status():
+        routes, athena_path = _build_routes(request.app, settings)
+        await caddy.reload(routes, athena_path)
+    content = caddy.read_caddyfile()
+    return CaddyfileResponse(content=content, path=str(caddy.caddyfile_path()), custom=False)
