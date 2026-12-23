@@ -437,32 +437,3 @@ async def install_runtime(
     job = jobs.start(f"Install {body.id}", body_fn)
     audit.record(db, user.user.username, "containers.runtime_install", body.id)
     return job.out()
-
-
-# ---------------------------------------------------------------- run
-
-
-class RunContainerIn(BaseModel):
-    image: str
-    name: str | None = None
-    ports: dict[str, str] | None = None
-    env: dict[str, str] | None = None
-    networks: list[str] | None = None
-
-
-@router.post("/run", operation_id="runContainer", status_code=status.HTTP_201_CREATED)
-async def run_container_route(
-    body: RunContainerIn, runtime: RuntimeDep, user: Authed, db: DbSession
-) -> ContainerOut:
-    _require_admin(user)
-    result = await _call(
-        service.run_container,
-        runtime,
-        body.image,
-        body.name,
-        body.ports,
-        body.env,
-        body.networks,
-    )
-    audit.record(db, user.user.username, "container.run", result.name)
-    return result
