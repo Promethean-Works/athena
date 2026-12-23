@@ -122,8 +122,6 @@ async def set_system(
 ) -> SystemSettings:
     """Turning the terminal off also closes the terminals that are open.
 
-    Tunnel secrets left empty or out of `tunnel_config` keep their stored value.
-
     Tunnel secrets left empty or out of `tunnel_config` keep their stored value."""
     before = system_settings.load(settings_file)
     body.tunnel_config = system_settings.merge_tunnel_config(

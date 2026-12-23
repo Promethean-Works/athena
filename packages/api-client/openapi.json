@@ -2853,7 +2853,7 @@
           "settings"
         ],
         "summary": "Set System",
-        "description": "Turning the terminal off also closes the terminals that are open.\n\nTunnel secrets left empty or out of `tunnel_config` keep their stored value.\n\nSaving path-based routing (`athena_path`, `tunnel_paths`, ports) also reloads or\nstops the Caddy reverse proxy on the spot, so the change takes effect instead of\nbeing silently ignored. Starting Caddy is the tunnel start flow's job.",
+        "description": "Turning the terminal off also closes the terminals that are open.\n\nTunnel secrets left empty or out of `tunnel_config` keep their stored value.",
         "operationId": "setSystemSettings",
         "requestBody": {
           "content": {
@@ -2954,6 +2954,68 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AiSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/config": {
+      "get": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Get Caddy Config",
+        "description": "Get current Caddy settings.",
+        "operationId": "getCaddyConfig",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Set Caddy Config",
+        "description": "Update Caddy settings and apply them to the running proxy on the spot.",
+        "operationId": "setCaddyConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaddyConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyConfigResponse"
                 }
               }
             }
@@ -7691,90 +7753,6 @@
         }
       }
     },
-    "/api/tunnel/caddyfile": {
-      "get": {
-        "tags": [
-          "tunnel"
-        ],
-        "summary": "Get Caddyfile",
-        "description": "Read the Caddyfile Athena uses (custom mode edits this file).",
-        "operationId": "get_caddyfile_api_tunnel_caddyfile_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "tunnel"
-        ],
-        "summary": "Put Caddyfile",
-        "description": "Validate and write a custom Caddyfile, then reload if Caddy is running.",
-        "operationId": "put_caddyfile_api_tunnel_caddyfile_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CaddyfileRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/tunnel/caddyfile/reset": {
-      "post": {
-        "tags": [
-          "tunnel"
-        ],
-        "summary": "Reset Caddyfile",
-        "description": "Discard the custom Caddyfile and regenerate from structured settings.",
-        "operationId": "reset_caddyfile_api_tunnel_caddyfile_reset_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/feedback": {
       "get": {
         "tags": [
@@ -9625,41 +9603,129 @@
         "type": "object",
         "title": "BootstrapIn"
       },
-      "CaddyfileRequest": {
+      "CaddyConfigIn": {
         "properties": {
-          "content": {
-            "type": "string",
-            "title": "Content"
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "athena_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Athena Path"
+          },
+          "listen_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listen Port"
+          },
+          "paths": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paths"
+          },
+          "caddyfile_custom": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caddyfile Custom"
           }
         },
         "type": "object",
-        "required": [
-          "content"
-        ],
-        "title": "CaddyfileRequest"
+        "title": "CaddyConfigIn"
       },
-      "CaddyfileResponse": {
+      "CaddyConfigResponse": {
         "properties": {
-          "content": {
-            "type": "string",
-            "title": "Content"
-          },
-          "path": {
-            "type": "string",
-            "title": "Path"
-          },
-          "custom": {
+          "ok": {
             "type": "boolean",
-            "title": "Custom"
+            "title": "Ok"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/CaddySettingsOut"
           }
         },
         "type": "object",
         "required": [
-          "content",
-          "path",
-          "custom"
+          "ok",
+          "settings"
         ],
-        "title": "CaddyfileResponse"
+        "title": "CaddyConfigResponse"
+      },
+      "CaddySettingsOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "athena_path": {
+            "type": "string",
+            "title": "Athena Path"
+          },
+          "listen_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listen Port"
+          },
+          "paths": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Paths"
+          },
+          "caddyfile_custom": {
+            "type": "boolean",
+            "title": "Caddyfile Custom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "athena_path",
+          "listen_port",
+          "paths",
+          "caddyfile_custom"
+        ],
+        "title": "CaddySettingsOut"
       },
       "Capability": {
         "properties": {
@@ -16067,35 +16133,6 @@
             "title": "Tunnel Ports",
             "default": {}
           },
-          "athena_path": {
-            "type": "string",
-            "title": "Athena Path",
-            "default": ""
-          },
-          "tunnel_proxy_port": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tunnel Proxy Port"
-          },
-          "tunnel_paths": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Tunnel Paths",
-            "default": {}
-          },
-          "caddyfile_custom": {
-            "type": "boolean",
-            "title": "Caddyfile Custom",
-            "default": false
-          },
           "tunnel_secrets_set": {
             "items": {
               "type": "string"
@@ -16519,42 +16556,6 @@
               }
             ],
             "title": "Ports"
-          },
-          "athena_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Athena Path"
-          },
-          "proxy_port": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Proxy Port"
-          },
-          "tunnel_paths": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tunnel Paths"
           }
         },
         "type": "object",
@@ -16678,17 +16679,6 @@
               }
             ],
             "title": "Capability Status"
-          },
-          "proxy_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Proxy Url"
           }
         },
         "type": "object",
