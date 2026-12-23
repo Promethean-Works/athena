@@ -675,6 +675,31 @@
         }
       }
     },
+    "/api/containers/stats": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Stats",
+        "operationId": "listContainerStats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainerstats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/{ref}": {
       "get": {
         "tags": [
@@ -750,6 +775,54 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/stats": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Container Stats",
+        "operationId": "getContainerStats",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsOut"
+                  },
+                  "title": "Response Getcontainerstats"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1031,79 +1104,6 @@
             "description": "Successful Response",
             "content": {
               "text/event-stream": {}
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/stats": {
-      "get": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "List Container Stats",
-        "operationId": "listContainerStats",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerStatsOut"
-                  },
-                  "type": "array",
-                  "title": "Response Listcontainerstats"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/{ref}/stats": {
-      "get": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Get Container Stats",
-        "operationId": "getContainerStats",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerStatsOut"
-                  },
-                  "title": "Response Getcontainerstats"
-                }
-              }
             }
           },
           "422": {
