@@ -1046,13 +1046,13 @@
         }
       }
     },
-    "/api/containers/images": {
+    "/api/containers/networks": {
       "get": {
         "tags": [
           "containers"
         ],
-        "summary": "List Container Images",
-        "operationId": "listContainerImages",
+        "summary": "List Container Networks",
+        "operationId": "listContainerNetworks",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1060,41 +1060,39 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ImageOut"
+                    "$ref": "#/components/schemas/NetworkOut"
                   },
                   "type": "array",
-                  "title": "Response Listcontainerimages"
+                  "title": "Response Listcontainernetworks"
                 }
               }
             }
           }
         }
-      }
-    },
-    "/api/containers/images/pull": {
+      },
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Pull Container Image",
-        "operationId": "pullContainerImage",
+        "summary": "Create Container Network",
+        "operationId": "createContainerNetwork",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImagePullIn"
+                "$ref": "#/components/schemas/NetworkCreateIn"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImageOut"
+                  "$ref": "#/components/schemas/NetworkOut"
                 }
               }
             }
@@ -1112,13 +1110,50 @@
         }
       }
     },
-    "/api/containers/images/{ref}": {
+    "/api/containers/networks/{name}": {
       "delete": {
         "tags": [
           "containers"
         ],
-        "summary": "Remove Container Image",
-        "operationId": "removeContainerImage",
+        "summary": "Delete Container Network",
+        "operationId": "deleteContainerNetwork",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/networks": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Container Networks",
+        "operationId": "getContainerNetworks",
         "parameters": [
           {
             "name": "ref",
@@ -1126,7 +1161,211 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
               "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerNetworksOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/networks/{name}": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Attach Container Network",
+        "operationId": "attachContainerNetwork",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Detach Container Network",
+        "operationId": "detachContainerNetwork",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Volumes",
+        "operationId": "listContainerVolumes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VolumeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Create Container Volume",
+        "operationId": "createContainerVolume",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolumeCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes/{name}": {
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Delete Container Volume",
+        "operationId": "deleteContainerVolume",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
             }
           },
           {
@@ -1157,13 +1396,13 @@
         }
       }
     },
-    "/api/containers/images/prune": {
+    "/api/containers/volumes/prune": {
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Prune Container Images",
-        "operationId": "pruneContainerImages",
+        "summary": "Prune Container Volumes",
+        "operationId": "pruneContainerVolumes",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1172,7 +1411,7 @@
                 "schema": {
                   "additionalProperties": true,
                   "type": "object",
-                  "title": "Response Prunecontainerimages"
+                  "title": "Response Prunecontainervolumes"
                 }
               }
             }
@@ -9728,6 +9967,30 @@
         ],
         "title": "ConfigStep"
       },
+      "ContainerNetworksOut": {
+        "properties": {
+          "networks": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkOut"
+            },
+            "type": "array",
+            "title": "Networks"
+          },
+          "attached": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Attached"
+          }
+        },
+        "type": "object",
+        "required": [
+          "networks",
+          "attached"
+        ],
+        "title": "ContainerNetworksOut"
+      },
       "ContainerOut": {
         "properties": {
           "id": {
@@ -10967,58 +11230,6 @@
           "dns_providers"
         ],
         "title": "HttpsStatus"
-      },
-      "ImageOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "repo_tags": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Repo Tags"
-          },
-          "size": {
-            "type": "integer",
-            "title": "Size"
-          },
-          "created": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "repo_tags",
-          "size",
-          "created"
-        ],
-        "title": "ImageOut"
-      },
-      "ImagePullIn": {
-        "properties": {
-          "ref": {
-            "type": "string",
-            "title": "Ref"
-          }
-        },
-        "type": "object",
-        "required": [
-          "ref"
-        ],
-        "title": "ImagePullIn"
       },
       "InstallableOut": {
         "properties": {
@@ -12309,6 +12520,74 @@
           "name"
         ],
         "title": "NameIn"
+      },
+      "NetworkCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver",
+            "default": "bridge"
+          },
+          "subnet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subnet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NetworkCreateIn"
+      },
+      "NetworkOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "containers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Containers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "driver",
+          "scope",
+          "containers"
+        ],
+        "title": "NetworkOut"
       },
       "NetworkSettings": {
         "properties": {
@@ -16610,6 +16889,55 @@
           "os"
         ],
         "title": "VersionOut"
+      },
+      "VolumeCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver",
+            "default": "local"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "VolumeCreateIn"
+      },
+      "VolumeOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver"
+          },
+          "mountpoint": {
+            "type": "string",
+            "title": "Mountpoint"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "driver",
+          "mountpoint",
+          "scope"
+        ],
+        "title": "VolumeOut"
       },
       "WebDavIn": {
         "properties": {
