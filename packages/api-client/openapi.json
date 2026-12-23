@@ -12411,6 +12411,11 @@
               }
             ],
             "title": "Subnet"
+          },
+          "attach_athena": {
+            "type": "boolean",
+            "title": "Attach Athena",
+            "default": false
           }
         },
         "type": "object",

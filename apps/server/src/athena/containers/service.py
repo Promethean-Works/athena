@@ -178,7 +178,11 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
 
 
 def create_network(
-    runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None
+    runtime: Runtime,
+    name: str,
+    driver: str = "bridge",
+    subnet: str | None = None,
+    attach_athena: bool = False,
 ) -> NetworkOut:
 
     kwargs = {"driver": driver, "check_duplicate": True}
@@ -188,7 +192,15 @@ def create_network(
         resp = runtime.client().network.create(name, **kwargs)
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
-    return NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
+    result = NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
+    if attach_athena:
+        import os
+
+        container_name = os.environ.get("ATHENA_CONTAINER_NAME") or os.environ.get("HOSTNAME")
+        if container_name:
+            with contextlib.suppress(DockerException):
+                runtime.client().network.connect(name, container_name)
+    return result
 
 
 def remove_network(runtime: Runtime, ref: str) -> None:
