@@ -151,7 +151,7 @@ export function CaddySettingsCard() {
   async function saveCaddyfile() {
     if (!canEdit) return
     setCaddyfileSaving(true)
-    const { data, error } = await api.PUT("/api/tunnel/caddyfile", {
+    const { data, error } = await api.PUT("/api/caddy/caddyfile", {
       body: { content: caddyfile },
     })
     setCaddyfileSaving(false)
@@ -168,7 +168,7 @@ export function CaddySettingsCard() {
   async function resetCaddyfile() {
     if (!canEdit) return
     setCaddyfileSaving(true)
-    const { data, error } = await api.POST("/api/tunnel/caddyfile/reset", {})
+    const { data, error } = await api.POST("/api/caddy/caddyfile/reset", {})
     setCaddyfileSaving(false)
     if (!data) {
       toast.add({ type: "error", title: t("caddy.saveFailed"), description: errorMessage(error) })

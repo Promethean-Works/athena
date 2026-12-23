@@ -3033,6 +3033,90 @@
         }
       }
     },
+    "/api/caddy/caddyfile": {
+      "get": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Get Caddyfile",
+        "description": "Read the Caddyfile Athena uses (custom mode edits this file).",
+        "operationId": "get_caddyfile_api_caddy_caddyfile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyfileResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Put Caddyfile",
+        "description": "Validate and write a custom Caddyfile, then reload if Caddy is running.",
+        "operationId": "put_caddyfile_api_caddy_caddyfile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaddyfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/caddyfile/reset": {
+      "post": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Reset Caddyfile",
+        "description": "Discard the custom Caddyfile and regenerate from structured settings.",
+        "operationId": "reset_caddyfile_api_caddy_caddyfile_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyfileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/packages": {
       "get": {
         "tags": [
@@ -9726,6 +9810,42 @@
           "caddyfile_custom"
         ],
         "title": "CaddySettingsOut"
+      },
+      "CaddyfileRequest": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "CaddyfileRequest"
+      },
+      "CaddyfileResponse": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "custom": {
+            "type": "boolean",
+            "title": "Custom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "content",
+          "path",
+          "custom"
+        ],
+        "title": "CaddyfileResponse"
       },
       "Capability": {
         "properties": {

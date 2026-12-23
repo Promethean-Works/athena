@@ -7,7 +7,7 @@ import {
   CpuIcon,
   LockIcon,
   PaletteIcon,
-  ProxyIcon,
+  ServerIcon,
   ServerCogIcon,
   UserIcon,
   UsersIcon,
@@ -41,7 +41,7 @@ const SECTIONS: {
     icon: ServerCogIcon,
     adminOnly: true,
   },
-  { key: "caddy", url: "/settings/caddy/", icon: ProxyIcon, adminOnly: true },
+  { key: "caddy", url: "/settings/caddy/", icon: ServerIcon, adminOnly: true },
   {
     key: "tunnel",
     url: "/settings/tunnel/",
