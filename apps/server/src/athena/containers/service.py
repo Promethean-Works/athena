@@ -147,10 +147,8 @@ def update_container(runtime: Runtime, ref: str) -> ContainerOut:
             env[k] = v
     networks = list((c.network_settings.networks or {}).keys())
     network_mode = getattr(c.host_config, "network_mode", None)
-    try:
+    with contextlib.suppress(DockerException):
         runtime.client().container.remove(check_ref(ref), force=True)
-    except DockerException:
-        pass
     kwargs = {"detach": True, "name": name}
     if ports:
         kwargs["publish"] = [(h, cont) for cont, h in ports.items()]
