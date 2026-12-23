@@ -62,7 +62,7 @@ export function NetworksTable() {
 
   async function create() {
     try {
-      const { error: err } = await api.POST("/api/containers/networks", { body: { name, driver, subnet: subnet || null } })
+      const { error: err } = await api.POST("/api/containers/networks", { body: { name, driver, subnet: subnet || null, attach_athena: false } })
       if (err) throw err
       setCreateOpen(false)
       setName("")
