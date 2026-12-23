@@ -318,6 +318,7 @@ def create_app(
     app.include_router(users_api.router, prefix="/api", dependencies=[require_admin])
     app.include_router(https_api.router, prefix="/api", dependencies=[require_admin])
     app.include_router(backup_api.router, prefix="/api", dependencies=[require_admin])
+    app.include_router(backup_api.public_router, prefix="/api")
     # A WebSocket can't use require_user; the route checks the session and CSRF itself.
     app.include_router(terminal_api.router, prefix="/api")
     # MCP server: streamable-HTTP endpoint for external agents (n8n, Claude Desktop, …).

@@ -206,9 +206,7 @@ export default function SetupPage() {
             onClick={() => {
               setPending(true)
               setError(null)
-              api.GET("/api/backup/versions", {
-                query: { item: "athena" },
-              }).then(({ data, error: err }) => {
+              api.GET("/api/backup/versions", {}).then(({ data, error: err }) => {
                 setPending(false)
                 if (!data) {
                   setError(errorMessage(err, t("setup.listFailed")))
