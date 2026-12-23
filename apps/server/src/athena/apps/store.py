@@ -99,7 +99,6 @@ class AppStore:
         # to the installing user when Athena runs as root and make it world-writable.
         ensure_owner(data_dir)
         make_shared(data_dir)
-        make_shared(data_dir)
         if path.is_file():
             shutil.copyfile(path, path.with_name("compose.prev.yaml"))
         path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
