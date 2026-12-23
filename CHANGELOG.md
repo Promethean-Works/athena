@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.0-rc.15](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.14...v0.1.0-rc.15) (2026-12-23)
+
+
+### Features
+
+* add networks and volumes tabs to containers page ([#455](https://github.com/Promethean-Works/athena/issues/455)) ([11eb697](https://github.com/Promethean-Works/athena/commit/11eb697ae61f1eb1b46a6fdd8f5d1b4a1d292bbc))
+* Caddy escape hatch (direct Caddyfile edit) ([#458](https://github.com/Promethean-Works/athena/issues/458)) ([aec55c8](https://github.com/Promethean-Works/athena/commit/aec55c8cde6d95a1bf4dd051b8b7b4d77c6e04cb))
+* **containers:** restore stats, run, recreate, update routes ([#457](https://github.com/Promethean-Works/athena/issues/457)) ([06f4157](https://github.com/Promethean-Works/athena/commit/06f415773beaf01d9f31d46dabb713f79b447a95))
+
+
+### Bug Fixes
+
+* run terminal as sudoing user; match container PUID/PGID to installing user ([#460](https://github.com/Promethean-Works/athena/issues/460)) ([48610a7](https://github.com/Promethean-Works/athena/commit/48610a7a214f4586f61c3886b205da13ef61337b))
+* **web:** preserve focus while typing in Caddy custom path/host fields ([#459](https://github.com/Promethean-Works/athena/issues/459)) ([31a3066](https://github.com/Promethean-Works/athena/commit/31a3066a5788bf88f415574119aff32996b735db))
+
 ## [0.1.0-rc.14](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.13...v0.1.0-rc.14) (2026-12-23)
 
 
