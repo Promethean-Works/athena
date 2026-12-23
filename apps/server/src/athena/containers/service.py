@@ -178,11 +178,7 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
 
 
 def create_network(
-    runtime: Runtime,
-    name: str,
-    driver: str = "bridge",
-    subnet: str | None = None,
-    attach_athena: bool = False,
+    runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None
 ) -> NetworkOut:
 
     kwargs = {"driver": driver, "check_duplicate": True}
@@ -192,15 +188,7 @@ def create_network(
         resp = runtime.client().network.create(name, **kwargs)
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
-    result = NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
-    if attach_athena:
-        import os
-
-        container_name = os.environ.get("ATHENA_CONTAINER_NAME") or os.environ.get("HOSTNAME")
-        if container_name:
-            with contextlib.suppress(DockerException):
-                runtime.client().network.connect(name, container_name)
-    return result
+    return NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
 
 
 def remove_network(runtime: Runtime, ref: str) -> None:
@@ -246,6 +234,108 @@ def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> No
         )
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
+
+
+class VolumeOut(BaseModel):
+    name: str
+    driver: str
+    mountpoint: str
+    scope: str
+
+
+class VolumeError(RuntimeError):
+    pass
+
+
+class VolumeNotFoundError(VolumeError):
+    pass
+
+
+VOLUME_REF = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
+_VOLUME_REF_RE = re.compile(VOLUME_REF)
+
+
+def check_volume(ref: str) -> str:
+    if not _VOLUME_REF_RE.match(ref):
+        raise VolumeNotFoundError(f"Invalid volume reference: {ref!r}")
+    return ref
+
+
+def list_volumes(runtime: Runtime) -> list[VolumeOut]:
+    try:
+        volumes = runtime.client().volume.list()
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+    out: list[VolumeOut] = []
+    for v in volumes:
+        out.append(
+            VolumeOut(
+                name=v.name,
+                driver=v.driver or "local",
+                mountpoint=v.mountpoint or "",
+                scope=v.scope or "local",
+            )
+        )
+    return sorted(out, key=lambda v: v.name)
+
+
+def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeOut:
+    try:
+        v = runtime.client().volume.create(name, driver=driver)
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+    return VolumeOut(
+        name=v.name,
+        driver=v.driver or driver,
+        mountpoint=v.mountpoint or "",
+        scope=v.scope or "local",
+    )
+
+
+def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:
+    try:
+        runtime.client().volume.remove(check_volume(ref), force=force)
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+
+
+def prune_volumes(runtime: Runtime) -> int:
+    try:
+        return runtime.client().volume.prune()
+    except DockerException as exc:
+        raise VolumeError(_message(exc)) from exc
+
+
+class StackOut(BaseModel):
+    name: str
+    containers: list[ContainerOut]
+    """All containers belonging to this compose project."""
+    status: str
+    """running if any container is running, stopped if all stopped, mixed otherwise."""
+
+
+def list_stacks(runtime: Runtime) -> list[StackOut]:
+    all_containers = list_containers(runtime)
+    by_project: dict[str, list[ContainerOut]] = {}
+    for c in all_containers:
+        if c.project:
+            by_project.setdefault(c.project, []).append(c)
+    out: list[StackOut] = []
+    for name, containers in by_project.items():
+        running = any(c.state == "running" for c in containers)
+        stopped = all(c.state in ("exited", "dead", "created") for c in containers)
+        status = "running" if running else ("stopped" if stopped else "mixed")
+        out.append(StackOut(name=name, containers=containers, status=status))
+    return sorted(out, key=lambda s: s.name)
+
+
+def stack_action(runtime: Runtime, project: str, action: Action) -> list[ContainerOut]:
+    """Start/stop/restart all containers in a compose project."""
+    out: list[ContainerOut] = []
+    for c in list_containers(runtime):
+        if c.project == project:
+            out.append(act(runtime, c.id, action))
+    return out
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:

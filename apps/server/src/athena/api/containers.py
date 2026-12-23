@@ -28,10 +28,12 @@ from athena.containers.runtime import (
 from athena.containers.service import (
     CONTAINER_REF,
     NETWORK_REF,
+    VOLUME_REF,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
     NetworkOut,
+    VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -208,7 +210,6 @@ class NetworkCreateIn(BaseModel):
     name: Annotated[str, Field(pattern=NETWORK_REF, min_length=1, max_length=255)]
     driver: str = "bridge"
     subnet: str | None = None
-    attach_athena: bool = False
 
 
 @router.get("/networks", operation_id="listContainerNetworks")
@@ -223,9 +224,7 @@ async def create_container_network(
     body: NetworkCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> NetworkOut:
     _require_admin(user)
-    result = await _call(
-        service.create_network, runtime, body.name, body.driver, body.subnet, body.attach_athena
-    )
+    result = await _call(service.create_network, runtime, body.name, body.driver, body.subnet)
     audit.record(db, user.user.username, "container.network.create", result.name)
     return result
 
@@ -289,6 +288,52 @@ async def detach_container_network(
     _require_admin(user)
     await _call(service.detach_network, runtime, ref, name)
     audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
+
+
+# ---------------------------------------------------------------- volumes
+
+
+class VolumeCreateIn(BaseModel):
+    name: Annotated[str, Field(pattern=VOLUME_REF, min_length=1, max_length=255)]
+    driver: str = "local"
+
+
+@router.get("/volumes", operation_id="listContainerVolumes")
+async def list_container_volumes(runtime: RuntimeDep) -> list[VolumeOut]:
+    return await _call(service.list_volumes, runtime)
+
+
+@router.post("/volumes", operation_id="createContainerVolume", status_code=status.HTTP_201_CREATED)
+async def create_container_volume(
+    body: VolumeCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> VolumeOut:
+    _require_admin(user)
+    result = await _call(service.create_volume, runtime, body.name, body.driver)
+    audit.record(db, user.user.username, "container.volume.create", result.name)
+    return result
+
+
+@router.delete(
+    "/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_container_volume(
+    name: Annotated[str, Path(pattern=VOLUME_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+    force: bool = False,
+) -> None:
+    _require_admin(user)
+    await _call(service.remove_volume, runtime, name, force)
+    audit.record(db, user.user.username, "container.volume.delete", name)
+
+
+@router.post("/volumes/prune", operation_id="pruneContainerVolumes")
+async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSession) -> dict:
+    _require_admin(user)
+    count = await _call(service.prune_volumes, runtime)
+    audit.record(db, user.user.username, "container.volume.prune", str(count))
+    return {"removed": count}
 
 
 # ---------------------------------------------------------------- runtime
