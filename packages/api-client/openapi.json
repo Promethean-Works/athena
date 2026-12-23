@@ -675,6 +675,31 @@
         }
       }
     },
+    "/api/containers/stats": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Stats",
+        "operationId": "listContainerStats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainerstats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/{ref}": {
       "get": {
         "tags": [
@@ -750,6 +775,54 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/stats": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Container Stats",
+        "operationId": "getContainerStats",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsOut"
+                  },
+                  "title": "Response Getcontainerstats"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -1412,6 +1485,145 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Prunecontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/run": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Run Container Route",
+        "operationId": "runContainer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunContainerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/recreate": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Recreate Container Route",
+        "operationId": "recreateContainer",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/update": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Update Container Route",
+        "operationId": "updateContainer",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2641,7 +2853,7 @@
           "settings"
         ],
         "summary": "Set System",
-        "description": "Turning the terminal off also closes the terminals that are open.\n\nTunnel secrets left empty or out of `tunnel_config` keep their stored value.\n\nSaving path-based routing (`athena_path`, `tunnel_paths`, ports) also reloads or\nstops the Caddy reverse proxy on the spot, so the change takes effect instead of\nbeing silently ignored. Starting Caddy is the tunnel start flow's job.",
+        "description": "Turning the terminal off also closes the terminals that are open.\n\nTunnel secrets left empty or out of `tunnel_config` keep their stored value.",
         "operationId": "setSystemSettings",
         "requestBody": {
           "content": {
@@ -2752,6 +2964,152 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/config": {
+      "get": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Get Caddy Config",
+        "description": "Get current Caddy settings.",
+        "operationId": "getCaddyConfig",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Set Caddy Config",
+        "description": "Update Caddy settings and apply them to the running proxy on the spot.",
+        "operationId": "setCaddyConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaddyConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyConfigResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/caddyfile": {
+      "get": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Get Caddyfile",
+        "description": "Read the Caddyfile Athena uses (custom mode edits this file).",
+        "operationId": "get_caddyfile_api_caddy_caddyfile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyfileResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Put Caddyfile",
+        "description": "Validate and write a custom Caddyfile, then reload if Caddy is running.",
+        "operationId": "put_caddyfile_api_caddy_caddyfile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaddyfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/caddyfile/reset": {
+      "post": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Reset Caddyfile",
+        "description": "Discard the custom Caddyfile and regenerate from structured settings.",
+        "operationId": "reset_caddyfile_api_caddy_caddyfile_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyfileResponse"
                 }
               }
             }
@@ -7479,90 +7837,6 @@
         }
       }
     },
-    "/api/tunnel/caddyfile": {
-      "get": {
-        "tags": [
-          "tunnel"
-        ],
-        "summary": "Get Caddyfile",
-        "description": "Read the Caddyfile Athena uses (custom mode edits this file).",
-        "operationId": "get_caddyfile_api_tunnel_caddyfile_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": [
-          "tunnel"
-        ],
-        "summary": "Put Caddyfile",
-        "description": "Validate and write a custom Caddyfile, then reload if Caddy is running.",
-        "operationId": "put_caddyfile_api_tunnel_caddyfile_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CaddyfileRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/tunnel/caddyfile/reset": {
-      "post": {
-        "tags": [
-          "tunnel"
-        ],
-        "summary": "Reset Caddyfile",
-        "description": "Discard the custom Caddyfile and regenerate from structured settings.",
-        "operationId": "reset_caddyfile_api_tunnel_caddyfile_reset_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/feedback": {
       "get": {
         "tags": [
@@ -9413,6 +9687,130 @@
         "type": "object",
         "title": "BootstrapIn"
       },
+      "CaddyConfigIn": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "athena_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Athena Path"
+          },
+          "listen_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listen Port"
+          },
+          "paths": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paths"
+          },
+          "caddyfile_custom": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caddyfile Custom"
+          }
+        },
+        "type": "object",
+        "title": "CaddyConfigIn"
+      },
+      "CaddyConfigResponse": {
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/CaddySettingsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ok",
+          "settings"
+        ],
+        "title": "CaddyConfigResponse"
+      },
+      "CaddySettingsOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "athena_path": {
+            "type": "string",
+            "title": "Athena Path"
+          },
+          "listen_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listen Port"
+          },
+          "paths": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Paths"
+          },
+          "caddyfile_custom": {
+            "type": "boolean",
+            "title": "Caddyfile Custom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "athena_path",
+          "listen_port",
+          "paths",
+          "caddyfile_custom"
+        ],
+        "title": "CaddySettingsOut"
+      },
       "CaddyfileRequest": {
         "properties": {
           "content": {
@@ -10208,6 +10606,59 @@
           "service"
         ],
         "title": "ContainerOut"
+      },
+      "ContainerStatsOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cpu_percentage": {
+            "type": "number",
+            "title": "Cpu Percentage"
+          },
+          "memory_used": {
+            "type": "integer",
+            "title": "Memory Used"
+          },
+          "memory_limit": {
+            "type": "integer",
+            "title": "Memory Limit"
+          },
+          "memory_percentage": {
+            "type": "number",
+            "title": "Memory Percentage"
+          },
+          "net_download": {
+            "type": "integer",
+            "title": "Net Download"
+          },
+          "net_upload": {
+            "type": "integer",
+            "title": "Net Upload"
+          },
+          "block_read": {
+            "type": "integer",
+            "title": "Block Read"
+          },
+          "block_write": {
+            "type": "integer",
+            "title": "Block Write"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "cpu_percentage",
+          "memory_used",
+          "memory_limit",
+          "memory_percentage",
+          "net_download",
+          "net_upload",
+          "block_read",
+          "block_write"
+        ],
+        "title": "ContainerStatsOut"
       },
       "ConversationDetail": {
         "properties": {
@@ -14190,6 +14641,23 @@
         ],
         "title": "RecoveryKit"
       },
+      "RecreateIn": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "title": "RecreateIn"
+      },
       "RefreshIn": {
         "properties": {
           "password": {
@@ -14475,6 +14943,72 @@
         "type": "object",
         "title": "Retention",
         "description": "How many versions of each item a plan keeps (`restic forget --keep-\u2026`)."
+      },
+      "RunContainerIn": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ports"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Env"
+          },
+          "networks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "RunContainerIn"
       },
       "RuntimeInstallIn": {
         "properties": {
@@ -15719,35 +16253,6 @@
             "title": "Tunnel Ports",
             "default": {}
           },
-          "athena_path": {
-            "type": "string",
-            "title": "Athena Path",
-            "default": ""
-          },
-          "tunnel_proxy_port": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tunnel Proxy Port"
-          },
-          "tunnel_paths": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Tunnel Paths",
-            "default": {}
-          },
-          "caddyfile_custom": {
-            "type": "boolean",
-            "title": "Caddyfile Custom",
-            "default": false
-          },
           "tunnel_secrets_set": {
             "items": {
               "type": "string"
@@ -16171,42 +16676,6 @@
               }
             ],
             "title": "Ports"
-          },
-          "athena_path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Athena Path"
-          },
-          "proxy_port": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Proxy Port"
-          },
-          "tunnel_paths": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tunnel Paths"
           }
         },
         "type": "object",
@@ -16330,17 +16799,6 @@
               }
             ],
             "title": "Capability Status"
-          },
-          "proxy_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Proxy Url"
           }
         },
         "type": "object",

@@ -11,11 +11,13 @@ from fastapi import APIRouter, HTTPException, Path, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, delete, select
 
-from athena import audit, system_settings
+from athena import audit
+from athena import caddy as caddy_mod
 from athena.api.containers import RuntimeDep
 from athena.apps import docker_run
 from athena.apps.store import APP_NAME, AppStore, InvalidComposeError, compose, parse_compose
 from athena.auth.deps import Authed, DbSession, require_admin
+from athena.caddy import apply_caddy_routes
 from athena.catalog import profiles as catalog_profiles
 from athena.catalog.loader import InstallValueError, env_file
 from athena.catalog.model import CatalogApp
@@ -25,7 +27,6 @@ from athena.containers.runtime import Runtime
 from athena.containers.service import ContainerError, ContainerOut
 from athena.db.models import App
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
-from athena.tunnel.autostart import apply_caddy_routes
 
 router = APIRouter(prefix="/apps", tags=["apps"])
 
@@ -508,8 +509,8 @@ async def set_app_tunnel_path(
     db.add(app)
     db.commit()
     # Reload Caddy so the new/removed app path takes effect on the spot.
-    settings = system_settings.load(request.app.state.settings_file)
-    await apply_caddy_routes(request.app, settings)
+    caddy_settings = caddy_mod.load(request.app.state.settings_file)
+    await apply_caddy_routes(request.app, caddy_settings)
     return _summarize(request, app, await _containers(runtime))
 
 

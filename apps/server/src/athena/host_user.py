@@ -152,18 +152,50 @@ def write_host_user_record(user: HostUser, path: Path | None = None) -> Path:
     return path
 
 
+def _host_user_for_name(username: str) -> HostUser:
+    """Resolve a HostUser by login name, validated against the real password DB."""
+    pw = pwd.getpwnam(username)
+    gr = grp.getgrgid(pw.pw_gid)
+    shell = pw.pw_shell or "/bin/sh"
+    return HostUser(
+        username=pw.pw_name,
+        uid=pw.pw_uid,
+        gid=pw.pw_gid,
+        group=gr.gr_name,
+        home=Path(pw.pw_dir),
+        shell=shell,
+    )
+
+
+def _host_user_from_env() -> HostUser | None:
+    """When Athena is launched with ``sudo`` but never installed as a service
+    (``sudo athena serve``), the installing user is in ``SUDO_USER``. Validate it
+    instead of guessing a UID. Root-only: returns None when not root or unset."""
+    if not callable(getattr(os, "geteuid", None)) or os.geteuid() != 0:
+        return None
+    sudo_user = os.environ.get("SUDO_USER")
+    if not sudo_user:
+        return None
+    try:
+        return _host_user_for_name(sudo_user)
+    except KeyError:
+        return None
+
+
 def resolve_host_user() -> HostUser | None:
     """The user Athena and its terminal should run as.
 
     Non-root: the current user (the service runs as the installing user). Root:
-    the recorded installing user, or None when there isn't a valid one — never a
-    guessed UID.
+    the recorded installing user, falling back to the user who invoked sudo
+    (``SUDO_USER``) when the record is missing, e.g. a manual ``sudo athena
+    serve``. Never a guessed UID; when nothing resolves, the terminal refuses
+    and data is not chowned.
     """
     if not _posix() or not callable(getattr(os, "getuid", None)):
         return current_user()
     if os.geteuid() != 0:
         return current_user()
-    return read_host_user()
+    return read_host_user() or _host_user_from_env()
 
 
 def ensure_owner(path: Path) -> bool:

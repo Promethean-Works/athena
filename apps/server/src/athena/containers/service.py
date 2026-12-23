@@ -314,6 +314,18 @@ class StackOut(BaseModel):
     """running if any container is running, stopped if all stopped, mixed otherwise."""
 
 
+class ContainerStatsOut(BaseModel):
+    name: str
+    cpu_percentage: float
+    memory_used: int
+    memory_limit: int
+    memory_percentage: float
+    net_download: int
+    net_upload: int
+    block_read: int
+    block_write: int
+
+
 def list_stacks(runtime: Runtime) -> list[StackOut]:
     all_containers = list_containers(runtime)
     by_project: dict[str, list[ContainerOut]] = {}
@@ -336,6 +348,102 @@ def stack_action(runtime: Runtime, project: str, action: Action) -> list[Contain
         if c.project == project:
             out.append(act(runtime, c.id, action))
     return out
+
+
+def container_stats(runtime: Runtime, ref: str | None = None) -> list[ContainerStatsOut]:
+    try:
+        stats = (
+            runtime.client().container.stats(all=True)
+            if ref is None
+            else runtime.client().container.stats(ref)
+        )
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    out: list[ContainerStatsOut] = []
+    for s in stats:
+        if ref is not None and s.container_name.lstrip("/") != ref and s.container_id[:12] != ref:
+            continue
+        out.append(
+            ContainerStatsOut(
+                name=s.container_name.lstrip("/"),
+                cpu_percentage=s.cpu_percentage,
+                memory_used=s.memory_used,
+                memory_limit=s.memory_limit,
+                memory_percentage=s.memory_percentage,
+                net_download=s.net_download,
+                net_upload=s.net_upload,
+                block_read=s.block_read,
+                block_write=s.block_write,
+            )
+        )
+    return out
+
+
+def run_container(
+    runtime: Runtime,
+    image: str,
+    name: str | None = None,
+    ports: dict[str, str] | None = None,
+    env: dict[str, str] | None = None,
+    networks: list[str] | None = None,
+    detach: bool = True,
+) -> ContainerOut:
+    kwargs = {"detach": detach}
+    if name:
+        kwargs["name"] = name
+    if ports:
+        kwargs["publish"] = [(h, c) for c, h in ports.items()]
+    if env:
+        kwargs["envs"] = env
+    if networks:
+        kwargs["networks"] = networks
+    try:
+        container = runtime.client().container.run(image, **kwargs)
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    return to_out(container)
+
+
+def recreate_container(runtime: Runtime, ref: str, image: str | None = None) -> ContainerOut:
+    """Stop, remove and recreate a container (Cosmos recreate/update)."""
+    try:
+        c = runtime.client().container.inspect(check_ref(ref))
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    name = c.name.lstrip("/")
+    img = image or c.config.image
+    # extract ports
+    ports: dict[str, str] = {}
+    for priv, bindings in (c.network_settings.ports or {}).items():
+        for b in bindings or []:
+            hp = b.get("HostPort")
+            if hp:
+                ports[priv] = hp
+    # extract env
+    env: dict[str, str] = {}
+    for e in c.config.env or []:
+        if "=" in e:
+            k, v = e.split("=", 1)
+            env[k] = v
+    # extract networks
+    networks = list((c.network_settings.networks or {}).keys())
+    # remove old
+    with contextlib.suppress(DockerException):
+        runtime.client().container.remove(check_ref(ref), force=True)
+    return run_container(runtime, img, name=name, ports=ports, env=env, networks=networks)
+
+
+def update_container(runtime: Runtime, ref: str) -> ContainerOut:
+    """Pull the latest image and recreate the container (Cosmos update)."""
+    try:
+        c = runtime.client().container.inspect(check_ref(ref))
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    image = c.config.image
+    # pull latest
+    with contextlib.suppress(DockerException):
+        runtime.client().image.pull(image)
+    return recreate_container(runtime, ref, image=image)
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:

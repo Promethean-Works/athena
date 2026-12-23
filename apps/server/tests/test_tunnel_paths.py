@@ -1,13 +1,12 @@
-"""Tunnel path-based routing: Caddy proxy config, athena_path setting, migrations."""
+"""Caddy settings: path-based routing served by the local Caddy reverse proxy."""
 
-import asyncio
 from pathlib import Path
 
 import pytest
 from conftest import make_app, signed_in
 from fastapi.testclient import TestClient
 
-from athena.system_settings import proxy_port
+from athena.caddy import proxy_port
 from athena.tunnel.proxy import CaddyProxy
 
 
@@ -72,18 +71,15 @@ def test_proxy_port_is_one_above_http_port() -> None:
     assert proxy_port(8420) == 8421
 
 
-def test_athena_path_save_and_public(client: TestClient) -> None:
+def test_caddy_settings_save_and_public(client: TestClient) -> None:
     res = client.put(
-        "/api/tunnel/config",
-        json={"athena_path": "/athena"},
+        "/api/caddy/config",
+        json={"enabled": True, "athena_path": "/athena"},
     )
     assert res.status_code == 200, res.text
     body = res.json()["settings"]
+    assert body["enabled"] is True
     assert body["athena_path"] == "/athena"
-
-    # Round-trip: GET status shows the proxy settings when path routing is on.
-    status = client.get("/api/tunnel/status")
-    assert status.status_code == 200, status.text
 
 
 # ---------------------------------------------------------------- migration
@@ -134,6 +130,8 @@ def test_caddy_start_fails_when_not_installed(tmp_path: Path) -> None:
         async def log(self, msg: str) -> None:
             pass
 
+    import asyncio
+
     with pytest.raises(RuntimeError, match="caddy isn't installed"):
         asyncio.run(proxy.start(FakeJob(), [], ""))
 
@@ -160,22 +158,23 @@ def test_caddy_install_installed_via_install_flow(
     monkeypatch.setattr("athena.tunnel.proxy.download_verified", fake_download)
 
     # Path routing on so Caddy install is triggered by install flow.
-    client.put("/api/tunnel/config", json={"athena_path": "/athena"})
+    client.put("/api/tunnel/config", json={"ports": {}})
 
     caddy = CaddyProxy(client.app.state.settings.data_dir, client.app.state.settings.port)
     assert caddy.binary() is None
+    import asyncio
+
     asyncio.run(caddy.install(FakeJob()))
     assert caddy.binary() is not None
 
 
 def test_caddy_build_routes_includes_app_tunnel_paths(client: TestClient) -> None:
-    """_build_routes includes app tunnel_path entries from the DB."""
+    """build_routes includes app tunnel_path entries from the DB."""
     from sqlmodel import Session
 
+    from athena.caddy import build_routes, load
     from athena.db import Database
     from athena.db.models import App
-    from athena.system_settings import load
-    from athena.tunnel.autostart import _build_routes
 
     settings_file = client.app.state.settings_file
     db = Database(settings_file.path.parent / "athena.db")
@@ -186,7 +185,7 @@ def test_caddy_build_routes_includes_app_tunnel_paths(client: TestClient) -> Non
         session.commit()
 
     settings = load(settings_file)
-    routes, _athena_path = _build_routes(client.app, settings)
+    routes, _athena_path = build_routes(client.app, settings)
 
     paths = {r["path"] for r in routes}
     targets = {r["target"] for r in routes}
@@ -197,13 +196,10 @@ def test_caddy_build_routes_includes_app_tunnel_paths(client: TestClient) -> Non
 # ---------------------------------------------------------------- applying path changes to Caddy
 
 
-def test_settings_put_path_change_reloads_running_caddy(
+def test_caddy_put_path_change_reloads_running_caddy(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Saving a new athena_path while Caddy is running reloads it with the new route."""
-    settings = client.get("/api/settings/system").json()
-    settings["athena_path"] = "/athena"
-
     caddy = CaddyProxy(client.app.state.settings.data_dir, client.app.state.settings.port)
     client.app.state.caddy_proxy = caddy
     reloaded: list[tuple[list[dict[str, str]], str]] = []
@@ -215,20 +211,17 @@ def test_settings_put_path_change_reloads_running_caddy(
     monkeypatch.setattr(CaddyProxy, "status", lambda self: True)
     monkeypatch.setattr(CaddyProxy, "binary", lambda self: "/fake/caddy")
 
-    res = client.put("/api/settings/system", json=settings)
+    res = client.put("/api/caddy/config", json={"enabled": True, "athena_path": "/athena"})
     assert res.status_code == 200, res.text
     assert reloaded, "Caddy should have been reloaded with the new path"
     assert reloaded[0][1] == "/athena"
     assert any(route["path"] == "/athena" for route in reloaded[0][0])
 
 
-def test_settings_put_path_change_does_not_reload_when_caddy_stopped(
+def test_caddy_put_path_change_does_not_reload_when_caddy_stopped(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Saving a path change when Caddy is not running does not try to start it."""
-    settings = client.get("/api/settings/system").json()
-    settings["athena_path"] = "/athena"
-
     caddy = CaddyProxy(client.app.state.settings.data_dir, client.app.state.settings.port)
     client.app.state.caddy_proxy = caddy
     started: list[bool] = []
@@ -240,17 +233,15 @@ def test_settings_put_path_change_does_not_reload_when_caddy_stopped(
     monkeypatch.setattr(CaddyProxy, "status", lambda self: False)
     monkeypatch.setattr(CaddyProxy, "binary", lambda self: "/fake/caddy")
 
-    res = client.put("/api/settings/system", json=settings)
+    res = client.put("/api/caddy/config", json={"enabled": True, "athena_path": "/athena"})
     assert res.status_code == 200, res.text
     assert not started, "Caddy should not be auto-started from a settings save"
 
 
-def test_settings_put_path_off_stops_running_caddy(
+def test_caddy_put_path_off_stops_running_caddy(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Clearing the paths while Caddy is running stops it."""
-    stored = client.get("/api/settings/system").json()
-
     caddy = CaddyProxy(client.app.state.settings.data_dir, client.app.state.settings.port)
     client.app.state.caddy_proxy = caddy
     stopped: list[bool] = []
@@ -268,28 +259,20 @@ def test_settings_put_path_off_stops_running_caddy(
     monkeypatch.setattr(CaddyProxy, "binary", lambda self: "/fake/caddy")
 
     # First turn path routing on (reload is a no-op here).
-    on_settings = dict(stored)
-    on_settings["athena_path"] = "/athena"
-    res = client.put("/api/settings/system", json=on_settings)
+    res = client.put("/api/caddy/config", json={"enabled": True, "athena_path": "/athena"})
     assert res.status_code == 200, res.text
 
     # Then turn path routing off: Caddy should be stopped.
-    off_settings = dict(stored)
-    off_settings["athena_path"] = ""
-    off_settings["tunnel_paths"] = {}
-    res = client.put("/api/settings/system", json=off_settings)
+    res = client.put("/api/caddy/config", json={"enabled": False})
     assert res.status_code == 200, res.text
     assert stopped, "Caddy should have been stopped"
     assert client.app.state.caddy_proxy is None
 
 
-def test_settings_put_non_path_change_leaves_caddy_alone(
+def test_caddy_put_non_path_change_leaves_caddy_alone(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Changing a non-path setting must not touch Caddy."""
-    settings = client.get("/api/settings/system").json()
-    settings["terminal_enabled"] = False
-
     caddy = CaddyProxy(client.app.state.settings.data_dir, client.app.state.settings.port)
     client.app.state.caddy_proxy = caddy
     reloaded: list[bool] = []
@@ -301,6 +284,6 @@ def test_settings_put_non_path_change_leaves_caddy_alone(
     monkeypatch.setattr(CaddyProxy, "status", lambda self: True)
     monkeypatch.setattr(CaddyProxy, "binary", lambda self: "/fake/caddy")
 
-    res = client.put("/api/settings/system", json=settings)
+    res = client.put("/api/caddy/config", json={"listen_port": 9999})
     assert res.status_code == 200, res.text
-    assert not reloaded, "A non-path change should not reload Caddy"
+    assert not reloaded, "A listen_port change should not reload Caddy (routing unchanged)"
