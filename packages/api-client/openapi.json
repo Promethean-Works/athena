@@ -1046,6 +1046,79 @@
         }
       }
     },
+    "/api/containers/stats": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Stats",
+        "operationId": "listContainerStats",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainerstats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/stats": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Container Stats",
+        "operationId": "getContainerStats",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerStatsOut"
+                  },
+                  "title": "Response Getcontainerstats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/networks": {
       "get": {
         "tags": [
@@ -1412,6 +1485,145 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Prunecontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/run": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Run Container Route",
+        "operationId": "runContainer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunContainerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/recreate": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Recreate Container Route",
+        "operationId": "recreateContainer",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecreateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/update": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Update Container Route",
+        "operationId": "updateContainer",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -10089,6 +10301,59 @@
         ],
         "title": "ContainerOut"
       },
+      "ContainerStatsOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cpu_percentage": {
+            "type": "number",
+            "title": "Cpu Percentage"
+          },
+          "memory_used": {
+            "type": "integer",
+            "title": "Memory Used"
+          },
+          "memory_limit": {
+            "type": "integer",
+            "title": "Memory Limit"
+          },
+          "memory_percentage": {
+            "type": "number",
+            "title": "Memory Percentage"
+          },
+          "net_download": {
+            "type": "integer",
+            "title": "Net Download"
+          },
+          "net_upload": {
+            "type": "integer",
+            "title": "Net Upload"
+          },
+          "block_read": {
+            "type": "integer",
+            "title": "Block Read"
+          },
+          "block_write": {
+            "type": "integer",
+            "title": "Block Write"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "cpu_percentage",
+          "memory_used",
+          "memory_limit",
+          "memory_percentage",
+          "net_download",
+          "net_upload",
+          "block_read",
+          "block_write"
+        ],
+        "title": "ContainerStatsOut"
+      },
       "ConversationDetail": {
         "properties": {
           "id": {
@@ -14070,6 +14335,23 @@
         ],
         "title": "RecoveryKit"
       },
+      "RecreateIn": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "title": "RecreateIn"
+      },
       "RefreshIn": {
         "properties": {
           "password": {
@@ -14355,6 +14637,72 @@
         "type": "object",
         "title": "Retention",
         "description": "How many versions of each item a plan keeps (`restic forget --keep-\u2026`)."
+      },
+      "RunContainerIn": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ports"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Env"
+          },
+          "networks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "RunContainerIn"
       },
       "RuntimeInstallIn": {
         "properties": {

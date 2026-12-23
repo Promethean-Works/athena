@@ -209,6 +209,124 @@ def test_container_actions_need_csrf(api: TestClient) -> None:
     assert api.post("/api/containers/abc123def456/stop").status_code == 403
 
 
+def test_list_stats(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    stats = [
+        service.ContainerStatsOut(
+            name="web",
+            cpu_percentage=12.5,
+            memory_used=100,
+            memory_limit=1000,
+            memory_percentage=10.0,
+            net_download=1,
+            net_upload=2,
+            block_read=3,
+            block_write=4,
+        )
+    ]
+
+    def fake_stats(rt: Runtime, ref: str | None = None) -> list[service.ContainerStatsOut]:
+        return stats
+
+    monkeypatch.setattr(service, "container_stats", fake_stats)
+    res = api.get("/api/containers/stats")
+    assert res.status_code == 200
+    assert res.json()[0]["name"] == "web"
+
+
+def test_get_container_stats(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    stats = [
+        service.ContainerStatsOut(
+            name="web",
+            cpu_percentage=12.5,
+            memory_used=100,
+            memory_limit=1000,
+            memory_percentage=10.0,
+            net_download=1,
+            net_upload=2,
+            block_read=3,
+            block_write=4,
+        )
+    ]
+
+    def fake_stats(rt: Runtime, ref: str | None = None) -> list[service.ContainerStatsOut]:
+        assert ref == "abc123def456"
+        return stats
+
+    monkeypatch.setattr(service, "container_stats", fake_stats)
+    res = api.get("/api/containers/abc123def456/stats")
+    assert res.status_code == 200
+    assert res.json()[0]["name"] == "web"
+
+
+def test_run_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_run(
+        rt: Runtime,
+        image: str,
+        name: str | None = None,
+        ports: dict[str, str] | None = None,
+        env: dict[str, str] | None = None,
+        networks: list[str] | None = None,
+        detach: bool = True,
+    ) -> ContainerOut:
+        assert image == "nginx:1.29"
+        assert name == "web"
+        return SAMPLE
+
+    monkeypatch.setattr(service, "run_container", fake_run)
+    res = api.post("/api/containers/run", json={"image": "nginx:1.29", "name": "web"})
+    assert res.status_code == 201
+    assert res.json()["name"] == "web"
+    app = api.app
+    with app.state.db.engine.connect() as conn:
+        row = conn.exec_driver_sql(
+            "SELECT username, action, target FROM audit_log WHERE action='container.run'"
+        ).one()
+    assert tuple(row) == ("admin", "container.run", "web")
+
+
+def test_recreate_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_recreate(rt: Runtime, ref: str, image: str | None = None) -> ContainerOut:
+        assert ref == "abc123def456"
+        assert image == "nginx:1.30"
+        return SAMPLE
+
+    monkeypatch.setattr(service, "recreate_container", fake_recreate)
+    res = api.post("/api/containers/abc123def456/recreate", json={"image": "nginx:1.30"})
+    assert res.status_code == 200
+    assert res.json()["name"] == "web"
+    app = api.app
+    with app.state.db.engine.connect() as conn:
+        row = conn.exec_driver_sql(
+            "SELECT username, action, target FROM audit_log WHERE action='container.recreate'"
+        ).one()
+    assert tuple(row) == ("admin", "container.recreate", "abc123def456")
+
+
+def test_update_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def fake_update(rt: Runtime, ref: str) -> ContainerOut:
+        assert ref == "abc123def456"
+        return SAMPLE
+
+    monkeypatch.setattr(service, "update_container", fake_update)
+    res = api.post("/api/containers/abc123def456/update")
+    assert res.status_code == 200
+    assert res.json()["name"] == "web"
+    app = api.app
+    with app.state.db.engine.connect() as conn:
+        row = conn.exec_driver_sql(
+            "SELECT username, action, target FROM audit_log WHERE action='container.update'"
+        ).one()
+    assert tuple(row) == ("admin", "container.update", "abc123def456")
+
+
+def test_container_routes_need_admin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(service, "run_container", lambda *a, **k: SAMPLE)
+    client = signed_in(TestClient(make_app(tmp_path)))
+    with client.app.state.db.engine.begin() as conn:
+        conn.exec_driver_sql("UPDATE users SET is_admin = 0")
+    assert client.post("/api/containers/run", json={"image": "nginx"}).status_code == 403
+
+
 def test_download_container_logs(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_full_logs(rt: Runtime, ref: str) -> str:
         assert ref == "abc123def456"
