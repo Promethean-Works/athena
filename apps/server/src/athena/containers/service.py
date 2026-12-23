@@ -338,6 +338,31 @@ def stack_action(runtime: Runtime, project: str, action: Action) -> list[Contain
     return out
 
 
+def run_container(
+    runtime: Runtime,
+    image: str,
+    name: str | None = None,
+    ports: dict[str, str] | None = None,
+    env: dict[str, str] | None = None,
+    networks: list[str] | None = None,
+    detach: bool = True,
+) -> ContainerOut:
+    kwargs = {"detach": detach}
+    if name:
+        kwargs["name"] = name
+    if ports:
+        kwargs["publish"] = [(h, c) for c, h in ports.items()]
+    if env:
+        kwargs["envs"] = env
+    if networks:
+        kwargs["networks"] = networks
+    try:
+        container = runtime.client().container.run(image, **kwargs)
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    return to_out(container)
+
+
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
     try:
         text = runtime.client().container.logs(check_ref(ref), tail=tail, timestamps=False)
