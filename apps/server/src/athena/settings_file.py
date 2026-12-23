@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from athena.assistant.settings import AiSettings
 from athena.backup.settings import BackupSettings
+from athena.caddy import CaddySettings
 from athena.config import SETTINGS_FILE, ServerSettings
 from athena.files.webdav import WebDavConfig
 from athena.https.settings import HttpsSettings
@@ -37,7 +38,7 @@ BACKUP_SUFFIX = ".bak"
 SCHEMA_KEY = "$schema"
 
 Section = Literal[
-    "server", "system", "https", "ai", "webdav", "backup", "onboarding"
+    "server", "system", "caddy", "https", "ai", "webdav", "backup", "onboarding"
 ]  # config.SECTIONS
 
 # Read-only fields the API fills in; never written to the file.
@@ -62,6 +63,8 @@ class AthenaConfig(BaseModel):
     them; changes apply on restart."""
     system: SystemSettings = Field(default_factory=SystemSettings)
     """Terminal and remote access (Settings → System)."""
+    caddy: CaddySettings = Field(default_factory=CaddySettings)
+    """Path-based routing through the local Caddy reverse proxy (Settings → Caddy)."""
     https: HttpsSettings = Field(default_factory=HttpsSettings)
     """HTTPS for Athena itself (Settings → HTTPS)."""
     ai: AiSettings = Field(default_factory=AiSettings)

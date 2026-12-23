@@ -15,7 +15,6 @@ from athena.assistant.settings import AiSettings
 from athena.auth.deps import Authed, DbSession, SettingsStore, require_admin
 from athena.db.models import AiProvider
 from athena.system_settings import SystemSettings
-from athena.tunnel.autostart import apply_caddy_routes
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -123,11 +122,7 @@ async def set_system(
 ) -> SystemSettings:
     """Turning the terminal off also closes the terminals that are open.
 
-    Tunnel secrets left empty or out of `tunnel_config` keep their stored value.
-
-    Saving path-based routing (`athena_path`, `tunnel_paths`, ports) also reloads or
-    stops the Caddy reverse proxy on the spot, so the change takes effect instead of
-    being silently ignored. Starting Caddy is the tunnel start flow's job."""
+    Tunnel secrets left empty or out of `tunnel_config` keep their stored value."""
     before = system_settings.load(settings_file)
     body.tunnel_config = system_settings.merge_tunnel_config(
         before.tunnel_config, body.tunnel_config, request.app.state.secret_box
@@ -144,16 +139,6 @@ async def set_system(
         audit.record(db, user.user.username, "settings.terminal", state)
         if not body.terminal_enabled:
             close_terminals(request.app)
-    # Applying path-based routing is part of saving: reload/start/stop Caddy so the new
-    # paths take effect on the spot instead of being silently ignored.
-    path_changed = (
-        before.athena_path != body.athena_path
-        or before.tunnel_paths != body.tunnel_paths
-        or before.tunnel_ports != body.tunnel_ports
-        or before.tunnel_proxy_port != body.tunnel_proxy_port
-    )
-    if path_changed:
-        await apply_caddy_routes(request.app, body)
     return system_settings.public(body)
 
 
