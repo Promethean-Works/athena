@@ -1232,6 +1232,140 @@
         }
       }
     },
+    "/api/containers/volumes": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Container Volumes",
+        "operationId": "listContainerVolumes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VolumeOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Create Container Volume",
+        "operationId": "createContainerVolume",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VolumeCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolumeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes/{name}": {
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Delete Container Volume",
+        "operationId": "deleteContainerVolume",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Force"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/volumes/prune": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Prune Container Volumes",
+        "operationId": "pruneContainerVolumes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Prunecontainervolumes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/stats": {
       "get": {
         "tags": [
@@ -16753,6 +16887,55 @@
           "os"
         ],
         "title": "VersionOut"
+      },
+      "VolumeCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver",
+            "default": "local"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "VolumeCreateIn"
+      },
+      "VolumeOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver"
+          },
+          "mountpoint": {
+            "type": "string",
+            "title": "Mountpoint"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "driver",
+          "mountpoint",
+          "scope"
+        ],
+        "title": "VolumeOut"
       },
       "WebDavIn": {
         "properties": {
