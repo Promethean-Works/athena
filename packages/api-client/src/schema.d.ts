@@ -520,57 +520,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/containers/{ref}/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pause Container */
-        post: operations["pauseContainer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/{ref}/unpause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Unpause Container */
-        post: operations["unpauseContainer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/{ref}/kill": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Kill Container */
-        post: operations["killContainer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/containers/{ref}/logs": {
         parameters: {
             query?: never;
@@ -628,25 +577,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/containers/volumes": {
+    "/api/containers/networks": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Container Volumes */
-        get: operations["listContainerVolumes"];
+        /** List Container Networks */
+        get: operations["listContainerNetworks"];
         put?: never;
-        /** Create Container Volume */
-        post: operations["createContainerVolume"];
+        /** Create Container Network */
+        post: operations["createContainerNetwork"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/containers/volumes/{name}": {
+    "/api/containers/networks/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -656,14 +605,31 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete Container Volume */
-        delete: operations["deleteContainerVolume"];
+        /** Delete Container Network */
+        delete: operations["deleteContainerNetwork"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/containers/volumes/prune": {
+    "/api/containers/{ref}/networks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Container Networks */
+        get: operations["getContainerNetworks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/{ref}/networks/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -672,43 +638,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Prune Container Volumes */
-        post: operations["pruneContainerVolumes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Container Stats */
-        get: operations["listContainerStats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/{ref}/stats": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Container Stats */
-        get: operations["getContainerStats"];
-        put?: never;
-        post?: never;
-        delete?: never;
+        /** Attach Container Network */
+        post: operations["attachContainerNetwork"];
+        /** Detach Container Network */
+        delete: operations["detachContainerNetwork"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3831,6 +3764,13 @@ export interface components {
              */
             error: string;
         };
+        /** ContainerNetworksOut */
+        ContainerNetworksOut: {
+            /** Networks */
+            networks: components["schemas"]["NetworkOut"][];
+            /** Attached */
+            attached: string[];
+        };
         /** ContainerOut */
         ContainerOut: {
             /** Id */
@@ -3853,27 +3793,6 @@ export interface components {
             project: string | null;
             /** Service */
             service: string | null;
-        };
-        /** ContainerStatsOut */
-        ContainerStatsOut: {
-            /** Name */
-            name: string;
-            /** Cpu Percentage */
-            cpu_percentage: number;
-            /** Memory Used */
-            memory_used: number;
-            /** Memory Limit */
-            memory_limit: number;
-            /** Memory Percentage */
-            memory_percentage: number;
-            /** Net Download */
-            net_download: number;
-            /** Net Upload */
-            net_upload: number;
-            /** Block Read */
-            block_read: number;
-            /** Block Write */
-            block_write: number;
         };
         /** ConversationDetail */
         ConversationDetail: {
@@ -4755,6 +4674,36 @@ export interface components {
             name: string;
             /** Password */
             password?: string | null;
+        };
+        /** NetworkCreateIn */
+        NetworkCreateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Driver
+             * @default bridge
+             */
+            driver: string;
+            /** Subnet */
+            subnet?: string | null;
+            /**
+             * Attach Athena
+             * @default false
+             */
+            attach_athena: boolean;
+        };
+        /** NetworkOut */
+        NetworkOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Driver */
+            driver: string;
+            /** Scope */
+            scope: string;
+            /** Containers */
+            containers: string[];
         };
         /** NetworkSettings */
         NetworkSettings: {
@@ -6295,27 +6244,6 @@ export interface components {
             /** Os */
             os: string | null;
         };
-        /** VolumeCreateIn */
-        VolumeCreateIn: {
-            /** Name */
-            name: string;
-            /**
-             * Driver
-             * @default local
-             */
-            driver: string;
-        };
-        /** VolumeOut */
-        VolumeOut: {
-            /** Name */
-            name: string;
-            /** Driver */
-            driver: string;
-            /** Mountpoint */
-            mountpoint: string;
-            /** Scope */
-            scope: string;
-        };
         /** WebDavIn */
         WebDavIn: {
             /** Enabled */
@@ -7106,99 +7034,6 @@ export interface operations {
             };
         };
     };
-    pauseContainer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ref: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    unpauseContainer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ref: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    killContainer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ref: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     getContainerLogs: {
         parameters: {
             query?: {
@@ -7296,7 +7131,7 @@ export interface operations {
             };
         };
     };
-    listContainerVolumes: {
+    listContainerNetworks: {
         parameters: {
             query?: never;
             header?: never;
@@ -7311,12 +7146,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VolumeOut"][];
+                    "application/json": components["schemas"]["NetworkOut"][];
                 };
             };
         };
     };
-    createContainerVolume: {
+    createContainerNetwork: {
         parameters: {
             query?: never;
             header?: never;
@@ -7325,7 +7160,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["VolumeCreateIn"];
+                "application/json": components["schemas"]["NetworkCreateIn"];
             };
         };
         responses: {
@@ -7335,7 +7170,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VolumeOut"];
+                    "application/json": components["schemas"]["NetworkOut"];
                 };
             };
             /** @description Validation Error */
@@ -7349,11 +7184,9 @@ export interface operations {
             };
         };
     };
-    deleteContainerVolume: {
+    deleteContainerNetwork: {
         parameters: {
-            query?: {
-                force?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 name: string;
@@ -7380,49 +7213,7 @@ export interface operations {
             };
         };
     };
-    pruneContainerVolumes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    listContainerStats: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerStatsOut"][];
-                };
-            };
-        };
-    };
-    getContainerStats: {
+    getContainerNetworks: {
         parameters: {
             query?: never;
             header?: never;
@@ -7439,8 +7230,68 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContainerStatsOut"][];
+                    "application/json": components["schemas"]["ContainerNetworksOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attachContainerNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detachContainerNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
