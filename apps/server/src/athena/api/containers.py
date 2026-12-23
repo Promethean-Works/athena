@@ -32,6 +32,7 @@ from athena.containers.service import (
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+    ContainerStatsOut,
     NetworkOut,
     VolumeOut,
 )
@@ -77,9 +78,22 @@ async def list_containers(runtime: RuntimeDep) -> list[ContainerOut]:
     return await _call(service.list_containers, runtime)
 
 
+# ---------------------------------------------------------------- stats
+
+
+@router.get("/stats", operation_id="listContainerStats")
+async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime)
+
+
 @router.get("/{ref}", operation_id="getContainer")
 async def get_container(ref: ContainerRef, runtime: RuntimeDep) -> ContainerOut:
     return await _call(service.get_container, runtime, ref)
+
+
+@router.get("/{ref}/stats", operation_id="getContainerStats")
+async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime, ref)
 
 
 async def _act(
@@ -334,6 +348,65 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
     count = await _call(service.prune_volumes, runtime)
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
+
+
+# ---------------------------------------------------------------- run
+
+
+class RunContainerIn(BaseModel):
+    image: str
+    name: str | None = None
+    ports: dict[str, str] | None = None
+    env: dict[str, str] | None = None
+    networks: list[str] | None = None
+
+
+@router.post("/run", operation_id="runContainer", status_code=status.HTTP_201_CREATED)
+async def run_container_route(
+    body: RunContainerIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(
+        service.run_container,
+        runtime,
+        body.image,
+        body.name,
+        body.ports,
+        body.env,
+        body.networks,
+    )
+    audit.record(db, user.user.username, "container.run", result.name)
+    return result
+
+
+# ---------------------------------------------------------------- recreate
+
+
+class RecreateIn(BaseModel):
+    image: str | None = None
+
+
+@router.post("/{ref}/recreate", operation_id="recreateContainer")
+async def recreate_container_route(
+    ref: ContainerRef, body: RecreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(service.recreate_container, runtime, ref, body.image)
+    audit.record(db, user.user.username, "container.recreate", ref)
+    return result
+
+
+# ---------------------------------------------------------------- update
+
+
+@router.post("/{ref}/update", operation_id="updateContainer")
+async def update_container_route(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(service.update_container, runtime, ref)
+    audit.record(db, user.user.username, "container.update", ref)
+    return result
 
 
 # ---------------------------------------------------------------- runtime
