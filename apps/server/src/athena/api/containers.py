@@ -27,9 +27,13 @@ from athena.containers.runtime import (
 )
 from athena.containers.service import (
     CONTAINER_REF,
+    NETWORK_REF,
+    VOLUME_REF,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+    NetworkOut,
+    VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
@@ -38,6 +42,7 @@ from athena.platform.store import CapabilityStore
 router = APIRouter(prefix="/containers", tags=["containers"])
 
 ContainerRef = Annotated[str, Path(pattern=CONTAINER_REF, max_length=255)]
+NetworkRef = Annotated[str, Path(pattern=NETWORK_REF, max_length=255)]
 
 
 def _require_admin(user: Authed) -> None:
@@ -198,33 +203,137 @@ async def stream_logs(
     return StreamingResponse(events(), media_type="text/event-stream", headers=SSE_HEADERS)
 
 
-# ---------------------------------------------------------------- run
+# ---------------------------------------------------------------- networks
 
 
-class RunContainerIn(BaseModel):
-    image: str
-    name: str | None = None
-    ports: dict[str, str] | None = None
-    env: dict[str, str] | None = None
-    networks: list[str] | None = None
+class NetworkCreateIn(BaseModel):
+    name: Annotated[str, Field(pattern=NETWORK_REF, min_length=1, max_length=255)]
+    driver: str = "bridge"
+    subnet: str | None = None
 
 
-@router.post("/run", operation_id="runContainer", status_code=status.HTTP_201_CREATED)
-async def run_container_route(
-    body: RunContainerIn, runtime: RuntimeDep, user: Authed, db: DbSession
-) -> ContainerOut:
+@router.get("/networks", operation_id="listContainerNetworks")
+async def list_container_networks(runtime: RuntimeDep) -> list[NetworkOut]:
+    return await _call(service.list_networks, runtime)
+
+
+@router.post(
+    "/networks", operation_id="createContainerNetwork", status_code=status.HTTP_201_CREATED
+)
+async def create_container_network(
+    body: NetworkCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> NetworkOut:
     _require_admin(user)
-    result = await _call(
-        service.run_container,
-        runtime,
-        body.image,
-        body.name,
-        body.ports,
-        body.env,
-        body.networks,
-    )
-    audit.record(db, user.user.username, "container.run", result.name)
+    result = await _call(service.create_network, runtime, body.name, body.driver, body.subnet)
+    audit.record(db, user.user.username, "container.network.create", result.name)
     return result
+
+
+@router.delete(
+    "/networks/{name}",
+    operation_id="deleteContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_container_network(
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    await _call(service.remove_network, runtime, name)
+    audit.record(db, user.user.username, "container.network.delete", name)
+
+
+class ContainerNetworksOut(BaseModel):
+    networks: list[NetworkOut]
+    attached: list[str]
+
+
+@router.get("/{ref}/networks", operation_id="getContainerNetworks")
+async def get_container_networks(ref: ContainerRef, runtime: RuntimeDep) -> ContainerNetworksOut:
+    all_nets, attached = await _call(service.container_networks, runtime, ref)
+    return ContainerNetworksOut(networks=all_nets, attached=attached)
+
+
+@router.post(
+    "/{ref}/networks/{name}",
+    operation_id="attachContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def attach_container_network(
+    ref: ContainerRef,
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    await _call(service.attach_network, runtime, ref, name)
+    audit.record(db, user.user.username, "container.network.attach", f"{ref}->{name}")
+
+
+@router.delete(
+    "/{ref}/networks/{name}",
+    operation_id="detachContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def detach_container_network(
+    ref: ContainerRef,
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    await _call(service.detach_network, runtime, ref, name)
+    audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
+
+
+# ---------------------------------------------------------------- volumes
+
+
+class VolumeCreateIn(BaseModel):
+    name: Annotated[str, Field(pattern=VOLUME_REF, min_length=1, max_length=255)]
+    driver: str = "local"
+
+
+@router.get("/volumes", operation_id="listContainerVolumes")
+async def list_container_volumes(runtime: RuntimeDep) -> list[VolumeOut]:
+    return await _call(service.list_volumes, runtime)
+
+
+@router.post("/volumes", operation_id="createContainerVolume", status_code=status.HTTP_201_CREATED)
+async def create_container_volume(
+    body: VolumeCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> VolumeOut:
+    _require_admin(user)
+    result = await _call(service.create_volume, runtime, body.name, body.driver)
+    audit.record(db, user.user.username, "container.volume.create", result.name)
+    return result
+
+
+@router.delete(
+    "/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_container_volume(
+    name: Annotated[str, Path(pattern=VOLUME_REF, max_length=255)],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+    force: bool = False,
+) -> None:
+    _require_admin(user)
+    await _call(service.remove_volume, runtime, name, force)
+    audit.record(db, user.user.username, "container.volume.delete", name)
+
+
+@router.post("/volumes/prune", operation_id="pruneContainerVolumes")
+async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSession) -> dict:
+    _require_admin(user)
+    count = await _call(service.prune_volumes, runtime)
+    audit.record(db, user.user.username, "container.volume.prune", str(count))
+    return {"removed": count}
 
 
 # ---------------------------------------------------------------- runtime
@@ -328,3 +437,32 @@ async def install_runtime(
     job = jobs.start(f"Install {body.id}", body_fn)
     audit.record(db, user.user.username, "containers.runtime_install", body.id)
     return job.out()
+
+
+# ---------------------------------------------------------------- run
+
+
+class RunContainerIn(BaseModel):
+    image: str
+    name: str | None = None
+    ports: dict[str, str] | None = None
+    env: dict[str, str] | None = None
+    networks: list[str] | None = None
+
+
+@router.post("/run", operation_id="runContainer", status_code=status.HTTP_201_CREATED)
+async def run_container_route(
+    body: RunContainerIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(
+        service.run_container,
+        runtime,
+        body.image,
+        body.name,
+        body.ports,
+        body.env,
+        body.networks,
+    )
+    audit.record(db, user.user.username, "container.run", result.name)
+    return result
