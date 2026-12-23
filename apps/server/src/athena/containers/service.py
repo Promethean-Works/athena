@@ -1,5 +1,6 @@
 """Container operations on top of a `Runtime`. Blocking: call from a worker thread."""
 
+import contextlib
 import re
 from datetime import datetime
 from typing import Literal
@@ -17,7 +18,7 @@ _REF_RE = re.compile(CONTAINER_REF)
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
 
-Action = Literal["start", "stop", "restart", "pause", "unpause", "kill"]
+Action = Literal["start", "stop", "restart"]
 
 
 class ContainerOut(BaseModel):
@@ -36,23 +37,28 @@ class ContainerOut(BaseModel):
     service: str | None
 
 
-class ContainerStatsOut(BaseModel):
-    name: str
-    cpu_percentage: float
-    memory_used: int
-    memory_limit: int
-    memory_percentage: float
-    net_download: int
-    net_upload: int
-    block_read: int
-    block_write: int
-
-
 class ContainerError(RuntimeError):
     pass
 
 
 class ContainerNotFoundError(ContainerError):
+    pass
+
+
+class NetworkOut(BaseModel):
+    id: str
+    name: str
+    driver: str
+    scope: str
+    containers: list[str]
+    """Container names attached to this network."""
+
+
+class NetworkError(RuntimeError):
+    pass
+
+
+class NetworkNotFoundError(NetworkError):
     pass
 
 
@@ -98,35 +104,6 @@ def list_containers(runtime: Runtime) -> list[ContainerOut]:
     return sorted((to_out(c) for c in containers), key=lambda c: (c.project or "~", c.name))
 
 
-def container_stats(runtime: Runtime, ref: str | None = None) -> list[ContainerStatsOut]:
-    try:
-        stats = (
-            runtime.client().container.stats(all=True)
-            if ref is None
-            else runtime.client().container.stats(ref)
-        )
-    except DockerException as exc:
-        raise ContainerError(_message(exc)) from exc
-    out: list[ContainerStatsOut] = []
-    for s in stats:
-        if ref is not None and s.container_name.lstrip("/") != ref and s.container_id[:12] != ref:
-            continue
-        out.append(
-            ContainerStatsOut(
-                name=s.container_name.lstrip("/"),
-                cpu_percentage=s.cpu_percentage,
-                memory_used=s.memory_used,
-                memory_limit=s.memory_limit,
-                memory_percentage=s.memory_percentage,
-                net_download=s.net_download,
-                net_upload=s.net_upload,
-                block_read=s.block_read,
-                block_write=s.block_write,
-            )
-        )
-    return out
-
-
 def get_container(runtime: Runtime, ref: str) -> ContainerOut:
     try:
         return to_out(runtime.client().container.inspect(check_ref(ref)))
@@ -139,14 +116,9 @@ def get_container(runtime: Runtime, ref: str) -> ContainerOut:
 def act(runtime: Runtime, ref: str, action: Action) -> ContainerOut:
     containers = runtime.client().container
     try:
-        {
-            "start": containers.start,
-            "stop": containers.stop,
-            "restart": containers.restart,
-            "pause": containers.pause,
-            "unpause": containers.unpause,
-            "kill": containers.kill,
-        }[action](check_ref(ref))
+        {"start": containers.start, "stop": containers.stop, "restart": containers.restart}[action](
+            check_ref(ref)
+        )
     except NoSuchContainer as exc:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:
@@ -163,74 +135,105 @@ def remove(runtime: Runtime, ref: str, force: bool) -> None:
         raise ContainerError(_message(exc)) from exc
 
 
-class VolumeOut(BaseModel):
-    name: str
-    driver: str
-    mountpoint: str
-    scope: str
+NETWORK_REF = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
+_NETWORK_REF_RE = re.compile(NETWORK_REF)
 
 
-class VolumeError(RuntimeError):
-    pass
-
-
-class VolumeNotFoundError(VolumeError):
-    pass
-
-
-VOLUME_REF = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
-_VOLUME_REF_RE = re.compile(VOLUME_REF)
-
-
-def check_volume(ref: str) -> str:
-    if not _VOLUME_REF_RE.match(ref):
-        raise VolumeNotFoundError(f"Invalid volume reference: {ref!r}")
+def check_network(ref: str) -> str:
+    if not _NETWORK_REF_RE.match(ref):
+        raise NetworkNotFoundError(f"Invalid network reference: {ref!r}")
     return ref
 
 
-def list_volumes(runtime: Runtime) -> list[VolumeOut]:
+def list_networks(runtime: Runtime) -> list[NetworkOut]:
     try:
-        volumes = runtime.client().volume.list()
+        networks = runtime.client().network.list()
     except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-    out: list[VolumeOut] = []
-    for v in volumes:
+        raise NetworkError(_message(exc)) from exc
+    out: list[NetworkOut] = []
+    for n in networks:
+        try:
+            inspected = runtime.client().network.inspect(n.id)
+        except DockerException:
+            inspected = n
+        containers = []
+        for c in (
+            (getattr(inspected, "containers", None) or {}).values()
+            if isinstance(getattr(inspected, "containers", None), dict)
+            else []
+        ):
+            name = getattr(c, "name", None)
+            if name:
+                containers.append(name)
         out.append(
-            VolumeOut(
-                name=v.name,
-                driver=v.driver or "local",
-                mountpoint=v.mountpoint or "",
-                scope=v.scope or "local",
+            NetworkOut(
+                id=n.id[:12],
+                name=n.name,
+                driver=n.driver or "bridge",
+                scope=n.scope or "local",
+                containers=sorted(containers),
             )
         )
-    return sorted(out, key=lambda v: v.name)
+    return sorted(out, key=lambda n: n.name)
 
 
-def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeOut:
+def create_network(
+    runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None
+) -> NetworkOut:
+
+    kwargs = {"driver": driver, "check_duplicate": True}
+    if subnet:
+        kwargs["ipam"] = {"Config": [{"Subnet": subnet}]}
     try:
-        v = runtime.client().volume.create(name, driver=driver)
+        resp = runtime.client().network.create(name, **kwargs)
     except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-    return VolumeOut(
-        name=v.name,
-        driver=v.driver or driver,
-        mountpoint=v.mountpoint or "",
-        scope=v.scope or "local",
-    )
+        raise NetworkError(_message(exc)) from exc
+    return NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
 
 
-def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:
+def remove_network(runtime: Runtime, ref: str) -> None:
     try:
-        runtime.client().volume.remove(check_volume(ref), force=force)
+        net = runtime.client().network.inspect(check_network(ref))
     except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-
-
-def prune_volumes(runtime: Runtime) -> int:
+        raise NetworkNotFoundError(f"No network {ref!r}") from exc
+    # Cosmos behavior: detach a single attached container before removing.
+    containers = getattr(net, "containers", None)
+    if isinstance(containers, dict) and len(containers) == 1:
+        for cid in containers:
+            with contextlib.suppress(DockerException):
+                runtime.client().network.disconnect(ref, cid, force=True)
     try:
-        return runtime.client().volume.prune()
+        runtime.client().network.remove(check_network(ref))
     except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
+        raise NetworkError(_message(exc)) from exc
+
+
+def container_networks(runtime: Runtime, ref: str) -> tuple[list[NetworkOut], list[str]]:
+    all_nets = list_networks(runtime)
+    try:
+        c = runtime.client().container.inspect(check_ref(ref))
+    except NoSuchContainer as exc:
+        raise ContainerNotFoundError(f"No container {ref!r}") from exc
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+    attached = list((c.network_settings.networks or {}).keys())
+    return all_nets, attached
+
+
+def attach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
+    try:
+        runtime.client().network.connect(check_network(network_ref), check_ref(container_ref))
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
+
+
+def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
+    try:
+        runtime.client().network.disconnect(
+            check_network(network_ref), check_ref(container_ref), force=True
+        )
+    except DockerException as exc:
+        raise NetworkError(_message(exc)) from exc
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
