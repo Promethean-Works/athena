@@ -204,7 +204,7 @@ export function CaddySettingsCard() {
                 id="caddy-enabled"
                 checked={settings.enabled}
                 disabled={!canEdit || saving}
-                onCheckedChange={(checked) => void saveDraft()}
+                onCheckedChange={() => void saveDraft()}
               />
             </Field>
 
