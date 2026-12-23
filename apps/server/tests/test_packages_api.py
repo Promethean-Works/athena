@@ -65,15 +65,51 @@ def test_lists_only_managers_on_this_host(client_for, tmp_path: Path) -> None:
     assert managers["apt"]["detail"] == "apt 3.0.3 (arm64)"
 
 
-def test_needs_privilege_is_listed_but_not_usable(client_for, tmp_path: Path) -> None:
+def test_needs_privilege_apt_sudo_password(
+    client_for, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     client = client_for(linux_store(root=False))
     apt = next(m for m in client.get("/api/packages").json() if m["id"] == "apt")
-    assert (apt["status"], apt["available"]) == ("needs_privilege", False)
+    assert (apt["status"], apt["available"], apt["elevation"]) == (
+        "needs_privilege",
+        False,
+        "password",
+    )
+    # Reads work as Athena's own user.
     res = client.get("/api/packages/apt/installed")
-    assert res.status_code == 409
-    assert "root" in res.json()["detail"]
+    assert res.status_code in (200, 502), res.text
     # Flatpak doesn't need root.
     assert client.get("/api/packages/flatpak/installed").status_code in (200, 502)
+
+    # Changes refuse without a password.
+    res = client.post("/api/packages/apt/install", json={"name": "jq"})
+    assert res.status_code == 403 and "password" in res.json()["detail"]
+
+    # With the password, the change runs through sudo.
+    from athena.api import packages as api
+
+    runs = []
+
+    async def fake_run(job, argv, what, env=None, stdin=None):
+        runs.append((argv, stdin))
+
+    monkeypatch.setattr(api, "run_or_fail", fake_run)
+    res = client.post("/api/packages/apt/install", json={"name": "jq", "password": "hunter2"})
+    assert res.status_code == 202, res.text
+    wait(client, res.json()["id"])
+    argv, stdin = runs[0]
+    assert argv[1:6] == ["-S", "-k", "-p", "", "apt-get"]
+    assert argv[6:] == [
+        "install",
+        "-y",
+        "-o",
+        "Dpkg::Options::=--force-confdef",
+        "-o",
+        "Dpkg::Options::=--force-confold",
+        "jq",
+    ]
+    assert argv[0].endswith("/sudo"), argv[0]
+    assert stdin == "hunter2\n"
 
 
 def test_unknown_or_missing_manager_is_404(client_for, tmp_path: Path) -> None:

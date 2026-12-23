@@ -245,7 +245,8 @@ def detect_package_manager(spec: PackageManagerSpec, probe: Probe) -> Capability
             label=spec.label,
             status="needs_privilege",
             provider=spec.id,
-            detail="Athena must run as root to install system packages",
+            detail="Athena installs system packages through your password (sudo)",
+            elevation="password",
         )
     if spec.sudo_password and not probe.is_root():
         return Capability(
