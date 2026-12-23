@@ -1178,13 +1178,13 @@
         }
       }
     },
-    "/api/containers/images": {
+    "/api/containers/volumes": {
       "get": {
         "tags": [
           "containers"
         ],
-        "summary": "List Container Images",
-        "operationId": "listContainerImages",
+        "summary": "List Container Volumes",
+        "operationId": "listContainerVolumes",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1192,41 +1192,39 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/ImageOut"
+                    "$ref": "#/components/schemas/VolumeOut"
                   },
                   "type": "array",
-                  "title": "Response Listcontainerimages"
+                  "title": "Response Listcontainervolumes"
                 }
               }
             }
           }
         }
-      }
-    },
-    "/api/containers/images/pull": {
+      },
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Pull Container Image",
-        "operationId": "pullContainerImage",
+        "summary": "Create Container Volume",
+        "operationId": "createContainerVolume",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImagePullIn"
+                "$ref": "#/components/schemas/VolumeCreateIn"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImageOut"
+                  "$ref": "#/components/schemas/VolumeOut"
                 }
               }
             }
@@ -1244,21 +1242,23 @@
         }
       }
     },
-    "/api/containers/images/{ref}": {
+    "/api/containers/volumes/{name}": {
       "delete": {
         "tags": [
           "containers"
         ],
-        "summary": "Remove Container Image",
-        "operationId": "removeContainerImage",
+        "summary": "Delete Container Volume",
+        "operationId": "deleteContainerVolume",
         "parameters": [
           {
-            "name": "ref",
+            "name": "name",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Ref"
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
             }
           },
           {
@@ -1289,13 +1289,13 @@
         }
       }
     },
-    "/api/containers/images/prune": {
+    "/api/containers/volumes/prune": {
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Prune Container Images",
-        "operationId": "pruneContainerImages",
+        "summary": "Prune Container Volumes",
+        "operationId": "pruneContainerVolumes",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1304,7 +1304,7 @@
                 "schema": {
                   "additionalProperties": true,
                   "type": "object",
-                  "title": "Response Prunecontainerimages"
+                  "title": "Response Prunecontainervolumes"
                 }
               }
             }
@@ -11226,58 +11226,6 @@
         ],
         "title": "HttpsStatus"
       },
-      "ImageOut": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "repo_tags": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Repo Tags"
-          },
-          "size": {
-            "type": "integer",
-            "title": "Size"
-          },
-          "created": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "repo_tags",
-          "size",
-          "created"
-        ],
-        "title": "ImageOut"
-      },
-      "ImagePullIn": {
-        "properties": {
-          "ref": {
-            "type": "string",
-            "title": "Ref"
-          }
-        },
-        "type": "object",
-        "required": [
-          "ref"
-        ],
-        "title": "ImagePullIn"
-      },
       "InstallableOut": {
         "properties": {
           "id": {
@@ -16868,6 +16816,55 @@
           "os"
         ],
         "title": "VersionOut"
+      },
+      "VolumeCreateIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver",
+            "default": "local"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "VolumeCreateIn"
+      },
+      "VolumeOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver"
+          },
+          "mountpoint": {
+            "type": "string",
+            "title": "Mountpoint"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "driver",
+          "mountpoint",
+          "scope"
+        ],
+        "title": "VolumeOut"
       },
       "WebDavIn": {
         "properties": {

@@ -628,41 +628,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/containers/images": {
+    "/api/containers/volumes": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Container Images */
-        get: operations["listContainerImages"];
+        /** List Container Volumes */
+        get: operations["listContainerVolumes"];
         put?: never;
-        post?: never;
+        /** Create Container Volume */
+        post: operations["createContainerVolume"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/containers/images/pull": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Pull Container Image */
-        post: operations["pullContainerImage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/images/{ref}": {
+    "/api/containers/volumes/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -672,14 +656,14 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove Container Image */
-        delete: operations["removeContainerImage"];
+        /** Delete Container Volume */
+        delete: operations["deleteContainerVolume"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/containers/images/prune": {
+    "/api/containers/volumes/prune": {
         parameters: {
             query?: never;
             header?: never;
@@ -688,8 +672,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Prune Container Images */
-        post: operations["pruneContainerImages"];
+        /** Prune Container Volumes */
+        post: operations["pruneContainerVolumes"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4327,22 +4311,6 @@ export interface components {
             /** Dns Providers */
             dns_providers: components["schemas"]["DnsProvider"][];
         };
-        /** ImageOut */
-        ImageOut: {
-            /** Id */
-            id: string;
-            /** Repo Tags */
-            repo_tags: string[];
-            /** Size */
-            size: number;
-            /** Created */
-            created: string | null;
-        };
-        /** ImagePullIn */
-        ImagePullIn: {
-            /** Ref */
-            ref: string;
-        };
         /** InstallableOut */
         InstallableOut: {
             /** Id */
@@ -6327,6 +6295,27 @@ export interface components {
             /** Os */
             os: string | null;
         };
+        /** VolumeCreateIn */
+        VolumeCreateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Driver
+             * @default local
+             */
+            driver: string;
+        };
+        /** VolumeOut */
+        VolumeOut: {
+            /** Name */
+            name: string;
+            /** Driver */
+            driver: string;
+            /** Mountpoint */
+            mountpoint: string;
+            /** Scope */
+            scope: string;
+        };
         /** WebDavIn */
         WebDavIn: {
             /** Enabled */
@@ -7307,7 +7296,7 @@ export interface operations {
             };
         };
     };
-    listContainerImages: {
+    listContainerVolumes: {
         parameters: {
             query?: never;
             header?: never;
@@ -7322,12 +7311,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImageOut"][];
+                    "application/json": components["schemas"]["VolumeOut"][];
                 };
             };
         };
     };
-    pullContainerImage: {
+    createContainerVolume: {
         parameters: {
             query?: never;
             header?: never;
@@ -7336,17 +7325,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ImagePullIn"];
+                "application/json": components["schemas"]["VolumeCreateIn"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImageOut"];
+                    "application/json": components["schemas"]["VolumeOut"];
                 };
             };
             /** @description Validation Error */
@@ -7360,14 +7349,14 @@ export interface operations {
             };
         };
     };
-    removeContainerImage: {
+    deleteContainerVolume: {
         parameters: {
             query?: {
                 force?: boolean;
             };
             header?: never;
             path: {
-                ref: string;
+                name: string;
             };
             cookie?: never;
         };
@@ -7391,7 +7380,7 @@ export interface operations {
             };
         };
     };
-    pruneContainerImages: {
+    pruneContainerVolumes: {
         parameters: {
             query?: never;
             header?: never;
