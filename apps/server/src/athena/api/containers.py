@@ -212,15 +212,23 @@ class ImagePullIn(BaseModel):
 
 
 @router.post("/images/pull", operation_id="pullContainerImage")
-async def pull_container_image(body: ImagePullIn, runtime: RuntimeDep, user: Authed, db: DbSession) -> ImageOut:
+async def pull_container_image(
+    body: ImagePullIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ImageOut:
     _require_admin(user)
     result = await _call(service.pull_image, runtime, body.ref)
     audit.record(db, user.user.username, "container.image.pull", body.ref)
     return result
 
 
-@router.delete("/images/{ref:path}", operation_id="removeContainerImage", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_container_image(ref: str, runtime: RuntimeDep, user: Authed, db: DbSession, force: bool = False) -> None:
+@router.delete(
+    "/images/{ref:path}",
+    operation_id="removeContainerImage",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def remove_container_image(
+    ref: str, runtime: RuntimeDep, user: Authed, db: DbSession, force: bool = False
+) -> None:
     _require_admin(user)
     await _call(service.remove_image, runtime, ref, force)
     audit.record(db, user.user.username, "container.image.remove", ref)
@@ -232,6 +240,7 @@ async def prune_container_images(runtime: RuntimeDep, user: Authed, db: DbSessio
     count = await _call(service.prune_images, runtime)
     audit.record(db, user.user.username, "container.image.prune", str(count))
     return {"removed": count}
+
 
 # ---------------------------------------------------------------- runtime
 
