@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from athena.tunnel.process import TunnelProcess, find_binary
-from athena.tunnel.verify import download, download_verified
+from athena.tunnel.verify import download
 
 log = logging.getLogger(__name__)
 
@@ -115,7 +115,6 @@ class CaddyProxy:
             await job.log(f"Downloading {filename} from the caddy release")
             # Caddy's GitHub assets have no per-asset digest, so verify against
             # the release's checksums.txt (same origin, separate file).
-            import re as _re
 
             version = CADDY_VERSION
             checksums_name = f"caddy_{version}_checksums.txt"
@@ -135,9 +134,8 @@ class CaddyProxy:
 
             asset_url = f"https://github.com/{CADDY_REPO}/releases/download/v{version}/{filename}"
             await asyncio.to_thread(download, asset_url, download_path)
-            from athena.tunnel.verify import verify_sha256
-
             import hashlib
+
 
             def _verify() -> None:
                 algo = hashlib.sha512 if len(expected) == 128 else hashlib.sha256

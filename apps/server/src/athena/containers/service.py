@@ -1,5 +1,6 @@
 """Container operations on top of a `Runtime`. Blocking: call from a worker thread."""
 
+import contextlib
 import re
 from datetime import datetime
 from typing import Literal
@@ -171,7 +172,6 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
 
 
 def create_network(runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None) -> NetworkOut:
-    from python_on_whales import utils as whales_utils
 
     kwargs = {"driver": driver, "check_duplicate": True}
     if subnet:
@@ -192,10 +192,8 @@ def remove_network(runtime: Runtime, ref: str) -> None:
     containers = getattr(net, "containers", None)
     if isinstance(containers, dict) and len(containers) == 1:
         for cid in containers:
-            try:
+            with contextlib.suppress(DockerException):
                 runtime.client().network.disconnect(ref, cid, force=True)
-            except DockerException:
-                pass
     try:
         runtime.client().network.remove(check_network(ref))
     except DockerException as exc:

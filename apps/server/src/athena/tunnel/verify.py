@@ -69,7 +69,7 @@ def github_asset(repo: str, name: str) -> tuple[str, str]:
     for url in urls:
         try:
             release = fetch_json(url)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             last_err = e
             continue
         for asset in release.get("assets", []):
