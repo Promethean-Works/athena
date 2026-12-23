@@ -262,6 +262,8 @@ async def prune_container_images(runtime: RuntimeDep, user: Authed, db: DbSessio
     count = await _call(service.prune_images, runtime)
     audit.record(db, user.user.username, "container.image.prune", str(count))
     return {"removed": count}
+
+
 # ---------------------------------------------------------------- stats
 
 
@@ -273,7 +275,6 @@ async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
 @router.get("/{ref}/stats", operation_id="getContainerStats")
 async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
     return await _call(service.container_stats, runtime, ref)
-
 
 
 # ---------------------------------------------------------------- runtime

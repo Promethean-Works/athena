@@ -104,6 +104,8 @@ def prune_images(runtime: Runtime) -> int:
         return runtime.client().image.prune()
     except DockerException as exc:
         raise ImageError(_message(exc)) from exc
+
+
 class ContainerStatsOut(BaseModel):
     name: str
     cpu_percentage: float
@@ -114,7 +116,6 @@ class ContainerStatsOut(BaseModel):
     net_upload: int
     block_read: int
     block_write: int
-
 
 
 class ContainerError(RuntimeError):
