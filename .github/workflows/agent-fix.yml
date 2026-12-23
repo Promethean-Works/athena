@@ -1,0 +1,89 @@
+name: Agent fix
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: write        # push fixes back to the PR branch
+  pull-requests: read    # read the PR that triggered CI
+  checks: read           # read CI run conclusion
+
+concurrency:
+  group: agent-fix-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_run' }}
+
+jobs:
+  agent-fix:
+    name: agent fix
+    # Only act when CI failed on a pull request (not on pushes to main).
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout the PR head branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install Node/pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: pnpm
+
+      - name: Install dependencies
+        run: |
+          uv sync --locked --working-directory apps/server
+          pnpm install --frozen-lockfile
+
+      - name: Run checks (quiet, strict)
+        id: checks
+        continue-on-error: true
+        run: |
+          # --strict: a skipped step counts as failure, so unattended runs don't hide gaps.
+          # --quiet: don't spam the log with passing steps.
+          ./scripts/check.sh --quick --strict --quiet || echo "checks_failed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Agent fix loop (max 3 rounds)
+        if: steps.checks.outputs.checks_failed == 'true'
+        env:
+          # Model API key for the agent. Set this secret in the repo settings.
+          ATHENA_AGENT_MODEL_KEY: ${{ secrets.ATHENA_AGENT_MODEL_KEY }}
+        run: |
+          set -e
+          for round in 1 2 3; do
+            echo "=== Agent fix round $round ==="
+            # Run the agent to fix whatever check.sh reported. Replace this with the
+            # actual agent entrypoint once it's installable in Actions (e.g. oh-my-pi,
+            # OpenCode, or the harness that runs athena-check-prs locally).
+            ./scripts/agent-fix.mjs || break
+
+            # Re-run checks to see if the fix worked.
+            ./scripts/check.sh --quick --strict --quiet && break
+          done
+
+      - name: Push fixes back to the PR branch
+        if: steps.checks.outputs.checks_failed == 'true'
+        run: |
+          git config user.name "athena-agent"
+          git config user.email "athena-agent@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "fix: agent-fix CI failures"
+            git push
+            echo "Pushed agent fixes to ${{ github.event.workflow_run.head_branch }}"
+          else
+            echo "No changes to push"
+          fi
