@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.1.0-rc.15](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.14...v0.1.0-rc.15) (2026-12-23)
+
+
+### Features
+
+* add networks and volumes tabs to containers page ([#455](https://github.com/Promethean-Works/athena/issues/455)) ([11eb697](https://github.com/Promethean-Works/athena/commit/11eb697ae61f1eb1b46a6fdd8f5d1b4a1d292bbc))
+* Caddy escape hatch (direct Caddyfile edit) ([#458](https://github.com/Promethean-Works/athena/issues/458)) ([aec55c8](https://github.com/Promethean-Works/athena/commit/aec55c8cde6d95a1bf4dd051b8b7b4d77c6e04cb))
+* **containers:** restore stats, run, recreate, update routes ([#457](https://github.com/Promethean-Works/athena/issues/457)) ([06f4157](https://github.com/Promethean-Works/athena/commit/06f415773beaf01d9f31d46dabb713f79b447a95))
+
+
+### Bug Fixes
+
+* run terminal as sudoing user; match container PUID/PGID to installing user ([#460](https://github.com/Promethean-Works/athena/issues/460)) ([48610a7](https://github.com/Promethean-Works/athena/commit/48610a7a214f4586f61c3886b205da13ef61337b))
+* **web:** preserve focus while typing in Caddy custom path/host fields ([#459](https://github.com/Promethean-Works/athena/issues/459)) ([31a3066](https://github.com/Promethean-Works/athena/commit/31a3066a5788bf88f415574119aff32996b735db))
+
+## [0.1.0-rc.14](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.13...v0.1.0-rc.14) (2026-12-23)
+
+
+### Features
+
+* **containers:** attach network to Athena container ([#446](https://github.com/Promethean-Works/athena/issues/446)) ([bbda3bf](https://github.com/Promethean-Works/athena/commit/bbda3bf3574464936cc7107b6cc378d6b269cd0c))
+* **containers:** compose stack management (Cosmos-style) ([#445](https://github.com/Promethean-Works/athena/issues/445)) ([1c8695a](https://github.com/Promethean-Works/athena/commit/1c8695a76cad6bf51baded6951a88c70abaa174f))
+* **containers:** docker network management (Cosmos-style) ([#443](https://github.com/Promethean-Works/athena/issues/443)) ([81ce700](https://github.com/Promethean-Works/athena/commit/81ce700194f722f6f42013b627ab21ba71c7e942))
+* **containers:** docker volume management (Cosmos-style) ([#444](https://github.com/Promethean-Works/athena/issues/444)) ([8ad3956](https://github.com/Promethean-Works/athena/commit/8ad395649df4737e37add8def0b1a22dd5419554))
+* **containers:** image management (Cosmos-style) ([#448](https://github.com/Promethean-Works/athena/issues/448)) ([230660d](https://github.com/Promethean-Works/athena/commit/230660d36a7479beec954cd73e704dcad95aa013))
+* **containers:** pause/unpause/kill actions (Cosmos-style) ([#449](https://github.com/Promethean-Works/athena/issues/449)) ([9b46cca](https://github.com/Promethean-Works/athena/commit/9b46ccadff4266ea9379cd77901ff8802a9b008b))
+* **containers:** per-container resource stats ([#447](https://github.com/Promethean-Works/athena/issues/447)) ([aa4bd88](https://github.com/Promethean-Works/athena/commit/aa4bd8862520a93b072f1b808e8672ef8ddc40b5))
+* **containers:** recreate container (Cosmos-style) ([#451](https://github.com/Promethean-Works/athena/issues/451)) ([30dbc24](https://github.com/Promethean-Works/athena/commit/30dbc240757cea13c8faa13f8f8170ce651feb19))
+* **containers:** run container from image (Cosmos-style) ([#450](https://github.com/Promethean-Works/athena/issues/450)) ([5dbc154](https://github.com/Promethean-Works/athena/commit/5dbc154bfd6e2a57ef357469b18e9d344c69e1e7))
+* **containers:** update container (Cosmos-style) ([#452](https://github.com/Promethean-Works/athena/issues/452)) ([5fbb2b0](https://github.com/Promethean-Works/athena/commit/5fbb2b0ea5ecba5c05dd44e1ab2f9ed9252f1b1a))
+
+
+### Bug Fixes
+
+* reload Caddy when an app tunnel path changes ([#454](https://github.com/Promethean-Works/athena/issues/454)) ([d9b2d9f](https://github.com/Promethean-Works/athena/commit/d9b2d9fdcae9d1098e5fb03aa3fddbcf473474ab))
+
 ## [0.1.0-rc.13](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.12...v0.1.0-rc.13) (2026-12-22)
 
 

@@ -27,12 +27,19 @@ from athena.containers.runtime import (
 )
 from athena.containers.service import (
     CONTAINER_REF,
+    NETWORK_REF,
+    VOLUME_REF,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
+<<<<<<< HEAD
     NETWORK_REF,
     NetworkOut,
     VOLUME_REF,
+=======
+    ContainerStatsOut,
+    NetworkOut,
+>>>>>>> origin/main
     VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
@@ -77,9 +84,22 @@ async def list_containers(runtime: RuntimeDep) -> list[ContainerOut]:
     return await _call(service.list_containers, runtime)
 
 
+# ---------------------------------------------------------------- stats
+
+
+@router.get("/stats", operation_id="listContainerStats")
+async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime)
+
+
 @router.get("/{ref}", operation_id="getContainer")
 async def get_container(ref: ContainerRef, runtime: RuntimeDep) -> ContainerOut:
     return await _call(service.get_container, runtime, ref)
+
+
+@router.get("/{ref}/stats", operation_id="getContainerStats")
+async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[ContainerStatsOut]:
+    return await _call(service.container_stats, runtime, ref)
 
 
 async def _act(
@@ -217,7 +237,13 @@ async def list_container_networks(runtime: RuntimeDep) -> list[NetworkOut]:
     return await _call(service.list_networks, runtime)
 
 
+<<<<<<< HEAD
 @router.post("/networks", operation_id="createContainerNetwork", status_code=status.HTTP_201_CREATED)
+=======
+@router.post(
+    "/networks", operation_id="createContainerNetwork", status_code=status.HTTP_201_CREATED
+)
+>>>>>>> origin/main
 async def create_container_network(
     body: NetworkCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> NetworkOut:
@@ -227,7 +253,15 @@ async def create_container_network(
     return result
 
 
+<<<<<<< HEAD
 @router.delete("/networks/{name}", operation_id="deleteContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+=======
+@router.delete(
+    "/networks/{name}",
+    operation_id="deleteContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+>>>>>>> origin/main
 async def delete_container_network(
     name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
     runtime: RuntimeDep,
@@ -250,7 +284,15 @@ async def get_container_networks(ref: ContainerRef, runtime: RuntimeDep) -> Cont
     return ContainerNetworksOut(networks=all_nets, attached=attached)
 
 
+<<<<<<< HEAD
 @router.post("/{ref}/networks/{name}", operation_id="attachContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+=======
+@router.post(
+    "/{ref}/networks/{name}",
+    operation_id="attachContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+>>>>>>> origin/main
 async def attach_container_network(
     ref: ContainerRef,
     name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
@@ -263,7 +305,15 @@ async def attach_container_network(
     audit.record(db, user.user.username, "container.network.attach", f"{ref}->{name}")
 
 
+<<<<<<< HEAD
 @router.delete("/{ref}/networks/{name}", operation_id="detachContainerNetwork", status_code=status.HTTP_204_NO_CONTENT)
+=======
+@router.delete(
+    "/{ref}/networks/{name}",
+    operation_id="detachContainerNetwork",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+>>>>>>> origin/main
 async def detach_container_network(
     ref: ContainerRef,
     name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)],
@@ -274,6 +324,11 @@ async def detach_container_network(
     _require_admin(user)
     await _call(service.detach_network, runtime, ref, name)
     audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
+<<<<<<< HEAD
+=======
+
+
+>>>>>>> origin/main
 # ---------------------------------------------------------------- volumes
 
 
@@ -297,7 +352,13 @@ async def create_container_volume(
     return result
 
 
+<<<<<<< HEAD
 @router.delete("/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT)
+=======
+@router.delete(
+    "/volumes/{name}", operation_id="deleteContainerVolume", status_code=status.HTTP_204_NO_CONTENT
+)
+>>>>>>> origin/main
 async def delete_container_volume(
     name: Annotated[str, Path(pattern=VOLUME_REF, max_length=255)],
     runtime: RuntimeDep,
@@ -316,6 +377,70 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
     count = await _call(service.prune_volumes, runtime)
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
+<<<<<<< HEAD
+=======
+
+
+# ---------------------------------------------------------------- run
+
+
+class RunContainerIn(BaseModel):
+    image: str
+    name: str | None = None
+    ports: dict[str, str] | None = None
+    env: dict[str, str] | None = None
+    networks: list[str] | None = None
+
+
+@router.post("/run", operation_id="runContainer", status_code=status.HTTP_201_CREATED)
+async def run_container_route(
+    body: RunContainerIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(
+        service.run_container,
+        runtime,
+        body.image,
+        body.name,
+        body.ports,
+        body.env,
+        body.networks,
+    )
+    audit.record(db, user.user.username, "container.run", result.name)
+    return result
+
+
+# ---------------------------------------------------------------- recreate
+
+
+class RecreateIn(BaseModel):
+    image: str | None = None
+
+
+@router.post("/{ref}/recreate", operation_id="recreateContainer")
+async def recreate_container_route(
+    ref: ContainerRef, body: RecreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(service.recreate_container, runtime, ref, body.image)
+    audit.record(db, user.user.username, "container.recreate", ref)
+    return result
+
+
+# ---------------------------------------------------------------- update
+
+
+@router.post("/{ref}/update", operation_id="updateContainer")
+async def update_container_route(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    _require_admin(user)
+    result = await _call(service.update_container, runtime, ref)
+    audit.record(db, user.user.username, "container.update", ref)
+    return result
+
+
+>>>>>>> origin/main
 # ---------------------------------------------------------------- runtime
 
 

@@ -1,4 +1,4 @@
-"""Tunnel API endpoints."""
+"""Tunnel API endpoints: expose one local port on a public address via a provider."""
 
 import asyncio
 import logging
@@ -13,8 +13,12 @@ from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
 from athena.tunnel import get_provider
+<<<<<<< HEAD
 from athena.tunnel.autostart import _build_routes, apply_caddy_routes, start_job
 from athena.tunnel.proxy import CaddyProxy
+=======
+from athena.tunnel.autostart import start_job
+>>>>>>> origin/main
 
 log = logging.getLogger(__name__)
 
@@ -38,8 +42,6 @@ class TunnelStatusResponse(BaseModel):
     detail: str | None = None
     config: dict | None = None
     capability_status: str | None = None  # ready/stopped/missing
-    proxy_url: str | None = None
-    """Local URL the reverse proxy listens on, when path routing is on."""
 
 
 class TunnelConfigRequest(BaseModel):
@@ -48,12 +50,6 @@ class TunnelConfigRequest(BaseModel):
     auto_start: bool | None = None
     ports: dict[str, int] | None = None
     """Public hostname -> local port. The empty-string key is the default port."""
-    athena_path: str | None = None
-    """Base path Athena itself is served under, e.g. "/athena"."""
-    proxy_port: int | None = None
-    """Local port the reverse proxy (Caddy) listens on."""
-    tunnel_paths: dict[str, str] | None = None
-    """Public path -> local target for the reverse proxy (Caddy)."""
 
 
 class TunnelStartResponse(BaseModel):
@@ -101,13 +97,6 @@ async def get_tunnel_status(request: Request, settings_file: SettingsStore) -> T
     # Get provider status
     tunnel_status = provider.status()
 
-    # When path-based routing is on, report Caddy's proxy URL.
-    proxy_url = tunnel_status.proxy_url
-    if settings.athena_path or settings.tunnel_paths:
-        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
-        if caddy.status():
-            proxy_url = f"http://127.0.0.1:{caddy.listen_port}"
-
     # Determine capability_status based on binary availability and tunnel running state
     if cap and cap.status == "missing":
         capability_status = "not_installed"
@@ -124,7 +113,6 @@ async def get_tunnel_status(request: Request, settings_file: SettingsStore) -> T
         detail=tunnel_status.detail,
         config=tunnel_status.config,
         capability_status=capability_status,
-        proxy_url=proxy_url,
     )
 
 
@@ -176,7 +164,6 @@ async def stop_tunnel(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown provider")
 
     jobs = _jobs(request)
-    path_routing = bool(settings.athena_path or settings.tunnel_paths)
 
     async def stop_job(job: Job) -> None:
         try:
@@ -185,13 +172,6 @@ async def stop_tunnel(
         except Exception as e:
             await job.log(f"Tunnel stop failed: {e}")
             raise
-        finally:
-            if path_routing:
-                caddy = request.app.state.caddy_proxy
-                if caddy is not None and caddy.status():
-                    await caddy.stop()
-                    request.app.state.caddy_proxy = None
-                    await job.log("Caddy reverse proxy stopped")
 
     job = jobs.start(
         f"Stop {provider.label} tunnel",
@@ -212,7 +192,6 @@ async def update_tunnel_config(
 
     Secrets left empty or out of `config` keep their stored value; `null` clears one."""
     settings = load(settings_file)
-    before = settings.model_copy()
 
     if body.provider is not None:
         settings.tunnel_provider = body.provider
@@ -224,25 +203,8 @@ async def update_tunnel_config(
         settings.tunnel_auto_start = body.auto_start
     if body.ports is not None:
         settings.tunnel_ports = body.ports
-    if body.athena_path is not None:
-        settings.athena_path = body.athena_path
-    if body.proxy_port is not None:
-        settings.tunnel_proxy_port = body.proxy_port
-    if body.tunnel_paths is not None:
-        settings.tunnel_paths = body.tunnel_paths
 
     await asyncio.to_thread(save, settings_file, settings)
-
-    # Applying path-based routing is part of saving: reload/start/stop Caddy so the new
-    # paths take effect on the spot instead of being silently ignored.
-    path_changed = (
-        before.athena_path != settings.athena_path
-        or before.tunnel_paths != settings.tunnel_paths
-        or before.tunnel_ports != settings.tunnel_ports
-        or before.tunnel_proxy_port != settings.tunnel_proxy_port
-    )
-    if path_changed:
-        await apply_caddy_routes(request.app, settings)
 
     return TunnelConfigResponse(ok=True, settings=system_settings.public(settings))
 
@@ -256,7 +218,6 @@ async def install_tunnel_binary(
     current_user: Authed,
 ) -> TunnelStartResponse:
     """Download and install tunnel binary (admin only)."""
-    settings = load(settings_file)
     provider = get_provider(f"tunnel.{body.provider}")
     if not provider:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown provider")
@@ -268,16 +229,6 @@ async def install_tunnel_binary(
         try:
             await provider.install(job)
             await job.log(f"{provider.label} installed successfully")
-            # Install Caddy reverse proxy when path-based routing is configured.
-            if settings.athena_path or settings.tunnel_paths:
-                caddy = CaddyProxy(
-                    request.app.state.settings.data_dir,
-                    request.app.state.settings.port,
-                )
-                if caddy.binary() is None:
-                    await job.log("Installing Caddy reverse proxy for path-based routing")
-                    await caddy.install(job)
-                    await job.log("Caddy reverse proxy installed")
         except Exception as e:
             await job.log(f"Install failed: {e}")
             raise

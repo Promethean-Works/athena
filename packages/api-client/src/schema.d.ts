@@ -451,6 +451,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/containers/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Container Stats */
+        get: operations["listContainerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/containers/{ref}": {
         parameters: {
             query?: never;
@@ -464,6 +481,23 @@ export interface paths {
         post?: never;
         /** Remove Container */
         delete: operations["removeContainer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/{ref}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Container Stats */
+        get: operations["getContainerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -693,6 +727,57 @@ export interface paths {
         put?: never;
         /** Prune Container Volumes */
         post: operations["pruneContainerVolumes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Container Route */
+        post: operations["runContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/{ref}/recreate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recreate Container Route */
+        post: operations["recreateContainer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/{ref}/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update Container Route */
+        post: operations["updateContainer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1171,10 +1256,6 @@ export interface paths {
          * @description Turning the terminal off also closes the terminals that are open.
          *
          *     Tunnel secrets left empty or out of `tunnel_config` keep their stored value.
-         *
-         *     Saving path-based routing (`athena_path`, `tunnel_paths`, ports) also reloads or
-         *     stops the Caddy reverse proxy on the spot, so the change takes effect instead of
-         *     being silently ignored. Starting Caddy is the tunnel start flow's job.
          */
         put: operations["setSystemSettings"];
         post?: never;
@@ -1217,6 +1298,74 @@ export interface paths {
         /** Set Ai */
         put: operations["setAiSettings"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Caddy Config
+         * @description Get current Caddy settings.
+         */
+        get: operations["getCaddyConfig"];
+        /**
+         * Set Caddy Config
+         * @description Update Caddy settings and apply them to the running proxy on the spot.
+         */
+        put: operations["setCaddyConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/caddyfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Caddyfile
+         * @description Read the Caddyfile Athena uses (custom mode edits this file).
+         */
+        get: operations["get_caddyfile_api_caddy_caddyfile_get"];
+        /**
+         * Put Caddyfile
+         * @description Validate and write a custom Caddyfile, then reload if Caddy is running.
+         */
+        put: operations["put_caddyfile_api_caddy_caddyfile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/caddyfile/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Caddyfile
+         * @description Discard the custom Caddyfile and regenerate from structured settings.
+         */
+        post: operations["reset_caddyfile_api_caddy_caddyfile_reset_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3589,6 +3738,56 @@ export interface components {
             /** Password */
             password?: string | null;
         };
+        /** CaddyConfigIn */
+        CaddyConfigIn: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Athena Path */
+            athena_path?: string | null;
+            /** Listen Port */
+            listen_port?: number | null;
+            /** Paths */
+            paths?: {
+                [key: string]: string;
+            } | null;
+            /** Caddyfile Custom */
+            caddyfile_custom?: boolean | null;
+        };
+        /** CaddyConfigResponse */
+        CaddyConfigResponse: {
+            /** Ok */
+            ok: boolean;
+            settings: components["schemas"]["CaddySettingsOut"];
+        };
+        /** CaddySettingsOut */
+        CaddySettingsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Athena Path */
+            athena_path: string;
+            /** Listen Port */
+            listen_port: number | null;
+            /** Paths */
+            paths: {
+                [key: string]: string;
+            };
+            /** Caddyfile Custom */
+            caddyfile_custom: boolean;
+        };
+        /** CaddyfileRequest */
+        CaddyfileRequest: {
+            /** Content */
+            content: string;
+        };
+        /** CaddyfileResponse */
+        CaddyfileResponse: {
+            /** Content */
+            content: string;
+            /** Path */
+            path: string;
+            /** Custom */
+            custom: boolean;
+        };
         /** Capability */
         Capability: {
             /** Id */
@@ -3845,6 +4044,27 @@ export interface components {
             project: string | null;
             /** Service */
             service: string | null;
+        };
+        /** ContainerStatsOut */
+        ContainerStatsOut: {
+            /** Name */
+            name: string;
+            /** Cpu Percentage */
+            cpu_percentage: number;
+            /** Memory Used */
+            memory_used: number;
+            /** Memory Limit */
+            memory_limit: number;
+            /** Memory Percentage */
+            memory_percentage: number;
+            /** Net Download */
+            net_download: number;
+            /** Net Upload */
+            net_upload: number;
+            /** Block Read */
+            block_read: number;
+            /** Block Write */
+            block_write: number;
         };
         /** ConversationDetail */
         ConversationDetail: {
@@ -5331,6 +5551,11 @@ export interface components {
             /** Filename */
             filename: string;
         };
+        /** RecreateIn */
+        RecreateIn: {
+            /** Image */
+            image?: string | null;
+        };
         /** RefreshIn */
         RefreshIn: {
             /** Password */
@@ -5452,6 +5677,23 @@ export interface components {
              * @default 6
              */
             keep_monthly: number;
+        };
+        /** RunContainerIn */
+        RunContainerIn: {
+            /** Image */
+            image: string;
+            /** Name */
+            name?: string | null;
+            /** Ports */
+            ports?: {
+                [key: string]: string;
+            } | null;
+            /** Env */
+            env?: {
+                [key: string]: string;
+            } | null;
+            /** Networks */
+            networks?: string[] | null;
         };
         /** RuntimeInstallIn */
         RuntimeInstallIn: {
@@ -5893,25 +6135,6 @@ export interface components {
                 [key: string]: number;
             };
             /**
-             * Athena Path
-             * @default
-             */
-            athena_path: string;
-            /** Tunnel Proxy Port */
-            tunnel_proxy_port?: number | null;
-            /**
-             * Tunnel Paths
-             * @default {}
-             */
-            tunnel_paths: {
-                [key: string]: string;
-            };
-            /**
-             * Caddyfile Custom
-             * @default false
-             */
-            caddyfile_custom: boolean;
-            /**
              * Tunnel Secrets Set
              * @default []
              */
@@ -6053,14 +6276,6 @@ export interface components {
             ports?: {
                 [key: string]: number;
             } | null;
-            /** Athena Path */
-            athena_path?: string | null;
-            /** Proxy Port */
-            proxy_port?: number | null;
-            /** Tunnel Paths */
-            tunnel_paths?: {
-                [key: string]: string;
-            } | null;
         };
         /** TunnelConfigResponse */
         TunnelConfigResponse: {
@@ -6098,8 +6313,6 @@ export interface components {
             } | null;
             /** Capability Status */
             capability_status?: string | null;
-            /** Proxy Url */
-            proxy_url?: string | null;
         };
         /** UnlockIn */
         UnlockIn: {
@@ -6952,6 +7165,26 @@ export interface operations {
             };
         };
     };
+    listContainerStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerStatsOut"][];
+                };
+            };
+        };
+    };
     getContainer: {
         parameters: {
             query?: never;
@@ -7002,6 +7235,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getContainerStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerStatsOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -7479,6 +7743,105 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    runContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunContainerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recreateContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8463,6 +8826,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getCaddyConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyConfigResponse"];
+                };
+            };
+        };
+    };
+    setCaddyConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaddyConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyConfigResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_caddyfile_api_caddy_caddyfile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyfileResponse"];
+                };
+            };
+        };
+    };
+    put_caddyfile_api_caddy_caddyfile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaddyfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_caddyfile_api_caddy_caddyfile_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyfileResponse"];
                 };
             };
         };

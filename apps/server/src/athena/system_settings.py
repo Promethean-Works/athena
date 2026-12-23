@@ -1,12 +1,5 @@
 """Host-wide settings that only admins change (docs/design/security.md).
-
-Stored as the `system` section of `athena.json` (settings_file.py). Unknown or invalid
-stored values fall back to the defaults, so an older or newer server never fails on them.
-
-Secret values in `tunnel_config` (API and auth tokens) are encrypted with `SecretBox`
-before they're stored, and never leave the server: `public()` drops them and lists the
-ones that are set in `tunnel_secrets_set`. Values stored in plain text by an older
-server still work and are encrypted on the next save.
+…
 """
 
 import logging
@@ -49,26 +42,6 @@ class SystemSettings(BaseModel):
     means the provider's default/ephemeral address. Defaults to exposing Athena's
     own port (80) when empty and the tunnel is enabled."""
 
-    athena_path: str = ""
-    """Base path Athena itself is served under through the tunnel, e.g. "/athena".
-    Empty means Athena is at the root ("/"). When set, the reverse proxy (Caddy)
-    strips this prefix and forwards to Athena on its normal port. Only one path
-    may target Athena."""
-
-    tunnel_proxy_port: int | None = None
-    """Local port the reverse proxy (Caddy) listens on when path routing is on.
-    None means the default (Athena's port + 1)."""
-
-    tunnel_paths: dict[str, str] = {}
-    """Public path -> local target for the reverse proxy (Caddy). Targets are
-    "athena", "app:<name>" (an installed app's container web port), or
-    "http://<host>:<port>" (an arbitrary local service). Keys are path prefixes
-    like "/apps/jellyfin" or "/home-assistant"."""
-    caddyfile_custom: bool = False
-    """When true, Athena does not regenerate the Caddyfile from the structured
-    settings above; the admin edits `<data-dir>/caddy/Caddyfile` directly
-    (escape hatch). Structured saves are ignored for routing until reset."""
-
     tunnel_secrets_set: list[str] = []
     """Which secret keys of `tunnel_config` have a stored value. Read only: ignored on save."""
 
@@ -79,16 +52,8 @@ def load(config: "SettingsFile") -> SystemSettings:
 
 
 def save(config: "SettingsFile", settings: SystemSettings) -> None:
+    """Store the system settings, keeping the file's other sections as they are on disk."""
     config.save("system", settings)
-
-
-def proxy_port(http_port: int) -> int:
-    """Local port the reverse proxy (Caddy) listens on when path routing is on.
-
-    One above Athena's HTTP port so it never collides with Athena or the HTTPS
-    listener (8443 = 8420 + 23, not adjacent).
-    """
-    return http_port + 1
 
 
 ENCRYPTED = "enc:"

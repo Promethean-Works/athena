@@ -7,6 +7,7 @@ import {
   CpuIcon,
   LockIcon,
   PaletteIcon,
+  ServerIcon,
   ServerCogIcon,
   UserIcon,
   UsersIcon,
@@ -18,7 +19,15 @@ import { Button } from "@workspace/ui/components/button"
 import { useAuth } from "@/components/auth-provider"
 
 const SECTIONS: {
-  key: "appearance" | "account" | "users" | "system" | "https" | "ai"
+  key:
+    | "appearance"
+    | "account"
+    | "users"
+    | "system"
+    | "caddy"
+    | "tunnel"
+    | "https"
+    | "ai"
   url: string
   icon: LucideIcon
   adminOnly?: boolean
@@ -30,6 +39,13 @@ const SECTIONS: {
     key: "system",
     url: "/settings/system/",
     icon: ServerCogIcon,
+    adminOnly: true,
+  },
+  { key: "caddy", url: "/settings/caddy/", icon: ServerIcon, adminOnly: true },
+  {
+    key: "tunnel",
+    url: "/settings/tunnel/",
+    icon: LockIcon,
     adminOnly: true,
   },
   { key: "https", url: "/settings/https/", icon: LockIcon, adminOnly: true },
