@@ -17,7 +17,7 @@ _REF_RE = re.compile(CONTAINER_REF)
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
 
-Action = Literal["start", "stop", "restart", "pause", "unpause", "kill"]
+Action = Literal["start", "stop", "restart"]
 
 
 class ContainerOut(BaseModel):
@@ -34,18 +34,6 @@ class ContainerOut(BaseModel):
     project: str | None
     """Compose project, if the container belongs to one."""
     service: str | None
-
-
-class ContainerStatsOut(BaseModel):
-    name: str
-    cpu_percentage: float
-    memory_used: int
-    memory_limit: int
-    memory_percentage: float
-    net_download: int
-    net_upload: int
-    block_read: int
-    block_write: int
 
 
 class ContainerError(RuntimeError):
@@ -98,35 +86,6 @@ def list_containers(runtime: Runtime) -> list[ContainerOut]:
     return sorted((to_out(c) for c in containers), key=lambda c: (c.project or "~", c.name))
 
 
-def container_stats(runtime: Runtime, ref: str | None = None) -> list[ContainerStatsOut]:
-    try:
-        stats = (
-            runtime.client().container.stats(all=True)
-            if ref is None
-            else runtime.client().container.stats(ref)
-        )
-    except DockerException as exc:
-        raise ContainerError(_message(exc)) from exc
-    out: list[ContainerStatsOut] = []
-    for s in stats:
-        if ref is not None and s.container_name.lstrip("/") != ref and s.container_id[:12] != ref:
-            continue
-        out.append(
-            ContainerStatsOut(
-                name=s.container_name.lstrip("/"),
-                cpu_percentage=s.cpu_percentage,
-                memory_used=s.memory_used,
-                memory_limit=s.memory_limit,
-                memory_percentage=s.memory_percentage,
-                net_download=s.net_download,
-                net_upload=s.net_upload,
-                block_read=s.block_read,
-                block_write=s.block_write,
-            )
-        )
-    return out
-
-
 def get_container(runtime: Runtime, ref: str) -> ContainerOut:
     try:
         return to_out(runtime.client().container.inspect(check_ref(ref)))
@@ -139,14 +98,9 @@ def get_container(runtime: Runtime, ref: str) -> ContainerOut:
 def act(runtime: Runtime, ref: str, action: Action) -> ContainerOut:
     containers = runtime.client().container
     try:
-        {
-            "start": containers.start,
-            "stop": containers.stop,
-            "restart": containers.restart,
-            "pause": containers.pause,
-            "unpause": containers.unpause,
-            "kill": containers.kill,
-        }[action](check_ref(ref))
+        {"start": containers.start, "stop": containers.stop, "restart": containers.restart}[action](
+            check_ref(ref)
+        )
     except NoSuchContainer as exc:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:
@@ -186,75 +140,6 @@ def run_container(
     except DockerException as exc:
         raise ContainerError(_message(exc)) from exc
     return to_out(container)
-class VolumeOut(BaseModel):
-    name: str
-    driver: str
-    mountpoint: str
-    scope: str
-
-
-class VolumeError(RuntimeError):
-    pass
-
-
-class VolumeNotFoundError(VolumeError):
-    pass
-
-
-VOLUME_REF = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
-_VOLUME_REF_RE = re.compile(VOLUME_REF)
-
-
-def check_volume(ref: str) -> str:
-    if not _VOLUME_REF_RE.match(ref):
-        raise VolumeNotFoundError(f"Invalid volume reference: {ref!r}")
-    return ref
-
-
-def list_volumes(runtime: Runtime) -> list[VolumeOut]:
-    try:
-        volumes = runtime.client().volume.list()
-    except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-    out: list[VolumeOut] = []
-    for v in volumes:
-        out.append(
-            VolumeOut(
-                name=v.name,
-                driver=v.driver or "local",
-                mountpoint=v.mountpoint or "",
-                scope=v.scope or "local",
-            )
-        )
-    return sorted(out, key=lambda v: v.name)
-
-
-def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeOut:
-    try:
-        v = runtime.client().volume.create(name, driver=driver)
-    except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-    return VolumeOut(
-        name=v.name,
-        driver=v.driver or driver,
-        mountpoint=v.mountpoint or "",
-        scope=v.scope or "local",
-    )
-
-
-def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:
-    try:
-        runtime.client().volume.remove(check_volume(ref), force=force)
-    except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-
-
-def prune_volumes(runtime: Runtime) -> int:
-    try:
-        return runtime.client().volume.prune()
-    except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
