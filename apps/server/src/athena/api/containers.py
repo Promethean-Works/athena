@@ -283,7 +283,6 @@ async def get_container_stats(ref: ContainerRef, runtime: RuntimeDep) -> list[Co
     return await _call(service.container_stats, runtime, ref)
 
 
-
 # ---------------------------------------------------------------- runtime
 
 
