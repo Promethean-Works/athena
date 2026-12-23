@@ -46,31 +46,41 @@ export function CaddyMappingsCard() {
   const [athenaPath, setAthenaPath] = React.useState("")
   const [ports, setPorts] = React.useState<Record<string, string>>({})
   const [paths, setPaths] = React.useState<Record<string, string>>({})
+  const [caddyfile, setCaddyfile] = React.useState("")
+  const [caddyfileCustom, setCaddyfileCustom] = React.useState(false)
+  const [caddyfilePath, setCaddyfilePath] = React.useState("")
+  const [caddyfileSaving, setCaddyfileSaving] = React.useState(false)
 
   React.useEffect(() => {
     let cancelled = false
     async function load() {
-      const [settingsRes, statusRes] = await Promise.all([
-        api.GET("/api/settings/system"),
-        api.GET("/api/tunnel/status"),
-      ])
-      if (cancelled) return
-      if (settingsRes.data) {
-        const data = settingsRes.data
-        setSettings(data)
-        setAthenaPath(data.athena_path ?? "")
-        setPorts(
-          Object.fromEntries(
-            Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)]),
-          ),
-        )
-        setPaths(
-          Object.fromEntries(
-            Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v]),
-          ),
-        )
-      } else setError(errorMessage(settingsRes.error))
-      if (statusRes.data) setStatus(statusRes.data)
+    const [settingsRes, statusRes, caddyRes] = await Promise.all([
+      api.GET("/api/settings/system"),
+      api.GET("/api/tunnel/status"),
+      api.GET("/api/tunnel/caddyfile"),
+    ])
+    if (cancelled) return
+    if (settingsRes.data) {
+      const data = settingsRes.data
+      setSettings(data)
+      setAthenaPath(data.athena_path ?? "")
+      setPorts(
+        Object.fromEntries(
+          Object.entries(data.tunnel_ports ?? {}).map(([k, v]) => [k, String(v)]),
+        ),
+      )
+      setPaths(
+        Object.fromEntries(
+          Object.entries(data.tunnel_paths ?? {}).map(([k, v]) => [k, v]),
+        ),
+      )
+    } else setError(errorMessage(settingsRes.error))
+    if (statusRes.data) setStatus(statusRes.data)
+    if (caddyRes.data) {
+      setCaddyfile(caddyRes.data.content ?? "")
+      setCaddyfileCustom(caddyRes.data.custom ?? false)
+      setCaddyfilePath(caddyRes.data.path ?? "")
+    }
     }
     load()
     return () => {
@@ -156,6 +166,37 @@ export function CaddyMappingsCard() {
     return data
   }
 
+  async function saveCaddyfile() {
+    if (!canEdit) return
+    setCaddyfileSaving(true)
+    const { data, error } = await api.PUT("/api/tunnel/caddyfile", {
+      body: { content: caddyfile },
+    })
+    setCaddyfileSaving(false)
+    if (!data) {
+      toast.add({ type: "error", title: t("tunnel.saveFailed"), description: errorMessage(error) })
+      return
+    }
+    setCaddyfile(data.content ?? caddyfile)
+    setCaddyfileCustom(data.custom ?? true)
+    setCaddyfilePath(data.path ?? caddyfilePath)
+    toast.add({ type: "success", title: t("tunnel.saveChanges") })
+  }
+
+  async function resetCaddyfile() {
+    if (!canEdit) return
+    setCaddyfileSaving(true)
+    const { data, error } = await api.POST("/api/tunnel/caddyfile/reset", {})
+    setCaddyfileSaving(false)
+    if (!data) {
+      toast.add({ type: "error", title: t("tunnel.saveFailed"), description: errorMessage(error) })
+      return
+    }
+    setCaddyfile(data.content ?? "")
+    setCaddyfileCustom(data.custom ?? false)
+    setCaddyfilePath(data.path ?? caddyfilePath)
+    toast.add({ type: "success", title: t("tunnel.saveChanges") })
+  }
   function loadDraft() {
     if (!settings) return
     setAthenaPath(settings.athena_path ?? "")
@@ -208,15 +249,22 @@ export function CaddyMappingsCard() {
                 <FieldDescription>{t("tunnel.port.help")}</FieldDescription>
               </FieldContent>
               <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-                {Object.entries(ports).map(([hostname, value]) => (
-                  <div key={hostname} className="flex gap-2 min-w-0">
+                {Object.entries(ports).map(([hostname, value], idx) => (
+                  <div key={idx} className="flex gap-2 min-w-0">
                     <Input
                       id={`caddy-port-host-${hostname || "default"}`}
                       placeholder={t("tunnel.port.placeholderHost")}
                       value={hostname}
-                      onChange={(e) =>
-                        setPorts({ ...ports, [e.target.value]: value })
-                      }
+                      onChange={(e) => {
+                        // Keep the row in place: spread would append the new
+                        // hostname last and reorder the rows, stealing focus
+                        // while typing.
+                        const next: Record<string, string> = {}
+                        for (const [k, v] of Object.entries(ports)) {
+                          next[k === hostname ? e.target.value : k] = v
+                        }
+                        setPorts(next)
+                      }}
                       disabled={!canEdit || saving}
                       className="flex-1"
                     />
@@ -276,16 +324,20 @@ export function CaddyMappingsCard() {
                 <FieldDescription>{t("tunnel.paths.customHelp")}</FieldDescription>
               </FieldContent>
               <div className="flex flex-col gap-2">
-                {Object.entries(paths).map(([path, target]) => (
-                  <div key={path} className="flex items-center gap-2 min-w-0">
+                {Object.entries(paths).map(([path, target], idx) => (
+                  <div key={idx} className="flex items-center gap-2 min-w-0">
                     <Input
-                      id={`caddy-custom-path-p-${path}`}
+                      id={`caddy-custom-path-p-${idx}`}
                       placeholder={t("tunnel.paths.pathPlaceholder")}
                       value={path}
                       onChange={(e) => {
-                        const next = { ...paths }
-                        delete next[path]
-                        next[e.target.value] = target
+                        // Keep the row in place: delete+add would append the
+                        // new path last and reorder the rows, stealing focus
+                        // while typing.
+                        const next: Record<string, string> = {}
+                        for (const [k, v] of Object.entries(paths)) {
+                          next[k === path ? e.target.value : k] = v
+                        }
                         setPaths(next)
                       }}
                       disabled={!canEdit || saving}
@@ -360,6 +412,30 @@ export function CaddyMappingsCard() {
             )}
           </>
         )}
+
+        <Field>
+          <FieldContent>
+            <FieldLabel>{t("caddyMappings.caddyfileAdvanced")}</FieldLabel>
+            <FieldDescription>
+              {t("caddyMappings.caddyfileAdvancedDescription")} {caddyfilePath && <span className="font-mono text-xs">{caddyfilePath}</span>}
+              {caddyfileCustom && <span className="ml-2 text-xs font-medium">(custom)</span>}
+            </FieldDescription>
+          </FieldContent>
+          <textarea
+            className="w-full min-h-[200px] font-mono text-xs border rounded-md p-2 bg-background"
+            value={caddyfile}
+            onChange={(e) => setCaddyfile(e.target.value)}
+            disabled={!canEdit || caddyfileSaving}
+          />
+          <div className="flex justify-end gap-2 mt-2">
+            <Button variant="outline" onClick={() => void resetCaddyfile()} disabled={!canEdit || caddyfileSaving}>
+              {t("caddyMappings.caddyfileReset")}
+            </Button>
+            <Button onClick={() => void saveCaddyfile()} disabled={!canEdit || caddyfileSaving}>
+              {t("caddyMappings.caddyfileSave")}
+            </Button>
+          </div>
+        </Field>
       </CardContent>
     </Card>
   )

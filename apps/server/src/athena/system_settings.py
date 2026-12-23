@@ -64,6 +64,10 @@ class SystemSettings(BaseModel):
     "athena", "app:<name>" (an installed app's container web port), or
     "http://<host>:<port>" (an arbitrary local service). Keys are path prefixes
     like "/apps/jellyfin" or "/home-assistant"."""
+    caddyfile_custom: bool = False
+    """When true, Athena does not regenerate the Caddyfile from the structured
+    settings above; the admin edits `<data-dir>/caddy/Caddyfile` directly
+    (escape hatch). Structured saves are ignored for routing until reset."""
 
     tunnel_secrets_set: list[str] = []
     """Which secret keys of `tunnel_config` have a stored value. Read only: ignored on save."""

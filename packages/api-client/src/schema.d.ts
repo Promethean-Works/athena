@@ -2922,6 +2922,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tunnel/caddyfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Caddyfile
+         * @description Read the Caddyfile Athena uses (custom mode edits this file).
+         */
+        get: operations["get_caddyfile_api_tunnel_caddyfile_get"];
+        /**
+         * Put Caddyfile
+         * @description Validate and write a custom Caddyfile, then reload if Caddy is running.
+         */
+        put: operations["put_caddyfile_api_tunnel_caddyfile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tunnel/caddyfile/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Caddyfile
+         * @description Discard the custom Caddyfile and regenerate from structured settings.
+         */
+        post: operations["reset_caddyfile_api_tunnel_caddyfile_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feedback": {
         parameters: {
             query?: never;
@@ -3673,6 +3717,20 @@ export interface components {
         BootstrapIn: {
             /** Password */
             password?: string | null;
+        };
+        /** CaddyfileRequest */
+        CaddyfileRequest: {
+            /** Content */
+            content: string;
+        };
+        /** CaddyfileResponse */
+        CaddyfileResponse: {
+            /** Content */
+            content: string;
+            /** Path */
+            path: string;
+            /** Custom */
+            custom: boolean;
         };
         /** Capability */
         Capability: {
@@ -6034,6 +6092,11 @@ export interface components {
             tunnel_paths: {
                 [key: string]: string;
             };
+            /**
+             * Caddyfile Custom
+             * @default false
+             */
+            caddyfile_custom: boolean;
             /**
              * Tunnel Secrets Set
              * @default []
@@ -12033,6 +12096,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_caddyfile_api_tunnel_caddyfile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyfileResponse"];
+                };
+            };
+        };
+    };
+    put_caddyfile_api_tunnel_caddyfile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaddyfileRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_caddyfile_api_tunnel_caddyfile_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyfileResponse"];
                 };
             };
         };
