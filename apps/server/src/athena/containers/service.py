@@ -1,6 +1,5 @@
 """Container operations on top of a `Runtime`. Blocking: call from a worker thread."""
 
-import contextlib
 import re
 from datetime import datetime
 from typing import Literal
@@ -43,8 +42,6 @@ class ContainerError(RuntimeError):
 
 class ContainerNotFoundError(ContainerError):
     pass
-
-
 class NetworkOut(BaseModel):
     id: str
     name: str
@@ -157,11 +154,7 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
         except DockerException:
             inspected = n
         containers = []
-        for c in (
-            (getattr(inspected, "containers", None) or {}).values()
-            if isinstance(getattr(inspected, "containers", None), dict)
-            else []
-        ):
+        for c in (getattr(inspected, "containers", None) or {}).values() if isinstance(getattr(inspected, "containers", None), dict) else []:
             name = getattr(c, "name", None)
             if name:
                 containers.append(name)
@@ -177,9 +170,8 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
     return sorted(out, key=lambda n: n.name)
 
 
-def create_network(
-    runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None
-) -> NetworkOut:
+def create_network(runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None) -> NetworkOut:
+    from python_on_whales import utils as whales_utils
 
     kwargs = {"driver": driver, "check_duplicate": True}
     if subnet:
@@ -200,8 +192,10 @@ def remove_network(runtime: Runtime, ref: str) -> None:
     containers = getattr(net, "containers", None)
     if isinstance(containers, dict) and len(containers) == 1:
         for cid in containers:
-            with contextlib.suppress(DockerException):
+            try:
                 runtime.client().network.disconnect(ref, cid, force=True)
+            except DockerException:
+                pass
     try:
         runtime.client().network.remove(check_network(ref))
     except DockerException as exc:
@@ -229,9 +223,7 @@ def attach_network(runtime: Runtime, container_ref: str, network_ref: str) -> No
 
 def detach_network(runtime: Runtime, container_ref: str, network_ref: str) -> None:
     try:
-        runtime.client().network.disconnect(
-            check_network(network_ref), check_ref(container_ref), force=True
-        )
+        runtime.client().network.disconnect(check_network(network_ref), check_ref(container_ref), force=True)
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
 
@@ -284,12 +276,7 @@ def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeO
         v = runtime.client().volume.create(name, driver=driver)
     except DockerException as exc:
         raise VolumeError(_message(exc)) from exc
-    return VolumeOut(
-        name=v.name,
-        driver=v.driver or driver,
-        mountpoint=v.mountpoint or "",
-        scope=v.scope or "local",
-    )
+    return VolumeOut(name=v.name, driver=v.driver or driver, mountpoint=v.mountpoint or "", scope=v.scope or "local")
 
 
 def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:
@@ -304,6 +291,38 @@ def prune_volumes(runtime: Runtime) -> int:
         return runtime.client().volume.prune()
     except DockerException as exc:
         raise VolumeError(_message(exc)) from exc
+
+
+class StackOut(BaseModel):
+    name: str
+    containers: list[ContainerOut]
+    """All containers belonging to this compose project."""
+    status: str
+    """running if any container is running, stopped if all stopped, mixed otherwise."""
+
+
+def list_stacks(runtime: Runtime) -> list[StackOut]:
+    all_containers = list_containers(runtime)
+    by_project: dict[str, list[ContainerOut]] = {}
+    for c in all_containers:
+        if c.project:
+            by_project.setdefault(c.project, []).append(c)
+    out: list[StackOut] = []
+    for name, containers in by_project.items():
+        running = any(c.state == "running" for c in containers)
+        stopped = all(c.state in ("exited", "dead", "created") for c in containers)
+        status = "running" if running else ("stopped" if stopped else "mixed")
+        out.append(StackOut(name=name, containers=containers, status=status))
+    return sorted(out, key=lambda s: s.name)
+
+
+def stack_action(runtime: Runtime, project: str, action: Action) -> list[ContainerOut]:
+    """Start/stop/restart all containers in a compose project."""
+    out: list[ContainerOut] = []
+    for c in list_containers(runtime):
+        if c.project == project:
+            out.append(act(runtime, c.id, action))
+    return out
 
 
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
