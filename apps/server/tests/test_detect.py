@@ -117,7 +117,10 @@ def test_windows_nothing_installed() -> None:
 
 def test_apt_needs_root_on_linux() -> None:
     probe = FakeProbe(binaries={"apt-get": "/usr/bin/apt-get"})
-    assert caps(probe)["packages.apt"].status == "needs_privilege"
+    c = caps(probe)["packages.apt"]
+    assert c.status == "needs_privilege"
+    assert c.elevation == "password"
+    assert "password" in (c.detail or "")
 
 
 def test_apt_ready_as_root_with_version() -> None:
