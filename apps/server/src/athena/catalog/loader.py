@@ -12,6 +12,7 @@ import yaml
 
 from athena.apps.store import InvalidComposeError, parse_compose
 from athena.catalog.model import CatalogApp, EnvField, InvalidCatalogAppError, parse_app
+from athena.host_user import resolve_host_user
 
 log = logging.getLogger(__name__)
 
@@ -147,9 +148,14 @@ def resolve_default(field: EnvField, app_data: Path) -> str:
     if default == "@timezone":
         return host_timezone()
     if default in ("@uid", "@gid"):
+        # Use the real installing user so the container's PUID/PGID matches the
+        # host data dir Athena chowned it to. Fall back to the process user, then
+        # 1000 only when nothing resolves.
+        user = resolve_host_user()
+        if user is not None:
+            return str(user.uid if default == "@uid" else user.gid)
         getter = getattr(os, "getuid" if default == "@uid" else "getgid", None)
         uid = getter() if getter else 1000
-        # Root (the Linux service) would make app files root-owned; use the usual first user.
         return str(uid if uid != 0 else 1000)
     if default == "@docker_gid":
         return docker_socket_gid()
