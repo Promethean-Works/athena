@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from athena import __version__, updates
+from athena import caddy as caddy_mod
 from athena.api import apps, auth, automation, capabilities, containers, jobs, system
 from athena.api import audit as audit_api
 from athena.api import backup as backup_api
@@ -34,10 +35,12 @@ from athena.api import tunnel as tunnel_api
 from athena.api import users as users_api
 from athena.api import webdav as webdav_api
 from athena.api.assistant_lazy import LazyAssistantRouter
+from athena.api.caddy import router as caddy_router
 from athena.auth.deps import require_admin, require_user
 from athena.auth.service import LoginThrottle
 from athena.automation import service as automation_service
 from athena.backup.service import ResticProvider
+from athena.caddy import listen_port, path_routing_on
 from athena.catalog.registry import CatalogRegistry
 from athena.cloud.rclone import Rclone
 from athena.config import Settings
@@ -59,6 +62,7 @@ from athena.settings_file import SettingsFile, SettingsFileError
 from athena.terminal import shells
 from athena.tunnel import autostart as tunnel_autostart
 from athena.tunnel import get_all_providers
+from athena.tunnel.proxy import CaddyProxy
 from athena.updates import UpdateChecker
 
 if TYPE_CHECKING:
@@ -144,6 +148,24 @@ def create_app(
         worker_task: asyncio.Task[None] | None = None
         # HTTPS: a second listener on the HTTPS port when it's turned on (never raises).
         await app.state.https.start()
+        # Caddy serves Athena on its local port when enabled (path-based routing).
+        from athena.caddy import apply_caddy_routes as caddy_apply
+
+        caddy_settings = caddy_mod.load(app.state.settings_file)
+        if path_routing_on(caddy_settings):
+            caddy_proxy = CaddyProxy(
+                app.state.settings.data_dir,
+                listen_port(app.state.settings.port, caddy_settings),
+            )
+            app.state.caddy_proxy = caddy_proxy
+            if caddy_settings.enabled and caddy_proxy.binary():
+
+                class _BootJob:
+                    async def log(self, msg: str) -> None:
+                        pass
+
+                await caddy_apply(app, caddy_settings, _BootJob())
+
         tunnel_autostart.auto_start(app)
         mounts_task = asyncio.create_task(_restore_mounts(app))
         if settings.durable_execution_database_url:
@@ -243,6 +265,7 @@ def create_app(
     app.include_router(apps.router, prefix="/api", dependencies=[require_user])
     app.include_router(store_api.router, prefix="/api", dependencies=[require_user])
     app.include_router(settings_api.router, prefix="/api", dependencies=[require_user])
+    app.include_router(caddy_router, prefix="/api", dependencies=[require_user])
     app.include_router(packages_api.router, prefix="/api", dependencies=[require_admin])
     app.include_router(
         files_api.router,
