@@ -4738,11 +4738,6 @@ export interface components {
             driver: string;
             /** Subnet */
             subnet?: string | null;
-            /**
-             * Attach Athena
-             * @default false
-             */
-            attach_athena: boolean;
         };
         /** NetworkOut */
         NetworkOut: {

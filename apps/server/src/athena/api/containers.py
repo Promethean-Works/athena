@@ -210,7 +210,6 @@ class NetworkCreateIn(BaseModel):
     name: Annotated[str, Field(pattern=NETWORK_REF, min_length=1, max_length=255)]
     driver: str = "bridge"
     subnet: str | None = None
-    attach_athena: bool = False
 
 
 @router.get("/networks", operation_id="listContainerNetworks")
@@ -223,9 +222,7 @@ async def create_container_network(
     body: NetworkCreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> NetworkOut:
     _require_admin(user)
-    result = await _call(
-        service.create_network, runtime, body.name, body.driver, body.subnet, body.attach_athena
-    )
+    result = await _call(service.create_network, runtime, body.name, body.driver, body.subnet)
     audit.record(db, user.user.username, "container.network.create", result.name)
     return result
 
