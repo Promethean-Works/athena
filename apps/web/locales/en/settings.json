@@ -272,6 +272,36 @@
       "port": "Local port {{port}}"
     }
   },
+  "caddy": {
+    "title": "Caddy reverse proxy",
+    "description": "Caddy listens on a local port and forwards path prefixes to Athena or an installed app. The tunnel exposes that port on one public address.",
+    "enabled": "Enable Caddy",
+    "enabledHelp": "Serve Athena through the local Caddy reverse proxy on its own port.",
+    "athenaPath": "Athena path",
+    "athenaPathHelp": "The path Athena itself is served under, e.g. /athena. Leave blank for the root.",
+    "listenPort": "Local port",
+    "listenPortHelp": "The port Caddy listens on. Empty means Athena's port + 1.",
+    "listenPortDescription": "Only one service can listen on a port.",
+    "saveChanges": "Save changes",
+    "saveFailed": "Couldn't save",
+    "discard": "Discard",
+    "paths": {
+      "label": "Custom paths",
+      "help": "Expose other local services at a path, e.g. /home-assistant → http://localhost:8123.",
+      "placeholder": "Path (e.g. /home-assistant)",
+      "targetPlaceholder": "Target (e.g. http://localhost:8123)",
+      "add": "Add path",
+      "invalid": "Fix the path entries before saving."
+    },
+    "proxyUrl": "Local proxy URL",
+    "caddyfile": {
+      "label": "Edit Caddyfile directly",
+      "description": "Advanced: edit the Caddyfile Athena writes. Saved content is validated with caddy validate.",
+      "path": "File: {{path}}",
+      "save": "Save Caddyfile",
+      "reset": "Reset to generated"
+    }
+  },
   "https": {
     "copyFailed": "Couldn't copy",
     "adminOnly": "Only admins can change HTTPS",
@@ -431,6 +461,8 @@
     "appearance": "Appearance",
     "account": "Account",
     "system": "System",
+    "caddy": "Caddy",
+    "tunnel": "Remote access",
     "https": "HTTPS",
     "ai": "AI",
     "label": "Settings",
