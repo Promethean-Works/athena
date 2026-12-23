@@ -77,11 +77,6 @@ async def list_containers(runtime: RuntimeDep) -> list[ContainerOut]:
     return await _call(service.list_containers, runtime)
 
 
-@router.get("/{ref}", operation_id="getContainer")
-async def get_container(ref: ContainerRef, runtime: RuntimeDep) -> ContainerOut:
-    return await _call(service.get_container, runtime, ref)
-
-
 async def _act(
     ref: str, action: service.Action, runtime: Runtime, user: Authed, db: DbSession
 ) -> ContainerOut:
@@ -334,6 +329,11 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
     count = await _call(service.prune_volumes, runtime)
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
+
+
+@router.get("/{ref}", operation_id="getContainer")
+async def get_container(ref: ContainerRef, runtime: RuntimeDep) -> ContainerOut:
+    return await _call(service.get_container, runtime, ref)
 
 
 # ---------------------------------------------------------------- runtime
