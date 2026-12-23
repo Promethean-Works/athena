@@ -300,7 +300,9 @@
       "path": "File: {{path}}",
       "save": "Save Caddyfile",
       "reset": "Reset to generated"
-    }
+    },
+    "saveCaddyfile": "Save Caddyfile",
+    "resetCaddyfile": "Reset Caddyfile"
   },
   "https": {
     "copyFailed": "Couldn't copy",
