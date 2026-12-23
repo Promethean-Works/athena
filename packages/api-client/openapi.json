@@ -896,138 +896,6 @@
         }
       }
     },
-    "/api/containers/{ref}/pause": {
-      "post": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Pause Container",
-        "operationId": "pauseContainer",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/{ref}/unpause": {
-      "post": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Unpause Container",
-        "operationId": "unpauseContainer",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/{ref}/kill": {
-      "post": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Kill Container",
-        "operationId": "killContainer",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/containers/{ref}/logs": {
       "get": {
         "tags": [
@@ -1178,13 +1046,13 @@
         }
       }
     },
-    "/api/containers/volumes": {
+    "/api/containers/images": {
       "get": {
         "tags": [
           "containers"
         ],
-        "summary": "List Container Volumes",
-        "operationId": "listContainerVolumes",
+        "summary": "List Container Images",
+        "operationId": "listContainerImages",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1192,39 +1060,41 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/VolumeOut"
+                    "$ref": "#/components/schemas/ImageOut"
                   },
                   "type": "array",
-                  "title": "Response Listcontainervolumes"
+                  "title": "Response Listcontainerimages"
                 }
               }
             }
           }
         }
-      },
+      }
+    },
+    "/api/containers/images/pull": {
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Create Container Volume",
-        "operationId": "createContainerVolume",
+        "summary": "Pull Container Image",
+        "operationId": "pullContainerImage",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/VolumeCreateIn"
+                "$ref": "#/components/schemas/ImagePullIn"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VolumeOut"
+                  "$ref": "#/components/schemas/ImageOut"
                 }
               }
             }
@@ -1242,23 +1112,21 @@
         }
       }
     },
-    "/api/containers/volumes/{name}": {
+    "/api/containers/images/{ref}": {
       "delete": {
         "tags": [
           "containers"
         ],
-        "summary": "Delete Container Volume",
-        "operationId": "deleteContainerVolume",
+        "summary": "Remove Container Image",
+        "operationId": "removeContainerImage",
         "parameters": [
           {
-            "name": "name",
+            "name": "ref",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Name"
+              "title": "Ref"
             }
           },
           {
@@ -1289,13 +1157,13 @@
         }
       }
     },
-    "/api/containers/volumes/prune": {
+    "/api/containers/images/prune": {
       "post": {
         "tags": [
           "containers"
         ],
-        "summary": "Prune Container Volumes",
-        "operationId": "pruneContainerVolumes",
+        "summary": "Prune Container Images",
+        "operationId": "pruneContainerImages",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1304,80 +1172,7 @@
                 "schema": {
                   "additionalProperties": true,
                   "type": "object",
-                  "title": "Response Prunecontainervolumes"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/stats": {
-      "get": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "List Container Stats",
-        "operationId": "listContainerStats",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerStatsOut"
-                  },
-                  "type": "array",
-                  "title": "Response Listcontainerstats"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/{ref}/stats": {
-      "get": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Get Container Stats",
-        "operationId": "getContainerStats",
-        "parameters": [
-          {
-            "name": "ref",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Ref"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ContainerStatsOut"
-                  },
-                  "title": "Response Getcontainerstats"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "title": "Response Prunecontainerimages"
                 }
               }
             }
@@ -10031,59 +9826,6 @@
         ],
         "title": "ContainerOut"
       },
-      "ContainerStatsOut": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "cpu_percentage": {
-            "type": "number",
-            "title": "Cpu Percentage"
-          },
-          "memory_used": {
-            "type": "integer",
-            "title": "Memory Used"
-          },
-          "memory_limit": {
-            "type": "integer",
-            "title": "Memory Limit"
-          },
-          "memory_percentage": {
-            "type": "number",
-            "title": "Memory Percentage"
-          },
-          "net_download": {
-            "type": "integer",
-            "title": "Net Download"
-          },
-          "net_upload": {
-            "type": "integer",
-            "title": "Net Upload"
-          },
-          "block_read": {
-            "type": "integer",
-            "title": "Block Read"
-          },
-          "block_write": {
-            "type": "integer",
-            "title": "Block Write"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "cpu_percentage",
-          "memory_used",
-          "memory_limit",
-          "memory_percentage",
-          "net_download",
-          "net_upload",
-          "block_read",
-          "block_write"
-        ],
-        "title": "ContainerStatsOut"
-      },
       "ConversationDetail": {
         "properties": {
           "id": {
@@ -11225,6 +10967,58 @@
           "dns_providers"
         ],
         "title": "HttpsStatus"
+      },
+      "ImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "repo_tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Repo Tags"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "created": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "repo_tags",
+          "size",
+          "created"
+        ],
+        "title": "ImageOut"
+      },
+      "ImagePullIn": {
+        "properties": {
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ref"
+        ],
+        "title": "ImagePullIn"
       },
       "InstallableOut": {
         "properties": {
@@ -16816,55 +16610,6 @@
           "os"
         ],
         "title": "VersionOut"
-      },
-      "VolumeCreateIn": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 255,
-            "minLength": 1,
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-            "title": "Name"
-          },
-          "driver": {
-            "type": "string",
-            "title": "Driver",
-            "default": "local"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name"
-        ],
-        "title": "VolumeCreateIn"
-      },
-      "VolumeOut": {
-        "properties": {
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "driver": {
-            "type": "string",
-            "title": "Driver"
-          },
-          "mountpoint": {
-            "type": "string",
-            "title": "Mountpoint"
-          },
-          "scope": {
-            "type": "string",
-            "title": "Scope"
-          }
-        },
-        "type": "object",
-        "required": [
-          "name",
-          "driver",
-          "mountpoint",
-          "scope"
-        ],
-        "title": "VolumeOut"
       },
       "WebDavIn": {
         "properties": {
