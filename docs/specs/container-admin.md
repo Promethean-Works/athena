@@ -1,6 +1,6 @@
 # Spec: Container admin (Cosmos-style)
 
-**Status:** Draft · **Milestone:** new · **Design:** `docs/design/apps.md`
+**Status:** Approved (2026-12-24); part 1 done · **Milestone:** new · **Design:** `docs/design/apps.md`
 
 ## Goal
 
@@ -50,8 +50,11 @@ One PR each.
 - `athena-ui-verify` per part, including phone width and dark mode, using only `athena-test-*` objects.
 - Runtime stopped or missing: the existing empty state.
 
-## Open questions
+## Decisions (2026-12-24)
 
-- Editing compose-owned containers: block and link to the app (recommended), or allow with a warning?
-- Athena's own store apps: same rule (recommended, they are compose projects).
-- Images tab: include it (recommended, Cosmos has none but disk cleanup needs it), or leave pruning to the app-updates spec?
+- Compose-owned containers, including store apps, can't be edited or recreated in place; the UI links to the app.
+- The Images tab is in scope.
+- Part 1 keeps `ContainerSpec` as the inspect JSON passed back to the Engine API, not a typed model of every field. Part 3 adds types for what it edits.
+- An image that migrates data in a volume and then fails leaves that data migrated: rollback restores the container, not its volumes.
+- If Athena stops during a recreate, the old container stays stopped as `<name>-athena-old-<id>`; nothing recovers it at start-up yet.
+- A user-set MAC address on a stopped container is lost: the engine doesn't report it.

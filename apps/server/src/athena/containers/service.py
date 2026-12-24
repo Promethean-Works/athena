@@ -404,48 +404,6 @@ def run_container(
     return to_out(container)
 
 
-def recreate_container(runtime: Runtime, ref: str, image: str | None = None) -> ContainerOut:
-    """Stop, remove and recreate a container (Cosmos recreate/update)."""
-    try:
-        c = runtime.client().container.inspect(check_ref(ref))
-    except DockerException as exc:
-        raise ContainerError(_message(exc)) from exc
-    name = c.name.lstrip("/")
-    img = image or c.config.image
-    # extract ports
-    ports: dict[str, str] = {}
-    for priv, bindings in (c.network_settings.ports or {}).items():
-        for b in bindings or []:
-            hp = b.get("HostPort")
-            if hp:
-                ports[priv] = hp
-    # extract env
-    env: dict[str, str] = {}
-    for e in c.config.env or []:
-        if "=" in e:
-            k, v = e.split("=", 1)
-            env[k] = v
-    # extract networks
-    networks = list((c.network_settings.networks or {}).keys())
-    # remove old
-    with contextlib.suppress(DockerException):
-        runtime.client().container.remove(check_ref(ref), force=True)
-    return run_container(runtime, img, name=name, ports=ports, env=env, networks=networks)
-
-
-def update_container(runtime: Runtime, ref: str) -> ContainerOut:
-    """Pull the latest image and recreate the container (Cosmos update)."""
-    try:
-        c = runtime.client().container.inspect(check_ref(ref))
-    except DockerException as exc:
-        raise ContainerError(_message(exc)) from exc
-    image = c.config.image
-    # pull latest
-    with contextlib.suppress(DockerException):
-        runtime.client().image.pull(image)
-    return recreate_container(runtime, ref, image=image)
-
-
 def _logs_text(runtime: Runtime, ref: str, tail: int | None) -> str:
     try:
         text = runtime.client().container.logs(check_ref(ref), tail=tail, timestamps=False)

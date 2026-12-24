@@ -211,6 +211,7 @@ def create_app(
     app.state.update_event = asyncio.Event()  # wakes the check loop when the setting turns on
     app.state.package_runner = run_command
     app.state.package_jobs = {}
+    app.state.container_jobs = {}
     app.state.terminal_shell = shells.host_shell
     from athena.terminal.sessions import TerminalSessionRegistry
 

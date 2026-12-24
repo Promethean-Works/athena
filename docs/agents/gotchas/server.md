@@ -39,3 +39,4 @@
 - Register `GET /containers/{ref}` last: Starlette matches in order, so it swallows any later `GET /containers/<word>` (it hid the networks and volumes lists).
 - `python-on-whales` is not docker-py (no `check_duplicate`, `ipam` or volume `force`; `mountpoint` is a `Path`). Fake it with `create_autospec` so wrong arguments fail in tests. <!-- docs-check: ignore -->
 - Already failing on macOS (also on `main`): `test_ctrl_c_interrupts_like_a_real_terminal`, `test_a_readable_data_folder_is_warned_about_not_changed`.
+- Recreate containers through the Engine API (`containers/recreate.py`), not CLI flags: flags silently drop settings, and anonymous volumes must be bound by name or the new container gets empty ones.

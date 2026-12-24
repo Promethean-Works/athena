@@ -335,3 +335,4 @@ When you finish something, add one short bullet to the end of this file (what, t
 - E2E fixes (`fix/e2e-port`): HTTPS check and feature scripts default to port 80; a Linux update rollback keeps the owner of the restored database and settings; Windows jobs free port 80 from IIS and print diagnostics on failure.
 - Caddy card under Settings → System edits tunnel ports and paths (PR #435).
 - Linux web UI no longer offers self-update when the service isn't root: it names `sudo athena update` (`fix/e2e-port`).
+- Container admin part 1: `recreate`/`update` keep every setting and volume, run as jobs, and restore the old container on failure.

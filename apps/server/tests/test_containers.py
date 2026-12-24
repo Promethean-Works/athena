@@ -286,41 +286,6 @@ def test_run_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None
     assert tuple(row) == ("admin", "container.run", "web")
 
 
-def test_recreate_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_recreate(rt: Runtime, ref: str, image: str | None = None) -> ContainerOut:
-        assert ref == "abc123def456"
-        assert image == "nginx:1.30"
-        return SAMPLE
-
-    monkeypatch.setattr(service, "recreate_container", fake_recreate)
-    res = api.post("/api/containers/abc123def456/recreate", json={"image": "nginx:1.30"})
-    assert res.status_code == 200
-    assert res.json()["name"] == "web"
-    app = api.app
-    with app.state.db.engine.connect() as conn:
-        row = conn.exec_driver_sql(
-            "SELECT username, action, target FROM audit_log WHERE action='container.recreate'"
-        ).one()
-    assert tuple(row) == ("admin", "container.recreate", "abc123def456")
-
-
-def test_update_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_update(rt: Runtime, ref: str) -> ContainerOut:
-        assert ref == "abc123def456"
-        return SAMPLE
-
-    monkeypatch.setattr(service, "update_container", fake_update)
-    res = api.post("/api/containers/abc123def456/update")
-    assert res.status_code == 200
-    assert res.json()["name"] == "web"
-    app = api.app
-    with app.state.db.engine.connect() as conn:
-        row = conn.exec_driver_sql(
-            "SELECT username, action, target FROM audit_log WHERE action='container.update'"
-        ).one()
-    assert tuple(row) == ("admin", "container.update", "abc123def456")
-
-
 def test_container_routes_need_admin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(service, "run_container", lambda *a, **k: SAMPLE)
     client = signed_in(TestClient(make_app(tmp_path)))

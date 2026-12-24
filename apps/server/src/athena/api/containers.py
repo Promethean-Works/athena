@@ -17,7 +17,8 @@ from pydantic import BaseModel, Field
 from athena import audit
 from athena.api.jobs import SSE_HEADERS
 from athena.auth.deps import Authed, DbSession
-from athena.containers import service
+from athena.containers import recreate, service
+from athena.containers.engine import Engine
 from athena.containers.installers import RuntimeOption, options_for, plan_install, run_plan
 from athena.containers.runtime import (
     Runtime,
@@ -67,12 +68,41 @@ async def get_runtime(request: Request) -> Runtime:
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 
 
+def _refuse_if_busy(request: Request, *refs: str) -> None:
+    """409 while a recreate is running on any of these names or ids (full or short)."""
+    jobs: JobManager = request.app.state.jobs
+    for key, job_id in request.app.state.container_jobs.items():
+        running = jobs.get(job_id)
+        if running is None or running.status != "running":
+            continue
+        for ref in refs:
+            if key == ref or (len(ref) >= 12 and key.startswith(ref)):
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, f"Busy: {running.title}. Wait for it."
+                )
+
+
+async def _not_recreating(ref: ContainerRef, request: Request, runtime: RuntimeDep) -> None:
+    """Acting on a container mid-recreate could start both copies on the same volumes."""
+    if not request.app.state.container_jobs:
+        return
+    _refuse_if_busy(request, ref)
+    with contextlib.suppress(ContainerError):
+        found = await asyncio.to_thread(service.get_container, runtime, ref)
+        _refuse_if_busy(request, found.name, found.id)
+
+
+Idle = Depends(_not_recreating)
+
+
 async def _call(fn, *args):
     """Run a blocking container call in a thread, mapping errors to HTTP."""
     try:
         return await asyncio.to_thread(fn, *args)
     except (ContainerNotFoundError, NetworkNotFoundError, VolumeNotFoundError) as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except recreate.RecreateRefusedError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     except (ContainerError, NetworkError, VolumeError) as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
 
@@ -103,28 +133,33 @@ async def _act(
     return result
 
 
-@router.post("/{ref}/start", operation_id="startContainer")
+@router.post("/{ref}/start", operation_id="startContainer", dependencies=[Idle])
 async def start_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "start", runtime, user, db)
 
 
-@router.post("/{ref}/stop", operation_id="stopContainer")
+@router.post("/{ref}/stop", operation_id="stopContainer", dependencies=[Idle])
 async def stop_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "stop", runtime, user, db)
 
 
-@router.post("/{ref}/restart", operation_id="restartContainer")
+@router.post("/{ref}/restart", operation_id="restartContainer", dependencies=[Idle])
 async def restart_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "restart", runtime, user, db)
 
 
-@router.delete("/{ref}", operation_id="removeContainer", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{ref}",
+    operation_id="removeContainer",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Idle],
+)
 async def remove_container(
     ref: ContainerRef,
     runtime: RuntimeDep,
@@ -272,6 +307,7 @@ async def get_container_networks(ref: ContainerRef, runtime: RuntimeDep) -> Cont
 @router.post(
     "/{ref}/networks/{name}",
     operation_id="attachContainerNetwork",
+    dependencies=[Idle],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def attach_container_network(
@@ -289,6 +325,7 @@ async def attach_container_network(
 @router.delete(
     "/{ref}/networks/{name}",
     operation_id="detachContainerNetwork",
+    dependencies=[Idle],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 async def detach_container_network(
@@ -377,34 +414,75 @@ async def run_container_route(
     return result
 
 
-# ---------------------------------------------------------------- recreate
+# ---------------------------------------------------------------- recreate and update
+
+IMAGE_REF = r"^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
 
 
 class RecreateIn(BaseModel):
-    image: str | None = None
+    image: Annotated[str, Field(pattern=IMAGE_REF)] | None = None
 
 
-@router.post("/{ref}/recreate", operation_id="recreateContainer")
+async def _recreate_job(
+    request: Request,
+    runtime: Runtime,
+    ref: str,
+    image: str | None,
+    action: str,
+    user: Authed,
+    db: DbSession,
+) -> JobOut:
+    """Check the container can be recreated, then do it in a job (one per container)."""
+    engine = Engine(runtime)
+    spec = await _call(recreate.read_spec, engine, ref)
+    image = image or spec.image
+
+    busy: dict[str, str] = request.app.state.container_jobs
+    jobs: JobManager = request.app.state.jobs
+    _refuse_if_busy(request, spec.name, spec.id)
+
+    async def body(job: Job) -> None:
+        # An update always pulls, and stops here if it can't: the old container is untouched.
+        if action == "update" or not await asyncio.to_thread(recreate.image_exists, engine, image):
+            platform = ["--platform", spec.platform] if spec.platform else []
+            await run_or_fail(job, runtime.command("pull", *platform, image), f"Pulling {image}")
+        loop = asyncio.get_running_loop()
+
+        def log(line: str) -> None:
+            asyncio.run_coroutine_threadsafe(job.log(line), loop).result()
+
+        await asyncio.to_thread(recreate.recreate, engine, spec.id, image, log)
+
+    job = jobs.start(f"{action.capitalize()} {spec.name}", body)
+    # By name and by id: while the job runs, the old container has a spare name.
+    busy[spec.name] = busy[spec.id] = job.id
+    audit.record(db, user.user.username, f"container.{action}", spec.name)
+    return job.out()
+
+
+@router.post(
+    "/{ref}/recreate", operation_id="recreateContainer", status_code=status.HTTP_202_ACCEPTED
+)
 async def recreate_container_route(
-    ref: ContainerRef, body: RecreateIn, runtime: RuntimeDep, user: Authed, db: DbSession
-) -> ContainerOut:
+    ref: ContainerRef,
+    body: RecreateIn,
+    request: Request,
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> JobOut:
+    """Recreate with the same settings, optionally on another image. Follow the job."""
     _require_admin(user)
-    result = await _call(service.recreate_container, runtime, ref, body.image)
-    audit.record(db, user.user.username, "container.recreate", ref)
-    return result
+    return await _recreate_job(request, runtime, ref, body.image, "recreate", user, db)
 
 
-# ---------------------------------------------------------------- update
-
-
-@router.post("/{ref}/update", operation_id="updateContainer")
+@router.post("/{ref}/update", operation_id="updateContainer", status_code=status.HTTP_202_ACCEPTED)
 async def update_container_route(
-    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
-) -> ContainerOut:
+    ref: ContainerRef, request: Request, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> JobOut:
+    """Pull the container's image again and recreate it. Follow the job."""
     _require_admin(user)
-    result = await _call(service.update_container, runtime, ref)
-    audit.record(db, user.user.username, "container.update", ref)
-    return result
+    return await _recreate_job(request, runtime, ref, None, "update", user, db)
 
 
 # Last on purpose: any GET registered after this one as /containers/<word> is read as a ref.
