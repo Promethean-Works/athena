@@ -99,7 +99,7 @@ export function JobDialog({
           </DialogTitle>
           <DialogDescription>
             {running
-              ? t("job.working")
+              ? t(keepOpen ? "job.workingKeepOpen" : "job.working")
               : status === "succeeded"
                 ? t("job.done")
                 : (stream.final?.error ??

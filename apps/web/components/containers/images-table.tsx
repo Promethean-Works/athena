@@ -48,8 +48,11 @@ export function ImagesTable() {
     }
   }, [])
 
+  // A pull can finish after its dialog was closed, so keep reading the list.
   React.useEffect(() => {
     void load()
+    const timer = window.setInterval(load, 10_000)
+    return () => window.clearInterval(timer)
   }, [load])
 
   function failed(title: string, err: unknown) {
@@ -207,7 +210,6 @@ export function ImagesTable() {
       <JobDialog
         key={job?.id}
         job={job}
-        keepOpen
         onFinished={(ok) => {
           if (ok) setReference("")
           void load()
