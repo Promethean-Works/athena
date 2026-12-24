@@ -1,5 +1,5 @@
-import { CaddySettingsCard } from "@/components/settings/caddy-settings-card"
+import { CaddySettings } from "@/components/settings/caddy/caddy-settings"
 
 export default function CaddySettingsPage() {
-  return <CaddySettingsCard />
+  return <CaddySettings />
 }

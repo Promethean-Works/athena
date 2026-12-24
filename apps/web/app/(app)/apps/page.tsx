@@ -10,12 +10,13 @@ import { Button } from "@workspace/ui/components/button"
 
 import { useAuth } from "@/components/auth-provider"
 import { AppsGrid } from "@/components/apps/apps-grid"
-import { CustomAppForm } from "@/components/apps/custom-app-form"
+import { CustomAppDialog } from "@/components/apps/custom-app-dialog"
 import { RequireContainers } from "@/components/containers/require-containers"
 
 export default function AppsPage() {
   const { t } = useTranslation("apps")
   const { user } = useAuth()
+  const [adding, setAdding] = React.useState(false)
   const appsListRef = React.useRef<{ load: () => void } | null>(null)
   return (
     <RequireContainers>
@@ -26,11 +27,20 @@ export default function AppsPage() {
           </p>
           {user.is_admin ? (
             <>
-              <Button render={<Link href="/apps/new/" />} nativeButton={false}>
-                <PlusIcon data-icon="inline-start" />
-                {t("newApp")}
-              </Button>
-              <CustomAppForm onCreated={() => appsListRef.current?.load()} />
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button variant="outline" onClick={() => setAdding(true)}>
+                  {t("customApp.title")}
+                </Button>
+                <Button render={<Link href="/apps/new/" />} nativeButton={false}>
+                  <PlusIcon data-icon="inline-start" />
+                  {t("newApp")}
+                </Button>
+              </div>
+              <CustomAppDialog
+                open={adding}
+                onOpenChange={setAdding}
+                onCreated={() => appsListRef.current?.load()}
+              />
             </>
           ) : null}
         </div>

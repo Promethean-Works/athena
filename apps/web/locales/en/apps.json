@@ -4,19 +4,18 @@
   },
   "newApp": "New app",
   "open": "Open",
-  "openAtPath": "Open at {{path}}",
   "customApp": {
+    "title": "Add service",
+    "description": "Something that already runs on this server or your network. Athena links to it and serves it like an app, but doesn't start or stop it.",
     "name": "Name",
-    "nameHelp": "A short name for this local service. It can't be changed later.",
+    "nameHelp": "A short name. It can't be changed later.",
     "nameInvalid": "Use lowercase letters, digits, dashes or underscores, starting with a letter or digit.",
+    "target": "Address",
+    "targetHelp": "Where it answers from this server, e.g. http://localhost:8123.",
     "path": "Path",
-    "pathHelp": "Public path to expose the service at, e.g. /home-assistant.",
-    "pathInvalid": "The path must start with /.",
-    "target": "Target",
-    "targetHelp": "Local URL to proxy to, e.g. http://localhost:8123.",
-    "add": "Add custom app",
-    "added": "Custom app added",
-    "addFailed": "Couldn't add custom app"
+    "pathHelp": "Where Caddy serves it. Empty uses the name.",
+    "add": "Add service",
+    "added": "Service added"
   },
   "list": {
     "failed": "Couldn't list apps"
@@ -25,7 +24,8 @@
     "running": "Running",
     "partial": "{{running}}/{{total}} running",
     "stopped": "Stopped",
-    "notDeployed": "Not deployed"
+    "notDeployed": "Not deployed",
+    "external": "Service"
   },
   "actions": {
     "restart": "Restart",
@@ -51,7 +51,8 @@
     "description": "Its containers are stopped and removed, and Athena forgets the app.",
     "deleteData": "Also delete its volumes and data folder. This can't be undone.",
     "cancel": "Cancel",
-    "confirm": "Remove"
+    "confirm": "Remove",
+    "external": "Athena forgets it. The service itself keeps running."
   },
   "grid": {
     "emptyTitle": "No apps yet",
@@ -84,7 +85,9 @@
     "composeHelp": "Saving keeps the previous version as compose.prev.yaml and redeploys the app.",
     "settingsHelp": "The values from the install form (.env). Change a port or folder here, then save to redeploy. It may contain generated passwords.",
     "saveRedeploy": "Save and redeploy",
-    "discard": "Discard changes"
+    "discard": "Discard changes",
+    "external": "Athena links to {{target}} and doesn't run it.",
+    "externalEdit": "Change its address or path"
   },
   "new": {
     "nameInvalid": "Use lowercase letters, digits, dashes or underscores, starting with a letter or digit.",

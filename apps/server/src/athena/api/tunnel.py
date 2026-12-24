@@ -12,6 +12,7 @@ from athena.crypto import SecretBox, SecretError
 from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
+from athena.tunnel import autostart as tunnel_autostart
 from athena.tunnel import get_provider
 from athena.tunnel.autostart import start_job
 
@@ -275,10 +276,12 @@ async def configure_tunnel_service(
     settings.tunnel_auto_start = enabled
     await asyncio.to_thread(save, settings_file, settings)
 
+    ports = tunnel_autostart.local_ports(request.app, settings)
+
     async def service_job(job: Job) -> None:
         try:
             await provider.configure_service(
-                job, enabled, ports=settings.tunnel_ports, provider_config=provider_config
+                job, enabled, ports=ports, provider_config=provider_config
             )
             await job.log(f"Auto-start service {'enabled' if enabled else 'disabled'}")
         except Exception as e:

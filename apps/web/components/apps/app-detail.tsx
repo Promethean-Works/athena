@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { useTranslation } from "react-i18next"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   PlayIcon,
@@ -17,6 +18,16 @@ import {
 import { api, errorMessage, type Schemas } from "@workspace/api-client"
 import { CodeEditor } from "@workspace/ui/components/athena/code-editor"
 import { ComposeForm } from "@/components/apps/compose-form"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@workspace/ui/components/alert-dialog"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import { VersionsCard } from "@/components/backup/versions-card"
@@ -42,6 +53,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
+import { toast } from "@workspace/ui/components/toast"
 
 import {
   AppStatusBadge,
@@ -163,6 +175,65 @@ export function AppDetail({ name }: { name: string }) {
         body: { compose: draft },
       }),
       t("jobs.failed.save", { name })
+    )
+  }
+
+  if (app.status === "external") {
+    return (
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="text-xl font-semibold">{app.name}</h2>
+          <AppStatusBadge app={app} />
+          <div className="flex flex-wrap gap-2 md:ml-auto">
+            <OpenLinks app={app} />
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setRemoving(true)}
+            >
+              <Trash2Icon data-icon="inline-start" />
+              {t("actions.remove")}
+            </Button>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {t("detail.external", { target: app.target })}{" "}
+          <Link href="/settings/caddy/" className="underline">
+            {t("detail.externalEdit")}
+          </Link>
+        </p>
+        <AlertDialog open={removing} onOpenChange={setRemoving}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("delete.title", { name })}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("delete.external")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("delete.cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                onClick={async () => {
+                  const { response, error: err } = await api.DELETE(
+                    "/api/apps/custom/{name}",
+                    { params: { path: { name } } }
+                  )
+                  if (response.ok) router.push("/apps/")
+                  else
+                    toast.add({
+                      type: "error",
+                      title: t("jobs.failed.remove", { name }),
+                      description: errorMessage(err),
+                    })
+                }}
+              >
+                {t("delete.confirm")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     )
   }
 

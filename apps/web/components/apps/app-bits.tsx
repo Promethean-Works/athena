@@ -38,6 +38,8 @@ export function AppStatusBadge({ app }: { app: AppOut }) {
       )
     case "stopped":
       return <Badge variant="outline">{t("status.stopped")}</Badge>
+    case "external":
+      return <Badge variant="outline">{t("status.external")}</Badge>
     default:
       return <Badge variant="outline">{t("status.notDeployed")}</Badge>
   }
@@ -67,51 +69,53 @@ export function webPorts(app: AppOut): string[] {
   return [...new Set(ports)].filter(Boolean)
 }
 
-/** "Open" links to the app's published ports on the host Athena is served from. */
+export type AppLink = {
+  href: string
+  /** Set for a published port; unset for the app's main link. */
+  port?: string
+}
+
+/** Where an app can be opened: its path on Athena's address first, then its ports. */
+export function appLinks(app: AppOut): AppLink[] {
+  const external = app.status === "external"
+  const up = external || app.status === "running" || app.status === "partial"
+  if (!up) return []
+  const host = window.location.hostname
+  const links: AppLink[] = []
+  if (app.open_path) {
+    // Caddy speaks plain HTTP. Without a port, this page came through it.
+    const base = app.open_port ? `http://${host}:${app.open_port}` : ""
+    links.push({ href: `${base}${app.open_path}` })
+  } else if (external && app.target) {
+    // "localhost" means the server, which isn't where this browser is.
+    links.push({
+      href: app.target.replace(/\/\/(localhost|127\.0\.0\.1)(?=[:/]|$)/, `//${host}`),
+    })
+  }
+  if (app.status === "running") {
+    for (const port of webPorts(app)) {
+      links.push({ href: `${window.location.protocol}//${host}:${port}`, port })
+    }
+  }
+  return links
+}
+
+/** "Open" buttons for an app's links. */
 export function OpenLinks({ app }: { app: AppOut }) {
   const { t } = useTranslation("apps")
-  const ports = webPorts(app)
-  const running = app.status === "running"
-  return (
-    <>
-      {running &&
-        ports.map((port) => (
-          <Button
-            key={port}
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={
-              <a
-                href={`${window.location.protocol}//${window.location.hostname}:${port}`}
-                target="_blank"
-                rel="noreferrer"
-              />
-            }
-          >
-            <ExternalLinkIcon data-icon="inline-start" />
-            {ports.length > 1 ? `:${port}` : t("open")}
-          </Button>
-        ))}
-      {app.caddy_path && (
-        <Button
-          variant="outline"
-          size="sm"
-          nativeButton={false}
-          render={
-            <a
-              href={`${window.location.origin}${app.caddy_path}`}
-              target="_blank"
-              rel="noreferrer"
-            />
-          }
-        >
-          <ExternalLinkIcon data-icon="inline-start" />
-          {t("openAtPath", { path: app.caddy_path })}
-        </Button>
-      )}
-    </>
-  )
+  const links = appLinks(app)
+  return links.map((link) => (
+    <Button
+      key={link.href}
+      variant="outline"
+      size="sm"
+      nativeButton={false}
+      render={<a href={link.href} target="_blank" rel="noreferrer" />}
+    >
+      <ExternalLinkIcon data-icon="inline-start" />
+      {link.port && links.length > 1 ? `:${link.port}` : t("open")}
+    </Button>
+  ))
 }
 
 export function DeleteAppDialog({

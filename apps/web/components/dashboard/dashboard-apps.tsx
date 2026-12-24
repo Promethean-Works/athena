@@ -48,7 +48,7 @@ import { Skeleton } from "@workspace/ui/components/skeleton"
 import {
   AppStatusBadge,
   DeleteAppDialog,
-  webPorts,
+  appLinks,
 } from "@/components/apps/app-bits"
 import { useAppJobs } from "@/components/apps/use-app-jobs"
 import { useAppsList } from "@/components/apps/use-apps-list"
@@ -63,6 +63,7 @@ const STATUS_LABEL: Record<string, ParseKeys<"dashboard">> = {
   partial: "apps.status.partial",
   stopped: "apps.status.stopped",
   not_deployed: "apps.status.notDeployed",
+  external: "apps.status.external",
 }
 
 function AppsList() {
@@ -112,8 +113,9 @@ function AppsList() {
     <>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
         {apps.map((app) => {
+          const external = app.status === "external"
           const running = app.status === "running"
-          const port = webPorts(app)[0]
+          const links = appLinks(app)
           const label = app.title ?? app.name
           const statusKey = STATUS_LABEL[app.status]
           const info = `${label} · ${
@@ -140,9 +142,9 @@ function AppsList() {
               key={app.name}
               className="group relative flex flex-col items-center gap-1.5 rounded-xl p-2 text-center hover:bg-muted/50"
             >
-              {running && port ? (
+              {links[0] ? (
                 <a
-                  href={`${window.location.protocol}//${window.location.hostname}:${port}`}
+                  href={links[0].href}
                   target="_blank"
                   rel="noreferrer"
                   title={info}
@@ -199,24 +201,23 @@ function AppsList() {
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
-                    {running &&
-                      webPorts(app).map((p) => (
-                        <DropdownMenuItem
-                          key={p}
-                          render={
-                            <a
-                              href={`${window.location.protocol}//${window.location.hostname}:${p}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            />
-                          }
-                        >
-                          <ExternalLinkIcon />
-                          {webPorts(app).length > 1
-                            ? t("apps.openPort", { port: p })
-                            : t("apps.open")}
-                        </DropdownMenuItem>
-                      ))}
+                    {links.map((link) => (
+                      <DropdownMenuItem
+                        key={link.href}
+                        render={
+                          <a
+                            href={link.href}
+                            target="_blank"
+                            rel="noreferrer"
+                          />
+                        }
+                      >
+                        <ExternalLinkIcon />
+                        {link.port && links.length > 1
+                          ? t("apps.openPort", { port: link.port })
+                          : t("apps.open")}
+                      </DropdownMenuItem>
+                    ))}
                     {user.is_admin ? (
                       <DropdownMenuItem
                         render={
@@ -230,9 +231,9 @@ function AppsList() {
                       </DropdownMenuItem>
                     ) : null}
                   </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
+                  {external ? null : <DropdownMenuSeparator />}
                   <DropdownMenuGroup>
-                    {running ? (
+                    {external ? null : running ? (
                       <>
                         <DropdownMenuItem
                           onClick={() =>

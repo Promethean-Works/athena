@@ -23,7 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from athena.assistant.settings import AiSettings
 from athena.backup.settings import BackupSettings
-from athena.caddy import CaddySettings
+from athena.caddy.settings import CaddySettings
 from athena.config import SETTINGS_FILE, ServerSettings
 from athena.files.webdav import WebDavConfig
 from athena.https.settings import HttpsSettings
@@ -64,7 +64,7 @@ class AthenaConfig(BaseModel):
     system: SystemSettings = Field(default_factory=SystemSettings)
     """Terminal and remote access (Settings → System)."""
     caddy: CaddySettings = Field(default_factory=CaddySettings)
-    """Path-based routing through the local Caddy reverse proxy (Settings → Caddy)."""
+    """Athena and its apps on one address, each app at /apps/<name>/ (Settings → Caddy)."""
     https: HttpsSettings = Field(default_factory=HttpsSettings)
     """HTTPS for Athena itself (Settings → HTTPS)."""
     ai: AiSettings = Field(default_factory=AiSettings)

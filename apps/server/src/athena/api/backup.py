@@ -21,6 +21,7 @@ from athena.backup.repository import DestinationError
 from athena.backup.restic import Repository, ResticError
 from athena.backup.service import PlanRunner, ResticProvider, repository_of
 from athena.backup.settings import Retention
+from athena.caddy.routes import free_path
 from athena.cloud.rclone import RcloneUnavailable
 from athena.cloud.remotes import check_path, check_remote_name, remotes
 from athena.containers.runtime import Runtime, RuntimeUnavailableError, runtime_from
@@ -749,7 +750,17 @@ async def restore_app(body: RestoreAppIn, request: Request, user: Authed, db: Db
         if existing is not None:
             return
         with Session(engine) as session:
-            session.add(App(name=target, source=source, kind="compose", catalog_id=catalog_id))
+            taken = session.exec(select(App.caddy_path).where(App.caddy_path.is_not(None)))
+            path = free_path(target, taken.all())
+            session.add(
+                App(
+                    name=target,
+                    source=source,
+                    kind="compose",
+                    catalog_id=catalog_id,
+                    caddy_path=path,
+                )
+            )
             session.commit()
 
     async def job_body(job):  # type: ignore[no-untyped-def]

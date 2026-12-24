@@ -13,7 +13,6 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from athena import __version__, updates
-from athena import caddy as caddy_mod
 from athena.api import apps, auth, automation, capabilities, containers, jobs, system
 from athena.api import audit as audit_api
 from athena.api import backup as backup_api
@@ -40,7 +39,7 @@ from athena.auth.deps import require_admin, require_user
 from athena.auth.service import LoginThrottle
 from athena.automation import service as automation_service
 from athena.backup.service import ResticProvider
-from athena.caddy import listen_port, path_routing_on
+from athena.caddy.manager import CaddyManager, adopt_legacy_paths
 from athena.catalog.registry import CatalogRegistry
 from athena.cloud.rclone import Rclone
 from athena.config import Settings
@@ -62,7 +61,6 @@ from athena.settings_file import SettingsFile, SettingsFileError
 from athena.terminal import shells
 from athena.tunnel import autostart as tunnel_autostart
 from athena.tunnel import get_all_providers
-from athena.tunnel.proxy import CaddyProxy
 from athena.updates import UpdateChecker
 
 if TYPE_CHECKING:
@@ -114,6 +112,7 @@ def create_app(
     db.migrate()
     for session in db.session():
         seed_defaults(session, settings.data_dir)
+    adopt_legacy_paths(db, settings_file)
 
     async def _restore_mounts(app: FastAPI) -> None:
         """Mount the saved cloud folders again once the host's capabilities are known."""
@@ -148,24 +147,8 @@ def create_app(
         worker_task: asyncio.Task[None] | None = None
         # HTTPS: a second listener on the HTTPS port when it's turned on (never raises).
         await app.state.https.start()
-        # Caddy serves Athena on its local port when enabled (path-based routing).
-        from athena.caddy import apply_caddy_routes as caddy_apply
-
-        caddy_settings = caddy_mod.load(app.state.settings_file)
-        if path_routing_on(caddy_settings):
-            caddy_proxy = CaddyProxy(
-                app.state.settings.data_dir,
-                listen_port(app.state.settings.port, caddy_settings),
-            )
-            app.state.caddy_proxy = caddy_proxy
-            if caddy_settings.enabled and caddy_proxy.binary():
-
-                class _BootJob:
-                    async def log(self, msg: str) -> None:
-                        pass
-
-                await caddy_apply(app, caddy_settings, _BootJob())
-
+        # Caddy: Athena and its apps on one address, when it's turned on.
+        caddy_task = asyncio.create_task(app.state.caddy.run())
         tunnel_autostart.auto_start(app)
         mounts_task = asyncio.create_task(_restore_mounts(app))
         if settings.durable_execution_database_url:
@@ -182,6 +165,8 @@ def create_app(
             worker_task = asyncio.create_task(worker.run())
         yield
         await app.state.https.stop()
+        caddy_task.cancel()
+        await app.state.caddy.stop()
         task.cancel()
         scheduler_task.cancel()
         update_task.cancel()
@@ -212,10 +197,6 @@ def create_app(
     app.state.capabilities = store
     app.state.db = db
     app.state.settings_file = settings_file
-    # The Caddy reverse proxy for tunnel path-based routing, when running. Held here so a
-    # later settings save can reload it with the new routes instead of the change being
-    # silently ignored (see set_system / update_tunnel_config).
-    app.state.caddy_proxy = None
     app.state.login_throttle = LoginThrottle()
     app.state.share_throttle = LoginThrottle(limit=10)
     app.state.host_password_throttle = LoginThrottle()
@@ -249,6 +230,7 @@ def create_app(
     app.state.catalogs = catalogs or CatalogRegistry(remote_root=settings.data_dir / "catalogs")
     # Wakes the automation scheduler when a trigger is created, enabled or edited.
     app.state.automation_event = asyncio.Event()
+    app.state.caddy = CaddyManager(app)
     app.state.https = HttpsManager(app, settings.host, settings.port, settings.data_dir)
     # Public: /api/health, /api/auth/*, /api/public/shares/{token} (a share link's
     # visitor), POST /api/automation/webhook/{token} (the token is the credential) and
@@ -265,7 +247,7 @@ def create_app(
     app.include_router(apps.router, prefix="/api", dependencies=[require_user])
     app.include_router(store_api.router, prefix="/api", dependencies=[require_user])
     app.include_router(settings_api.router, prefix="/api", dependencies=[require_user])
-    app.include_router(caddy_router, prefix="/api", dependencies=[require_user])
+    app.include_router(caddy_router, prefix="/api", dependencies=[require_admin])
     app.include_router(packages_api.router, prefix="/api", dependencies=[require_admin])
     app.include_router(
         files_api.router,
