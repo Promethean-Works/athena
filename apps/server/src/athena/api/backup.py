@@ -556,9 +556,7 @@ class VersionFilesOut(BaseModel):
     entries: list[VersionFileOut]
 
 
-def _destination(
-    db: DbSession, destination_id: str, item: str | None = None
-) -> BackupDestination:
+def _destination(db: DbSession, destination_id: str, item: str | None = None) -> BackupDestination:
     row = db.get(BackupDestination, destination_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such destination")
