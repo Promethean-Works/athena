@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import {
   EllipsisVerticalIcon,
@@ -24,7 +25,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@workspace/ui/components/alert-dialog"
-import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
 import {
   DropdownMenu,
@@ -40,6 +40,15 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@workspace/ui/components/empty"
+import { Input } from "@workspace/ui/components/input"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@workspace/ui/components/select"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Spinner } from "@workspace/ui/components/spinner"
 import {
@@ -53,37 +62,21 @@ import {
 import { toast } from "@workspace/ui/components/toast"
 
 import { LogsSheet } from "@/components/containers/logs-sheet"
+import { StateBadge } from "@/components/containers/state-badge"
 import { ShellSheet } from "@/components/terminal/shell-sheet"
 import { useTerminalAccess } from "@/components/terminal/use-terminal-access"
 import i18n from "@/lib/i18n"
 
 type Container = Schemas["ContainerOut"]
-type Action = "start" | "stop" | "restart"
+type Action = "start" | "stop" | "restart" | "unpause"
 
 const REFRESH_MS = 10_000
+const ALL = "all"
+const STATES = ["running", "paused", "exited"] as const
 
-function StateBadge({ c }: { c: Container }) {
-  const { t } = useTranslation("containers")
-  if (c.state === "running")
-    return <Badge variant="secondary">{t("state.running")}</Badge>
-  if (c.state === "dead")
-    return <Badge variant="destructive">{t("state.dead")}</Badge>
-  if (c.state === "exited") {
-    return (
-      <Badge variant="outline">
-        {c.exit_code
-          ? t("state.exitedWithCode", { code: c.exit_code })
-          : t("state.exited")}
-      </Badge>
-    )
-  }
-  const other = ["paused", "created", "restarting"] as const
-  const known = other.find((s) => s === c.state)
-  return (
-    <Badge variant="outline" className="capitalize">
-      {known ? t(`state.${known}`) : c.state}
-    </Badge>
-  )
+/** The engine only removes these with `force`. */
+function isActive(c: Container) {
+  return ["running", "paused", "restarting"].includes(c.state)
 }
 
 function groups(containers: Container[]): [string, Container[]][] {
@@ -106,6 +99,10 @@ export function ContainersTable() {
   const [shellFor, setShellFor] = React.useState<Container | null>(null)
   const canShell = useTerminalAccess().state === "ready"
   const [removing, setRemoving] = React.useState<Container | null>(null)
+
+  const [search, setSearch] = React.useState("")
+  const [stateFilter, setStateFilter] = React.useState<string>(ALL)
+  const [projectFilter, setProjectFilter] = React.useState<string>(ALL)
 
   const load = React.useCallback(async () => {
     const { data, error: err } = await api.GET("/api/containers")
@@ -143,7 +140,7 @@ export function ContainersTable() {
   async function remove(c: Container) {
     setBusy(c.id)
     const { error: err } = await api.DELETE("/api/containers/{ref}", {
-      params: { path: { ref: c.id }, query: { force: c.state === "running" } },
+      params: { path: { ref: c.id }, query: { force: isActive(c) } },
     })
     setBusy(null)
     setRemoving(null)
@@ -194,8 +191,53 @@ export function ContainersTable() {
     )
   }
 
+  const needle = search.trim().toLowerCase()
+  const shown = containers.filter(
+    (c) =>
+      (!needle ||
+        [c.name, c.image, c.id].some((v) =>
+          v.toLowerCase().includes(needle)
+        )) &&
+      (stateFilter === ALL || c.state === stateFilter) &&
+      (projectFilter === ALL || (c.project ?? "") === projectFilter)
+  )
+  const stateItems = [
+    { value: ALL, label: t("table.allStates") },
+    ...STATES.map((value) => ({ value, label: t(`filter.${value}`) })),
+  ]
+  const projectItems = [
+    { value: ALL, label: t("table.allProjects") },
+    ...groups(containers).map(([project]) => ({
+      value: project,
+      label: project || t("table.standalone"),
+    })),
+  ]
+
   return (
     <>
+      <div className="mb-3 flex flex-wrap gap-2">
+        <Input
+          type="search"
+          className="w-full sm:w-72"
+          aria-label={t("table.search")}
+          placeholder={t("table.search")}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <Filter
+          label={t("table.state")}
+          items={stateItems}
+          value={stateFilter}
+          onChange={setStateFilter}
+        />
+        <Filter
+          label={t("table.project")}
+          items={projectItems}
+          value={projectFilter}
+          onChange={setProjectFilter}
+        />
+      </div>
+
       <div className="overflow-hidden rounded-lg border">
         <Table>
           <TableHeader className="bg-muted">
@@ -214,7 +256,17 @@ export function ContainersTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {groups(containers).map(([project, rows]) => (
+            {shown.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={5}
+                  className="text-center text-muted-foreground"
+                >
+                  {t("table.noMatches")}
+                </TableCell>
+              </TableRow>
+            )}
+            {groups(shown).map(([project, rows]) => (
               <React.Fragment key={project || "~standalone"}>
                 <TableRow className="hover:bg-transparent">
                   <TableCell
@@ -228,8 +280,13 @@ export function ContainersTable() {
                   <TableRow key={c.id}>
                     <TableCell className="font-medium">
                       <div className="flex flex-col">
-                        <span>{c.name}</span>
-                        <span className="text-xs text-muted-foreground md:hidden">
+                        <Link
+                          className="underline-offset-4 hover:underline"
+                          href={`/containers/view/?id=${encodeURIComponent(c.id)}`}
+                        >
+                          {c.name}
+                        </Link>
+                        <span className="max-w-44 truncate text-xs text-muted-foreground md:hidden">
                           {c.image}
                         </span>
                       </div>
@@ -308,6 +365,13 @@ export function ContainersTable() {
                                   {t("table.stop")}
                                 </DropdownMenuItem>
                               </>
+                            ) : c.state === "paused" ? (
+                              <DropdownMenuItem
+                                onClick={() => act(c, "unpause")}
+                              >
+                                <PlayIcon />
+                                {t("table.unpause")}
+                              </DropdownMenuItem>
                             ) : (
                               <DropdownMenuItem onClick={() => act(c, "start")}>
                                 <PlayIcon />
@@ -349,7 +413,7 @@ export function ContainersTable() {
               {t("table.removeTitle", { name: removing?.name ?? "" })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {removing?.state === "running"
+              {removing && isActive(removing)
                 ? t("table.removeRunningDescription")
                 : t("table.removeDescription")}
             </AlertDialogDescription>
@@ -366,5 +430,39 @@ export function ContainersTable() {
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+function Filter({
+  label,
+  items,
+  value,
+  onChange,
+}: {
+  label: string
+  items: { value: string; label: string }[]
+  value: string
+  onChange: (value: string) => void
+}) {
+  return (
+    <Select
+      items={items}
+      value={value}
+      // "" is the project of standalone containers, so test for null only.
+      onValueChange={(v) => v !== null && onChange(v as string)}
+    >
+      <SelectTrigger aria-label={label} className="w-full sm:w-52">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          {items.map((item) => (
+            <SelectItem key={item.value || "~"} value={item.value}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+      </SelectContent>
+    </Select>
   )
 }

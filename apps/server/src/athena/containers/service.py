@@ -18,7 +18,7 @@ _REF_RE = re.compile(CONTAINER_REF)
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
 
-Action = Literal["start", "stop", "restart"]
+Action = Literal["start", "stop", "restart", "pause", "unpause", "kill"]
 
 
 class ContainerOut(BaseModel):
@@ -35,6 +35,22 @@ class ContainerOut(BaseModel):
     project: str | None
     """Compose project, if the container belongs to one."""
     service: str | None
+
+
+class ContainerNetworkOut(BaseModel):
+    name: str
+    ip_address: str | None
+
+
+class ContainerDetailsOut(ContainerOut):
+    command: list[str]
+    """Entrypoint followed by its arguments."""
+    restart_policy: str
+    """no, always, unless-stopped or on-failure."""
+    restart_count: int
+    health: str | None
+    """starting, healthy or unhealthy; None without a healthcheck."""
+    networks: list[ContainerNetworkOut]
 
 
 class ContainerError(RuntimeError):
@@ -113,12 +129,40 @@ def get_container(runtime: Runtime, ref: str) -> ContainerOut:
         raise ContainerError(_message(exc)) from exc
 
 
+def container_details(runtime: Runtime, ref: str) -> ContainerDetailsOut:
+    try:
+        c = runtime.client().container.inspect(check_ref(ref))
+        health = c.state.health
+        restart = c.host_config.restart_policy
+        return ContainerDetailsOut(
+            **to_out(c).model_dump(),
+            command=[*(c.config.entrypoint or []), *(c.config.cmd or [])],
+            restart_policy=(restart and restart.name) or "no",
+            restart_count=c.restart_count or 0,
+            health=health.status if health else None,
+            networks=[
+                ContainerNetworkOut(name=name, ip_address=endpoint.ip_address or None)
+                for name, endpoint in sorted((c.network_settings.networks or {}).items())
+            ],
+        )
+    except NoSuchContainer as exc:
+        raise ContainerNotFoundError(f"No container {ref!r}") from exc
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
+
+
 def act(runtime: Runtime, ref: str, action: Action) -> ContainerOut:
     containers = runtime.client().container
+    run = {
+        "start": containers.start,
+        "stop": containers.stop,
+        "restart": containers.restart,
+        "pause": containers.pause,
+        "unpause": containers.unpause,
+        "kill": containers.kill,
+    }[action]
     try:
-        {"start": containers.start, "stop": containers.stop, "restart": containers.restart}[action](
-            check_ref(ref)
-        )
+        run(check_ref(ref))
     except NoSuchContainer as exc:
         raise ContainerNotFoundError(f"No container {ref!r}") from exc
     except DockerException as exc:

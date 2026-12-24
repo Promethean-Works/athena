@@ -30,6 +30,7 @@ from athena.containers.service import (
     CONTAINER_REF,
     NETWORK_REF,
     VOLUME_REF,
+    ContainerDetailsOut,
     ContainerError,
     ContainerNotFoundError,
     ContainerOut,
@@ -152,6 +153,35 @@ async def restart_container(
     ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
 ) -> ContainerOut:
     return await _act(ref, "restart", runtime, user, db)
+
+
+@router.post("/{ref}/pause", operation_id="pauseContainer", dependencies=[Idle])
+async def pause_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    """Freeze the container's processes."""
+    return await _act(ref, "pause", runtime, user, db)
+
+
+@router.post("/{ref}/unpause", operation_id="unpauseContainer", dependencies=[Idle])
+async def unpause_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    """Resume a paused container."""
+    return await _act(ref, "unpause", runtime, user, db)
+
+
+@router.post("/{ref}/kill", operation_id="killContainer", dependencies=[Idle])
+async def kill_container(
+    ref: ContainerRef, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> ContainerOut:
+    """Stop at once (SIGKILL), without a graceful shutdown."""
+    return await _act(ref, "kill", runtime, user, db)
+
+
+@router.get("/{ref}/details", operation_id="getContainerDetails")
+async def get_container_details(ref: ContainerRef, runtime: RuntimeDep) -> ContainerDetailsOut:
+    return await _call(service.container_details, runtime, ref)
 
 
 @router.delete(
