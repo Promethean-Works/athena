@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-rc.17](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.16...v0.1.0-rc.17) (2026-12-24)
+
+
+### Features
+
+* **backup:** restore Athena from the first-run screen ([#468](https://github.com/Promethean-Works/athena/issues/468)) ([d8a1a93](https://github.com/Promethean-Works/athena/commit/d8a1a93d5e405217c9862b4ab539f14e6e12ba8e))
+
+
+### Bug Fixes
+
+* **caddy:** move app paths to caddy settings, form save, generation, logs/restart, ui ([#469](https://github.com/Promethean-Works/athena/issues/469)) ([cf585d3](https://github.com/Promethean-Works/athena/commit/cf585d3591bade92c67f1af65dd2dfbd0dff59d4))
+
 ## [0.1.0-rc.16](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.15...v0.1.0-rc.16) (2026-12-23)
 
 
