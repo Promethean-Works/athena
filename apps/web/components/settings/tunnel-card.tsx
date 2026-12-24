@@ -334,7 +334,6 @@ export function TunnelCard() {
   // Typed fields stay a draft until Save: typing used to send a request per
   // keystroke and lock the field while each one ran.
   const [config, setConfig] = React.useState<Config>({})
-  const [appsList, setAppsList] = React.useState<Schemas["AppOut"][]>([])
 
   const loadDraft = React.useCallback((data: SystemSettings) => {
     setConfig(data.tunnel_config ?? {})
@@ -343,10 +342,8 @@ export function TunnelCard() {
   const refreshStatus = React.useCallback(async () => {
     const statusRes = await api.GET("/api/tunnel/status")
     const settingsRes = await api.GET("/api/settings/system")
-    const appsRes = await api.GET("/api/apps")
     if (statusRes.data) setStatus(statusRes.data)
     if (settingsRes.data) setSettings(settingsRes.data)
-    if (appsRes.data) setAppsList(appsRes.data)
     // Deliberately not reloaded here: refresh (and job/auto-start triggers) must not
     // clobber unsaved drafts. Paths reload on mount and after a successful save.
   }, [])
