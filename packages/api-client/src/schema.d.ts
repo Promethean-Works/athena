@@ -759,7 +759,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Recreate Container Route */
+        /**
+         * Recreate Container Route
+         * @description Recreate with the same settings, optionally on another image. Follow the job.
+         */
         post: operations["recreateContainer"];
         delete?: never;
         options?: never;
@@ -776,7 +779,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Update Container Route */
+        /**
+         * Update Container Route
+         * @description Pull the container's image again and recreate it. Follow the job.
+         */
         post: operations["updateContainer"];
         delete?: never;
         options?: never;
@@ -7897,12 +7903,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContainerOut"];
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Validation Error */
@@ -7928,12 +7934,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContainerOut"];
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Validation Error */

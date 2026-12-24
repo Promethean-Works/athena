@@ -1529,6 +1529,7 @@
           "containers"
         ],
         "summary": "Recreate Container Route",
+        "description": "Recreate with the same settings, optionally on another image. Follow the job.",
         "operationId": "recreateContainer",
         "parameters": [
           {
@@ -1554,12 +1555,12 @@
           }
         },
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContainerOut"
+                  "$ref": "#/components/schemas/JobOut"
                 }
               }
             }
@@ -1583,6 +1584,7 @@
           "containers"
         ],
         "summary": "Update Container Route",
+        "description": "Pull the container's image again and recreate it. Follow the job.",
         "operationId": "updateContainer",
         "parameters": [
           {
@@ -1598,12 +1600,12 @@
           }
         ],
         "responses": {
-          "200": {
+          "202": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ContainerOut"
+                  "$ref": "#/components/schemas/JobOut"
                 }
               }
             }
@@ -14942,7 +14944,8 @@
           "image": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
               },
               {
                 "type": "null"
