@@ -338,3 +338,22 @@ def recreate(
     except EngineError as exc:
         log(f"Done, but the old container {spare} couldn't be removed: {exc}")
     return new_id
+
+
+def create(engine: Engine, spec: ContainerSpec, log: Callable[[str], None] = lambda _: None) -> str:
+    """Create a container, and start it if `spec.running`. Returns its id.
+
+    One that can't start is removed, so the same name can be tried again.
+    """
+    log(f"Creating {spec.name}")
+    new_id = _create(engine, spec, spec.image)
+    if spec.running:
+        log(f"Starting {spec.name}")
+        try:
+            engine.request("POST", f"/containers/{new_id}/start")
+        except EngineError:
+            # `v=1` drops only the anonymous volumes made just now; named ones stay.
+            with contextlib.suppress(EngineError):
+                engine.request("DELETE", f"/containers/{new_id}?force=1&v=1")
+            raise
+    return new_id

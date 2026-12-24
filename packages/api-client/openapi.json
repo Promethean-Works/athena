@@ -673,6 +673,46 @@
             }
           }
         }
+      },
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Create Container",
+        "description": "Create a container, pulling its image if needed. Follow the job.",
+        "operationId": "createContainer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateContainerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/containers/stats": {
@@ -1654,47 +1694,6 @@
                   "additionalProperties": true,
                   "type": "object",
                   "title": "Response Prunecontainervolumes"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/run": {
-      "post": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Run Container Route",
-        "operationId": "runContainer",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RunContainerIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ContainerOut"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -11427,31 +11426,6 @@
       },
       "ContainerSettingsIn": {
         "properties": {
-          "name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 2,
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "image": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Image"
-          },
           "restart_policy": {
             "anyOf": [
               {
@@ -11576,10 +11550,36 @@
               }
             ],
             "title": "Dns"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 2,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
           }
         },
         "type": "object",
-        "title": "ContainerSettingsIn"
+        "title": "ContainerSettingsIn",
+        "description": "Changes to a container. What's left out stays as it is."
       },
       "ContainerSettingsOut": {
         "properties": {
@@ -11877,6 +11877,164 @@
           "warnings"
         ],
         "title": "ConvertOut"
+      },
+      "CreateContainerIn": {
+        "properties": {
+          "restart_policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no",
+                  "always",
+                  "unless-stopped",
+                  "on-failure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Policy"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^[A-Za-z0-9_.:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EnvVar"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Env"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory"
+          },
+          "cpus": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1024.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpus"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PortBinding"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ports"
+          },
+          "mounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Mount"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mounts"
+          },
+          "dns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dns"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+            "title": "Name"
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$",
+            "title": "Image"
+          },
+          "network": {
+            "type": "string",
+            "maxLength": 255,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+            "title": "Network",
+            "default": "bridge"
+          },
+          "start": {
+            "type": "boolean",
+            "title": "Start",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "image"
+        ],
+        "title": "CreateContainerIn"
       },
       "CreateSessionIn": {
         "properties": {
@@ -16049,72 +16207,6 @@
         "type": "object",
         "title": "Retention",
         "description": "How many versions of each item a plan keeps (`restic forget --keep-\u2026`)."
-      },
-      "RunContainerIn": {
-        "properties": {
-          "image": {
-            "type": "string",
-            "title": "Image"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "ports": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ports"
-          },
-          "env": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Env"
-          },
-          "networks": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Networks"
-          }
-        },
-        "type": "object",
-        "required": [
-          "image"
-        ],
-        "title": "RunContainerIn"
       },
       "RuntimeInstallIn": {
         "properties": {

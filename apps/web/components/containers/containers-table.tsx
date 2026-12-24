@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useTranslation } from "react-i18next"
 import {
   EllipsisVerticalIcon,
+  PlusIcon,
   PlayIcon,
   RotateCwIcon,
   ScrollTextIcon,
@@ -187,6 +188,7 @@ export function ContainersTable() {
           <EmptyTitle>{t("table.emptyTitle")}</EmptyTitle>
           <EmptyDescription>{t("table.emptyDescription")}</EmptyDescription>
         </EmptyHeader>
+        <AddButtons />
       </Empty>
     )
   }
@@ -216,6 +218,9 @@ export function ContainersTable() {
   return (
     <>
       <div className="mb-3 flex flex-wrap gap-2">
+        <div className="order-last sm:ml-auto">
+          <AddButtons />
+        </div>
         <Input
           type="search"
           className="w-full sm:w-72"
@@ -464,5 +469,25 @@ function Filter({
         </SelectGroup>
       </SelectContent>
     </Select>
+  )
+}
+
+/** A new container, or an app from a compose file or `docker run` command. */
+function AddButtons() {
+  const { t } = useTranslation("containers")
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button nativeButton={false} render={<Link href="/containers/new/" />}>
+        <PlusIcon />
+        {t("new.title")}
+      </Button>
+      <Button
+        variant="outline"
+        nativeButton={false}
+        render={<Link href="/apps/new/" />}
+      >
+        {t("new.import")}
+      </Button>
+    </div>
   )
 }

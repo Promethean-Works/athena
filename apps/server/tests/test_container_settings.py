@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import time
 import uuid
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +17,7 @@ from test_recreate import OLD, FakeEngine, inspected
 
 from athena.api import containers as api_containers
 from athena.containers import recreate, service, settings
-from athena.containers.engine import Engine
+from athena.containers.engine import Engine, EngineError
 from athena.containers.runtime import Runtime, RuntimeUnavailableError, runtime_from
 from athena.platform.detect import detect
 
@@ -370,3 +371,98 @@ def test_toggling_read_only_keeps_the_other_options() -> None:
 def test_a_shared_port_range_may_repeat() -> None:
     ports = [{"container_port": p, "host_port": "8000-8005"} for p in (80, 81)]
     assert settings.ContainerSettingsIn(ports=ports).ports
+
+
+# ---------------------------------------------------------------- create
+
+
+def test_new_spec_builds_what_was_asked() -> None:
+    wanted = settings.CreateContainerIn(
+        name="web",
+        image="nginx:1.29",
+        env=[settings.EnvVar(key="A", value="1")],
+        ports=[settings.PortBinding(container_port=80, host_port="8080")],
+        mounts=[settings.Mount(type="volume", source="data", target="/data")],
+        memory=64 * 1024 * 1024,
+        restart_policy="always",
+        network="lan",
+        start=False,
+    )
+    spec = settings.new_spec(wanted)
+    assert spec.config["Env"] == ["A=1"] and "User" not in spec.config
+    assert spec.host_config["NetworkMode"] == "lan" and spec.networks == {"lan": {}}
+    assert spec.host_config["Mounts"] == [
+        {"Type": "volume", "Target": "/data", "ReadOnly": False, "Source": "data"}
+    ]
+    assert spec.host_config["PortBindings"]["80/tcp"][0]["HostPort"] == "8080"
+    assert spec.host_config["MemorySwap"] == 0 and not spec.running
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"image": "nginx"},
+        {"name": "web"},
+        {"name": "web", "image": "-x"},
+        {"name": "web", "image": "nginx", "network": "container:db"},
+        {"name": "web", "image": "nginx", "network": "host", "ports": [{"container_port": 80}]},
+    ],
+)
+def test_invalid_new_containers_are_rejected(bad: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        settings.CreateContainerIn(**bad)
+
+
+def test_a_container_that_cannot_start_is_removed() -> None:
+    engine = FakeEngine(inspected(), fail="start")
+    spec = settings.new_spec(settings.CreateContainerIn(name="fresh", image="nginx"))
+    with pytest.raises(EngineError):
+        recreate.create(engine, spec)
+    assert "new" not in engine.names
+    assert engine.removed == ["/containers/new?force=1&v=1"]
+
+
+def test_create_route(web: tuple[TestClient, FakeEngine]) -> None:
+    client, engine = web
+    body = {"name": "fresh", "image": "nginx"}
+    assert client.post("/api/containers", json={**body, "name": OLD}).status_code == 409
+    response = client.post("/api/containers", json=body)
+    assert response.status_code == 202, response.text
+    assert response.json()["title"] == "Create fresh"
+    job_id = response.json()["id"]
+    for _ in range(100):
+        job = client.get(f"/api/jobs/{job_id}").json()
+        if job["status"] != "running":
+            break
+        time.sleep(0.05)
+    assert job["status"] == "succeeded", job
+    assert engine.names["new"] == "fresh" and engine.running["new"]
+    audit = client.get("/api/audit").text
+    assert "container.create" in audit
+
+
+@pytest.mark.skipif(
+    _real_runtime() is None, reason="set ATHENA_DOCKER_TESTS=1 with a running engine"
+)
+def test_real_create() -> None:
+    rt = _real_runtime()
+    assert rt is not None
+    engine = Engine(rt)
+    name = f"athena-test-{uuid.uuid4().hex[:8]}"
+    wanted = settings.CreateContainerIn(
+        name=name,
+        image="busybox:1.37",
+        env=[settings.EnvVar(key="A", value="1")],
+        labels={"mine": "yes"},
+        ports=[settings.PortBinding(container_port=80, host_ip="127.0.0.1")],
+        memory=64 * 1024 * 1024,
+        start=False,
+    )
+    try:
+        recreate.create(engine, settings.new_spec(wanted))
+        made = settings.read(recreate.read_spec(engine, name))
+        assert [(e.key, e.value) for e in made.env] == [("A", "1")]
+        assert made.labels == {"mine": "yes"} and made.memory == 67108864
+        assert made.ports[0].host_ip == "127.0.0.1"
+    finally:
+        subprocess.run(rt.command("rm", "-f", "-v", name), capture_output=True)

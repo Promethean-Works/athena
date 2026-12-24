@@ -9,7 +9,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 ## In progress
 
 - E2E on `main` (`fix/e2e-port`): PR open. Next: read its E2E run; the Windows "Diagnose Windows" step shows why Athena logs nothing there.
-- Container admin (`docs/specs/container-admin.md`): parts 1–4 done; next part 5 (create and import).
+- Container admin (`docs/specs/container-admin.md`): parts 1–5 done; next part 6 (cleanup and images), needs a yes.
 - Caddy (#473) not verified: Linux, Windows, a real tunnel, WebSocket apps. Follow-up: translate `caddy` strings.
 - Pentest pass 2 (jobs, headers, automation): PR open. Next: back up `users/`. Untested: backup/restore, update, HTTPS, tunnels, rclone.
 - Multi-user (`docs/specs/multi-user.md`): follow-up: user assistant.
