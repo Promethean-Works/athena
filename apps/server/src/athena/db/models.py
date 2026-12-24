@@ -66,7 +66,7 @@ class App(SQLModel, table=True):
     """Install kind: "compose" (Docker), "command" (argv) or "package" (host manager)."""
     catalog_id: str | None = Field(default=None, max_length=128)
     """For catalog installs: "<catalog>/<app id>", e.g. "builtin/jellyfin"."""
-    tunnel_path: str | None = Field(default=None, max_length=63)
+    caddy_path: str | None = Field(default=None, max_length=63)
     """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
     target: str | None = Field(default=None, max_length=2048)
     """For apps Athena doesn't control (custom/local services): the local URL to

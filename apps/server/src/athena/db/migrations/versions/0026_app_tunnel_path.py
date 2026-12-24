@@ -1,4 +1,4 @@
-"""tunnel_path for Athena-managed apps
+"""caddy_path for Athena-managed apps
 
 Revision ID: 0026
 Revises: 0025
@@ -19,9 +19,9 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.add_column(
         "apps",
-        sa.Column("tunnel_path", sa.String(), nullable=True),
+        sa.Column("caddy_path", sa.String(), nullable=True),
     )
 
 
 def downgrade() -> None:
-    op.drop_column("apps", "tunnel_path")
+    op.drop_column("apps", "caddy_path")

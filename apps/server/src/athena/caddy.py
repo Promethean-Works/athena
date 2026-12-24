@@ -73,7 +73,7 @@ def path_routing_on(settings: CaddySettings) -> bool:
 
 
 def build_routes(app: Any, settings: CaddySettings) -> tuple[list[dict[str, str]], str]:
-    """Build Caddy routes from Caddy settings: athena_path -> Athena, app tunnel_paths,
+    """Build Caddy routes from Caddy settings: athena_path -> Athena, app caddy_paths,
     and custom paths. Returns (routes, athena_path)."""
     routes: list[dict[str, str]] = []
     athena_path = settings.athena_path or "/"
@@ -84,9 +84,9 @@ def build_routes(app: Any, settings: CaddySettings) -> tuple[list[dict[str, str]
     db_path = data_dir / "athena.db"
     db = Database(db_path)
     for session in db.session():
-        apps = session.exec(select(App).where(App.tunnel_path.is_not(None))).all()
+        apps = session.exec(select(App).where(App.caddy_path.is_not(None))).all()
         for a in apps:
-            routes.append({"path": a.tunnel_path, "target": f"app:{a.name}"})
+            routes.append({"path": a.caddy_path, "target": f"app:{a.name}"})
 
     for path, target in settings.paths.items():
         routes.append({"path": path, "target": target})
