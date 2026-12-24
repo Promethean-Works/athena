@@ -455,6 +455,138 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/containers/networks/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Network Details */
+        get: operations["getContainerNetworkDetails"];
+        put?: never;
+        post?: never;
+        /** Delete Container Network */
+        delete: operations["deleteContainerNetwork"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Images */
+        get: operations["listContainerImages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/images/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pull Image
+         * @description Download an image. Follow the job.
+         */
+        post: operations["pullContainerImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/images/prune": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prune Images
+         * @description Remove untagged images that no container uses.
+         */
+        post: operations["pruneContainerImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Image */
+        delete: operations["deleteContainerImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/stacks/{project}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Act On Stack
+         * @description Start, stop or restart every container of a compose project.
+         */
+        post: operations["actOnContainerStack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/containers/{ref}/leftovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Leftovers
+         * @description Volumes and networks only this container uses.
+         */
+        get: operations["getContainerLeftovers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/containers/stats": {
         parameters: {
             query?: never;
@@ -705,23 +837,6 @@ export interface paths {
         /** Create Container Network */
         post: operations["createContainerNetwork"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/networks/{name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Container Network */
-        delete: operations["deleteContainerNetwork"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4850,6 +4965,34 @@ export interface components {
             /** Dns Providers */
             dns_providers: components["schemas"]["DnsProvider"][];
         };
+        /** ImageOut */
+        ImageOut: {
+            /** Id */
+            id: string;
+            /** Tags */
+            tags: string[];
+            /** Size */
+            size: number;
+            /**
+             * Created
+             * Format: date-time
+             */
+            created: string;
+            /** Containers */
+            containers: string[];
+        };
+        /** ImagePruneOut */
+        ImagePruneOut: {
+            /** Removed */
+            removed: number;
+            /** Reclaimed */
+            reclaimed: number;
+        };
+        /** ImagePullIn */
+        ImagePullIn: {
+            /** Image */
+            image: string;
+        };
         /** InstallableOut */
         InstallableOut: {
             /** Id */
@@ -5075,6 +5218,16 @@ export interface components {
             placeholder?: string | null;
             /** Help */
             help?: string | null;
+        };
+        /**
+         * LeftoversOut
+         * @description What only this container uses, so removing it leaves them behind.
+         */
+        LeftoversOut: {
+            /** Volumes */
+            volumes: string[];
+            /** Networks */
+            networks: string[];
         };
         /** LetsEncryptSettings */
         LetsEncryptSettings: {
@@ -5326,6 +5479,36 @@ export interface components {
             driver: string;
             /** Subnet */
             subnet?: string | null;
+        };
+        /** NetworkDetailsOut */
+        NetworkDetailsOut: {
+            /** Name */
+            name: string;
+            /** Id */
+            id: string;
+            /** Driver */
+            driver: string;
+            /** Scope */
+            scope: string;
+            /** Internal */
+            internal: boolean;
+            /** Builtin */
+            builtin: boolean;
+            /** Subnets */
+            subnets: components["schemas"]["SubnetOut"][];
+            /** Containers */
+            containers: components["schemas"]["NetworkMemberOut"][];
+        };
+        /** NetworkMemberOut */
+        NetworkMemberOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Ip Address */
+            ip_address: string | null;
         };
         /** NetworkOut */
         NetworkOut: {
@@ -6435,6 +6618,13 @@ export interface components {
             compose: string;
             /** Variants */
             variants: components["schemas"]["VariantDetail"][];
+        };
+        /** SubnetOut */
+        SubnetOut: {
+            /** Subnet */
+            subnet: string;
+            /** Gateway */
+            gateway: string | null;
         };
         /** SyncIn */
         SyncIn: {
@@ -7570,6 +7760,231 @@ export interface operations {
             };
         };
     };
+    getContainerNetworkDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkDetailsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteContainerNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listContainerImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageOut"][];
+                };
+            };
+        };
+    };
+    pullContainerImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImagePullIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pruneContainerImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImagePruneOut"];
+                };
+            };
+        };
+    };
+    deleteContainerImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actOnContainerStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                action: "start" | "stop" | "restart";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getContainerLeftovers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeftoversOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listContainerStats: {
         parameters: {
             query?: never;
@@ -8038,35 +8453,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["NetworkOut"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    deleteContainerNetwork: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

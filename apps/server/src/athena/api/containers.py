@@ -9,7 +9,7 @@ import signal
 import subprocess
 import sys
 from collections.abc import AsyncIterator, Callable
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
 from fastapi.responses import Response, StreamingResponse
@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from athena import audit
 from athena.api.jobs import SSE_HEADERS
 from athena.auth.deps import Authed, DbSession
-from athena.containers import recreate, service
+from athena.containers import cleanup, recreate, service
 from athena.containers import settings as container_settings
 from athena.containers.engine import Engine, EngineError
 from athena.containers.installers import RuntimeOption, options_for, plan_install, run_plan
@@ -118,6 +118,9 @@ async def _call(fn, *args):
         return await asyncio.to_thread(fn, *args)
     except (ContainerNotFoundError, NetworkNotFoundError, VolumeNotFoundError) as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except EngineError as exc:
+        code = exc.status if exc.status in (404, 409) else status.HTTP_502_BAD_GATEWAY
+        raise HTTPException(code, str(exc)) from exc
     except recreate.RecreateRefusedError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     except (ContainerError, NetworkError, VolumeError) as exc:
@@ -130,6 +133,94 @@ async def list_containers(runtime: RuntimeDep) -> list[ContainerOut]:
 
 
 # ---------------------------------------------------------------- stats
+
+
+# ---------------------------------------------------------------- cleanup, stacks and images
+# Registered before the /{ref} routes: a network named like one of them must not match it.
+
+
+@router.get("/networks/{name}", operation_id="getContainerNetworkDetails")
+async def get_network_details(
+    name: Annotated[str, Path(pattern=NETWORK_REF, max_length=255)], runtime: RuntimeDep
+) -> cleanup.NetworkDetailsOut:
+    return await _call(cleanup.network_details, Engine(runtime), name)
+
+
+@router.get("/images", operation_id="listContainerImages")
+async def list_images(runtime: RuntimeDep) -> list[cleanup.ImageOut]:
+    return await _call(cleanup.list_images, Engine(runtime))
+
+
+class ImagePullIn(BaseModel):
+    image: Annotated[str, Field(pattern=container_settings.IMAGE_REF)]
+
+
+@router.post(
+    "/images/pull", operation_id="pullContainerImage", status_code=status.HTTP_202_ACCEPTED
+)
+async def pull_image(
+    body: ImagePullIn, request: Request, runtime: RuntimeDep, user: Authed, db: DbSession
+) -> JobOut:
+    """Download an image. Follow the job."""
+    _require_admin(user)
+
+    async def run(job: Job) -> None:
+        await run_or_fail(job, runtime.command("pull", body.image), f"Pulling {body.image}")
+
+    jobs: JobManager = request.app.state.jobs
+    job = jobs.start(f"Pull {body.image}", run)
+    audit.record(db, user.user.username, "container.image.pull", body.image)
+    return job.out()
+
+
+@router.post("/images/prune", operation_id="pruneContainerImages")
+async def prune_images(runtime: RuntimeDep, user: Authed, db: DbSession) -> cleanup.ImagePruneOut:
+    """Remove untagged images that no container uses."""
+    _require_admin(user)
+    result = await _call(cleanup.prune_images, Engine(runtime))
+    audit.record(db, user.user.username, "container.image.prune", str(result.removed))
+    return result
+
+
+@router.delete(
+    "/images/{image_id}",
+    operation_id="deleteContainerImage",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def delete_image(
+    image_id: Annotated[str, Path(pattern=r"^(sha256:)?[0-9a-f]{64}$")],
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> None:
+    _require_admin(user)
+    # Recorded first: with several tags, some can go before one fails.
+    audit.record(db, user.user.username, "container.image.delete", image_id)
+    await _call(cleanup.remove_image, Engine(runtime), image_id)
+
+
+@router.post("/stacks/{project}/{action}", operation_id="actOnContainerStack")
+async def act_on_stack(
+    project: Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$", max_length=255)],
+    action: Literal["start", "stop", "restart"],
+    request: Request,
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> list[ContainerOut]:
+    """Start, stop or restart every container of a compose project."""
+    _require_admin(user)
+    for container, *_ in await _call(service.stack_containers, runtime, project):
+        _refuse_if_busy(request, container.name, container.id)
+    # Recorded first: some containers change even when others fail.
+    audit.record(db, user.user.username, f"container.stack.{action}", project)
+    return await _call(service.stack_action, runtime, project, action)
+
+
+@router.get("/{ref}/leftovers", operation_id="getContainerLeftovers")
+async def get_leftovers(ref: ContainerRef, runtime: RuntimeDep) -> cleanup.LeftoversOut:
+    """Volumes and networks only this container uses."""
+    return await _call(cleanup.leftovers, Engine(runtime), ref)
 
 
 @router.get("/stats", operation_id="listContainerStats")
@@ -308,7 +399,7 @@ class NetworkCreateIn(BaseModel):
 
 @router.get("/networks", operation_id="listContainerNetworks")
 async def list_container_networks(runtime: RuntimeDep) -> list[NetworkOut]:
-    return await _call(service.list_networks, runtime)
+    return await _call(cleanup.list_networks, Engine(runtime))
 
 
 @router.post(
@@ -335,7 +426,7 @@ async def delete_container_network(
     db: DbSession,
 ) -> None:
     _require_admin(user)
-    await _call(service.remove_network, runtime, name)
+    await _call(cleanup.remove_network, Engine(runtime), name)
     audit.record(db, user.user.username, "container.network.delete", name)
 
 
@@ -346,7 +437,8 @@ class ContainerNetworksOut(BaseModel):
 
 @router.get("/{ref}/networks", operation_id="getContainerNetworks")
 async def get_container_networks(ref: ContainerRef, runtime: RuntimeDep) -> ContainerNetworksOut:
-    all_nets, attached = await _call(service.container_networks, runtime, ref)
+    attached = await _call(service.attached_networks, runtime, ref)
+    all_nets = await _call(cleanup.list_networks, Engine(runtime))
     return ContainerNetworksOut(networks=all_nets, attached=attached)
 
 
@@ -428,7 +520,7 @@ async def delete_container_volume(
 @router.post("/volumes/prune", operation_id="pruneContainerVolumes")
 async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSession) -> dict:
     _require_admin(user)
-    count = await _call(service.prune_volumes, runtime)
+    count = await _call(cleanup.prune_volumes, Engine(runtime))
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
 

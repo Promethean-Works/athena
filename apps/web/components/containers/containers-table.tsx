@@ -16,16 +16,6 @@ import {
 } from "lucide-react"
 
 import { api, errorMessage, type Schemas } from "@workspace/api-client"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
 import { Button } from "@workspace/ui/components/button"
 import {
   DropdownMenu,
@@ -63,6 +53,8 @@ import {
 import { toast } from "@workspace/ui/components/toast"
 
 import { LogsSheet } from "@/components/containers/logs-sheet"
+import { RemoveDialog } from "@/components/containers/remove-dialog"
+import { StackMenu } from "@/components/containers/stack-menu"
 import { StateBadge } from "@/components/containers/state-badge"
 import { ShellSheet } from "@/components/terminal/shell-sheet"
 import { useTerminalAccess } from "@/components/terminal/use-terminal-access"
@@ -133,28 +125,6 @@ export function ContainersTable() {
         type: "error",
         title: t(`table.actionFailed.${action}`, { name: c.name }),
         description: errorMessage(err),
-      })
-    }
-    await load()
-  }
-
-  async function remove(c: Container) {
-    setBusy(c.id)
-    const { error: err } = await api.DELETE("/api/containers/{ref}", {
-      params: { path: { ref: c.id }, query: { force: isActive(c) } },
-    })
-    setBusy(null)
-    setRemoving(null)
-    if (err) {
-      toast.add({
-        type: "error",
-        title: t("table.removeFailed", { name: c.name }),
-        description: errorMessage(err),
-      })
-    } else {
-      toast.add({
-        type: "success",
-        title: t("table.removed", { name: c.name }),
       })
     }
     await load()
@@ -278,7 +248,10 @@ export function ContainersTable() {
                     colSpan={5}
                     className="bg-muted/40 text-xs font-medium text-muted-foreground"
                   >
-                    {project || t("table.standalone")}
+                    <div className="flex min-h-8 items-center justify-between gap-2">
+                      {project || t("table.standalone")}
+                      {project && <StackMenu project={project} onDone={load} />}
+                    </div>
                   </TableCell>
                 </TableRow>
                 {rows.map((c) => (
@@ -408,32 +381,21 @@ export function ContainersTable() {
       <LogsSheet container={logsFor} onClose={() => setLogsFor(null)} />
       <ShellSheet container={shellFor} onClose={() => setShellFor(null)} />
 
-      <AlertDialog
-        open={removing !== null}
-        onOpenChange={(open) => !open && setRemoving(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("table.removeTitle", { name: removing?.name ?? "" })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {removing && isActive(removing)
-                ? t("table.removeRunningDescription")
-                : t("table.removeDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("table.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => removing && remove(removing)}
-            >
-              {t("table.remove")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RemoveDialog
+        container={
+          removing && {
+            id: removing.id,
+            name: removing.name,
+            active: isActive(removing),
+          }
+        }
+        onClose={() => setRemoving(null)}
+        onStart={(c) => setBusy(c.id)}
+        onDone={() => {
+          setBusy(null)
+          void load()
+        }}
+      />
     </>
   )
 }

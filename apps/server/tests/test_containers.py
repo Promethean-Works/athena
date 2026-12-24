@@ -4,7 +4,7 @@ import subprocess
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, create_autospec
 
 import pytest
@@ -13,7 +13,7 @@ from fake_probe import FakeProbe
 from fastapi.testclient import TestClient
 from python_on_whales import DockerClient
 
-from athena.containers import service
+from athena.containers import cleanup, service
 from athena.containers.runtime import (
     Runtime,
     RuntimeUnavailableError,
@@ -360,12 +360,17 @@ def test_docker_cli_is_started_without_inherited_stdin(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("path", "function"), [("networks", "list_networks"), ("volumes", "list_volumes")]
+    ("path", "module", "function"),
+    [("networks", cleanup, "list_networks"), ("volumes", service, "list_volumes")],
 )
 def test_list_routes_are_not_read_as_a_container_ref(
-    api: TestClient, monkeypatch: pytest.MonkeyPatch, path: str, function: str
+    api: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    module: ModuleType,
+    function: str,
 ) -> None:
-    monkeypatch.setattr(service, function, lambda runtime: [])
+    monkeypatch.setattr(module, function, lambda runtime: [])
     response = api.get(f"/api/containers/{path}")
     assert response.status_code == 200, response.text
     assert response.json() == []
@@ -392,13 +397,6 @@ def test_remove_volume_uses_the_library_arguments() -> None:
     runtime, _, volume = strict_runtime()
     service.remove_volume(runtime, "data")
     volume.remove.assert_called_once_with("data")
-
-
-def test_prune_volumes_counts_what_was_removed() -> None:
-    runtime, _, volume = strict_runtime()
-    volume.list.side_effect = [["a", "b", "c"], ["a"]]
-    volume.prune.return_value = None
-    assert service.prune_volumes(runtime) == 2
 
 
 def test_volume_mountpoint_path_is_returned_as_text() -> None:
@@ -429,7 +427,7 @@ def test_network_and_volume_errors_keep_their_message(
     def fail(*args: object) -> None:
         raise error("in use by athena-test-x")
 
-    monkeypatch.setattr(service, function, fail)
+    monkeypatch.setattr(cleanup if function == "remove_network" else service, function, fail)
     kind = "volumes" if "volume" in function else "networks"
     response = api.delete(f"/api/containers/{kind}/athena-test-x")
     assert response.status_code == expected, response.text

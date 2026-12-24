@@ -34,7 +34,8 @@
     "progress": "Progress",
     "finishing": " · finishing…",
     "cancel": "Cancel job",
-    "stopFailed": "Couldn't stop it"
+    "stopFailed": "Couldn't stop it",
+    "workingKeepOpen": "Working… This stays open until it finishes."
   },
   "restart": {
     "title": "Restart Athena?",
