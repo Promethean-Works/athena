@@ -33,7 +33,11 @@ from athena.containers.service import (
     ContainerNotFoundError,
     ContainerOut,
     ContainerStatsOut,
+    NetworkError,
+    NetworkNotFoundError,
     NetworkOut,
+    VolumeError,
+    VolumeNotFoundError,
     VolumeOut,
 )
 from athena.jobs import Job, JobManager, JobOut, run_or_fail
@@ -67,9 +71,9 @@ async def _call(fn, *args):
     """Run a blocking container call in a thread, mapping errors to HTTP."""
     try:
         return await asyncio.to_thread(fn, *args)
-    except ContainerNotFoundError as exc:
+    except (ContainerNotFoundError, NetworkNotFoundError, VolumeNotFoundError) as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
-    except ContainerError as exc:
+    except (ContainerError, NetworkError, VolumeError) as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
 
 
@@ -84,11 +88,6 @@ async def list_containers(runtime: RuntimeDep) -> list[ContainerOut]:
 @router.get("/stats", operation_id="listContainerStats")
 async def list_container_stats(runtime: RuntimeDep) -> list[ContainerStatsOut]:
     return await _call(service.container_stats, runtime)
-
-
-@router.get("/{ref}", operation_id="getContainer")
-async def get_container(ref: ContainerRef, runtime: RuntimeDep) -> ContainerOut:
-    return await _call(service.get_container, runtime, ref)
 
 
 @router.get("/{ref}/stats", operation_id="getContainerStats")
@@ -335,10 +334,9 @@ async def delete_container_volume(
     runtime: RuntimeDep,
     user: Authed,
     db: DbSession,
-    force: bool = False,
 ) -> None:
     _require_admin(user)
-    await _call(service.remove_volume, runtime, name, force)
+    await _call(service.remove_volume, runtime, name)
     audit.record(db, user.user.username, "container.volume.delete", name)
 
 
@@ -407,6 +405,12 @@ async def update_container_route(
     result = await _call(service.update_container, runtime, ref)
     audit.record(db, user.user.username, "container.update", ref)
     return result
+
+
+# Last on purpose: any GET registered after this one as /containers/<word> is read as a ref.
+@router.get("/{ref}", operation_id="getContainer")
+async def get_container(ref: ContainerRef, runtime: RuntimeDep) -> ContainerOut:
+    return await _call(service.get_container, runtime, ref)
 
 
 # ---------------------------------------------------------------- runtime

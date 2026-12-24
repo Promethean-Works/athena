@@ -5,11 +5,13 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock, create_autospec
 
 import pytest
 from conftest import make_app, signed_in
 from fake_probe import FakeProbe
 from fastapi.testclient import TestClient
+from python_on_whales import DockerClient
 
 from athena.containers import service
 from athena.containers.runtime import (
@@ -413,3 +415,83 @@ def test_docker_cli_is_started_without_inherited_stdin(monkeypatch):
     seen.clear()
     utils.run(["docker", "load"], input=b"data")
     assert "stdin" not in seen  # piped input keeps its own stdin
+
+
+# ---------------------------------------------------------------- real routes and signatures
+
+
+@pytest.mark.parametrize(
+    ("path", "function"), [("networks", "list_networks"), ("volumes", "list_volumes")]
+)
+def test_list_routes_are_not_read_as_a_container_ref(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch, path: str, function: str
+) -> None:
+    monkeypatch.setattr(service, function, lambda runtime: [])
+    response = api.get(f"/api/containers/{path}")
+    assert response.status_code == 200, response.text
+    assert response.json() == []
+
+
+def strict_runtime() -> tuple[Runtime, MagicMock, MagicMock]:
+    """A runtime whose network and volume calls reject arguments the real library rejects."""
+    real = DockerClient(client_call=["docker"])
+    network = create_autospec(real.network, instance=True)
+    volume = create_autospec(real.volume, instance=True)
+    runtime = MagicMock(spec=Runtime)
+    runtime.client.return_value = SimpleNamespace(network=network, volume=volume)
+    return runtime, network, volume
+
+
+def test_create_network_uses_the_library_arguments() -> None:
+    runtime, network, _ = strict_runtime()
+    network.create.return_value = SimpleNamespace(id="a" * 64)
+    service.create_network(runtime, "lan", "bridge", "10.5.0.0/24")
+    network.create.assert_called_once_with("lan", driver="bridge", subnet="10.5.0.0/24")
+
+
+def test_remove_volume_uses_the_library_arguments() -> None:
+    runtime, _, volume = strict_runtime()
+    service.remove_volume(runtime, "data")
+    volume.remove.assert_called_once_with("data")
+
+
+def test_prune_volumes_counts_what_was_removed() -> None:
+    runtime, _, volume = strict_runtime()
+    volume.list.side_effect = [["a", "b", "c"], ["a"]]
+    volume.prune.return_value = None
+    assert service.prune_volumes(runtime) == 2
+
+
+def test_volume_mountpoint_path_is_returned_as_text() -> None:
+    runtime, _, volume = strict_runtime()
+    found = SimpleNamespace(name="data", driver="local", mountpoint=Path("/v/data"), scope="local")
+    volume.list.return_value = [found]
+    volume.create.return_value = found
+    assert service.list_volumes(runtime)[0].mountpoint == str(Path("/v/data"))
+    assert service.create_volume(runtime, "data").mountpoint == str(Path("/v/data"))
+
+
+@pytest.mark.parametrize(
+    ("function", "error", "expected"),
+    [
+        ("remove_volume", service.VolumeError, 502),
+        ("remove_volume", service.VolumeNotFoundError, 404),
+        ("remove_network", service.NetworkError, 502),
+        ("remove_network", service.NetworkNotFoundError, 404),
+    ],
+)
+def test_network_and_volume_errors_keep_their_message(
+    api: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    function: str,
+    error: type[Exception],
+    expected: int,
+) -> None:
+    def fail(*args: object) -> None:
+        raise error("in use by athena-test-x")
+
+    monkeypatch.setattr(service, function, fail)
+    kind = "volumes" if "volume" in function else "networks"
+    response = api.delete(f"/api/containers/{kind}/athena-test-x")
+    assert response.status_code == expected, response.text
+    assert response.json()["detail"] == "in use by athena-test-x"

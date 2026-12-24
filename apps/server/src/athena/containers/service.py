@@ -180,12 +180,8 @@ def list_networks(runtime: Runtime) -> list[NetworkOut]:
 def create_network(
     runtime: Runtime, name: str, driver: str = "bridge", subnet: str | None = None
 ) -> NetworkOut:
-
-    kwargs = {"driver": driver, "check_duplicate": True}
-    if subnet:
-        kwargs["ipam"] = {"Config": [{"Subnet": subnet}]}
     try:
-        resp = runtime.client().network.create(name, **kwargs)
+        resp = runtime.client().network.create(name, driver=driver, subnet=subnet)
     except DockerException as exc:
         raise NetworkError(_message(exc)) from exc
     return NetworkOut(id=resp.id[:12], name=name, driver=driver, scope="local", containers=[])
@@ -272,7 +268,7 @@ def list_volumes(runtime: Runtime) -> list[VolumeOut]:
             VolumeOut(
                 name=v.name,
                 driver=v.driver or "local",
-                mountpoint=v.mountpoint or "",
+                mountpoint=str(v.mountpoint or ""),
                 scope=v.scope or "local",
             )
         )
@@ -287,21 +283,25 @@ def create_volume(runtime: Runtime, name: str, driver: str = "local") -> VolumeO
     return VolumeOut(
         name=v.name,
         driver=v.driver or driver,
-        mountpoint=v.mountpoint or "",
+        mountpoint=str(v.mountpoint or ""),
         scope=v.scope or "local",
     )
 
 
-def remove_volume(runtime: Runtime, ref: str, force: bool = False) -> None:
+def remove_volume(runtime: Runtime, ref: str) -> None:
     try:
-        runtime.client().volume.remove(check_volume(ref), force=force)
+        runtime.client().volume.remove(check_volume(ref))
     except DockerException as exc:
         raise VolumeError(_message(exc)) from exc
 
 
 def prune_volumes(runtime: Runtime) -> int:
+    """Remove unused anonymous volumes and return how many went."""
     try:
-        return runtime.client().volume.prune()
+        volumes = runtime.client().volume
+        before = len(volumes.list())
+        volumes.prune()
+        return max(0, before - len(volumes.list()))
     except DockerException as exc:
         raise VolumeError(_message(exc)) from exc
 
