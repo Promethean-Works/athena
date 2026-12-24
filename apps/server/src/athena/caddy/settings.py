@@ -21,6 +21,10 @@ class CaddySettings(BaseModel):
     listen_port: int | None = Field(default=None, ge=1, le=65535)
     """Port Caddy listens on. null means Athena's port + 1."""
 
+    tunnel: bool = False
+    """Point remote access at Caddy, which puts every served app on the public address.
+    Athena's sign-in doesn't protect them. Off: the tunnel reaches Athena only."""
+
     paths: dict[str, str] = {}
     """Deprecated: path -> local URL. Entries become custom apps (served under `/apps/`)
     the next time Athena starts, and this goes back to empty."""

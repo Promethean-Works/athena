@@ -336,7 +336,9 @@
       "discard": "Discard",
       "reset": "Use Athena's file",
       "log": "Log"
-    }
+    },
+    "tunnel": "Publish apps through remote access",
+    "tunnelHelp": "Anyone with the public address can then open your apps. Athena's sign-in doesn't protect them. Restart the tunnel after changing this."
   },
   "https": {
     "copyFailed": "Couldn't copy",

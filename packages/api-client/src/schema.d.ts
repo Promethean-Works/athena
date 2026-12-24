@@ -3845,6 +3845,8 @@ export interface components {
             enabled?: boolean | null;
             /** Listen Port */
             listen_port?: number | null;
+            /** Tunnel */
+            tunnel?: boolean | null;
         };
         /** CaddyOut */
         CaddyOut: {
@@ -3866,6 +3868,8 @@ export interface components {
             athena_port: number;
             /** Caddyfile Custom */
             caddyfile_custom: boolean;
+            /** Tunnel */
+            tunnel: boolean;
             /** Via Caddy */
             via_caddy: boolean;
             /** Error */

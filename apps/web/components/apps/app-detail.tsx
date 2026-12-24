@@ -53,6 +53,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@workspace/ui/components/tabs"
+import { toast } from "@workspace/ui/components/toast"
 
 import {
   AppStatusBadge,
@@ -214,10 +215,17 @@ export function AppDetail({ name }: { name: string }) {
               <AlertDialogAction
                 variant="destructive"
                 onClick={async () => {
-                  await api.DELETE("/api/apps/custom/{name}", {
-                    params: { path: { name } },
-                  })
-                  router.push("/apps/")
+                  const { response, error: err } = await api.DELETE(
+                    "/api/apps/custom/{name}",
+                    { params: { path: { name } } }
+                  )
+                  if (response.ok) router.push("/apps/")
+                  else
+                    toast.add({
+                      type: "error",
+                      title: t("jobs.failed.remove", { name }),
+                      description: errorMessage(err),
+                    })
                 }}
               >
                 {t("delete.confirm")}

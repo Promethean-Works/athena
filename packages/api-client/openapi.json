@@ -10002,6 +10002,17 @@
               }
             ],
             "title": "Listen Port"
+          },
+          "tunnel": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tunnel"
           }
         },
         "type": "object",
@@ -10053,6 +10064,10 @@
             "type": "boolean",
             "title": "Caddyfile Custom"
           },
+          "tunnel": {
+            "type": "boolean",
+            "title": "Tunnel"
+          },
           "via_caddy": {
             "type": "boolean",
             "title": "Via Caddy"
@@ -10087,6 +10102,7 @@
           "listen_port",
           "athena_port",
           "caddyfile_custom",
+          "tunnel",
           "via_caddy",
           "error",
           "apps"

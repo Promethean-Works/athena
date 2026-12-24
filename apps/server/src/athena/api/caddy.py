@@ -52,6 +52,7 @@ class CaddyOut(BaseModel):
     listen_port: int | None
     athena_port: int
     caddyfile_custom: bool
+    tunnel: bool
     via_caddy: bool
     """This request came through Caddy, so turning it off cuts the page off."""
     error: str | None
@@ -64,6 +65,8 @@ class CaddyIn(BaseModel):
     enabled: bool | None = None
     listen_port: int | None = Field(default=None, ge=1, le=65535)
     """null puts back the default."""
+    tunnel: bool | None = None
+    """Publish the served apps through remote access."""
 
 
 class CaddyAppIn(BaseModel):
@@ -142,6 +145,7 @@ async def _out(request: Request) -> CaddyOut:
         listen_port=settings.listen_port,
         athena_port=manager.http_port,
         caddyfile_custom=settings.caddyfile_custom,
+        tunnel=settings.tunnel,
         via_caddy=via_caddy(request),
         error=manager.error if settings.enabled else None,
         apps=list(apps),
@@ -172,6 +176,18 @@ async def update_caddy(
                 status.HTTP_409_CONFLICT, f"Athena's HTTPS is on port {body.listen_port}"
             )
         settings.listen_port = body.listen_port
+        new_port = caddy_settings.listen_port(manager.http_port, settings)
+        if new_port != manager.port:
+            if via_caddy(request):
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    f"This page came through Caddy. Open Athena on port {manager.http_port}",
+                )
+            # Checked before the running Caddy is stopped, so a taken port changes nothing.
+            if await asyncio.to_thread(port_open, manager.host or "127.0.0.1", new_port):
+                raise HTTPException(status.HTTP_409_CONFLICT, f"Port {new_port} is already in use")
+    if body.tunnel is not None:
+        settings.tunnel = body.tunnel
     if body.enabled is not None:
         if body.enabled and not manager.process.installed:
             raise HTTPException(status.HTTP_409_CONFLICT, "Caddy isn't installed")
@@ -281,10 +297,11 @@ async def set_caddyfile(
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     if problem:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
-    settings = caddy_settings.load(store)
-    settings.caddyfile_custom = True
-    await asyncio.to_thread(caddy_settings.save, store, settings)
-    await asyncio.to_thread(manager.process.write, body.content)
+    async with manager.lock:  # or an apply in progress writes over the file
+        settings = caddy_settings.load(store)
+        settings.caddyfile_custom = True
+        await asyncio.to_thread(caddy_settings.save, store, settings)
+        await asyncio.to_thread(manager.process.write, body.content)
     audit.record(db, user.user.username, "caddy.caddyfile", "custom")
     await _apply(request)
     return await get_caddyfile(request)
@@ -295,9 +312,10 @@ async def reset_caddyfile(
     request: Request, store: SettingsStore, user: Authed, db: DbSession
 ) -> CaddyfileOut:
     """Drop the custom Caddyfile and go back to the generated one."""
-    settings = caddy_settings.load(store)
-    settings.caddyfile_custom = False
-    await asyncio.to_thread(caddy_settings.save, store, settings)
+    async with _manager(request).lock:
+        settings = caddy_settings.load(store)
+        settings.caddyfile_custom = False
+        await asyncio.to_thread(caddy_settings.save, store, settings)
     audit.record(db, user.user.username, "caddy.caddyfile", "generated")
     await _apply(request)
     return await get_caddyfile(request)

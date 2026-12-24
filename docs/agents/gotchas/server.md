@@ -35,3 +35,4 @@
 - Anything Athena downloads and runs needs a checksum from a second place (see `tunnel/verify.py`, `downloads.py`). If the vendor publishes none (ngrok), install through a package manager instead.
 - A systemd `ExecStart=` expands `%` and `$` even in quotes; `service/platforms.py:_systemd_quote` doubles them.
 - Test `jobs.start` from a sync test through `client.portal.call(lambda: jobs.start(...))`; there is no running loop in the test body.
+- Caddy: never `await app.state.caddy.apply()` from a request that may have come through Caddy (a reload waits for open requests, so for itself); use `poke()`. Releases before mid-2025 have no GitHub asset digest, so a pinned download needs a newer tag.

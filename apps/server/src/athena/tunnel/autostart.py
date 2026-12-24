@@ -18,12 +18,13 @@ log = logging.getLogger(__name__)
 
 
 def local_ports(app: FastAPI, settings: SystemSettings) -> dict[str, int]:
-    """What the tunnel exposes: the configured ports, else Caddy when it's on (so the
-    public address serves the apps' paths too), else Athena itself."""
+    """What the tunnel exposes: the configured ports, else Caddy when the admin chose to
+    publish the apps too (`caddy.tunnel`), else Athena itself."""
     if settings.tunnel_ports:
         return dict(settings.tunnel_ports)
     caddy = app.state.caddy
-    on = caddy.settings.enabled and caddy.process.installed
+    settings_now = caddy.settings
+    on = settings_now.enabled and settings_now.tunnel and caddy.process.installed
     return {"": caddy.port if on else app.state.settings.port}
 
 

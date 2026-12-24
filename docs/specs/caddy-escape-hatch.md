@@ -10,11 +10,11 @@ before writing it.
 
 ## Design
 
-- `SystemSettings.caddyfile_custom: bool` (default false). When true, Athena uses
-  the on-disk Caddyfile as-is and ignores structured `athena_path`/`tunnel_paths`
-  for routing until reset.
-- `CaddyProxy` gains `read_caddyfile`, `validate_caddyfile` (runs `caddy validate`),
+- `CaddySettings.caddyfile_custom: bool` (default false). When true, Athena uses
+  the on-disk Caddyfile as-is and adds no app paths
+  to it until reset.
+- `CaddyProcess` gains `read_caddyfile`, `validate_caddyfile` (runs `caddy validate`),
   `write_caddyfile`, `reload_file`, `start_file`.
-- API: `GET/PUT /api/tunnel/caddyfile`, `POST /api/tunnel/caddyfile/reset` (admin).
-- UI: advanced textarea in the Caddy routes card.
+- API: `GET/PUT/DELETE /api/caddy/caddyfile` (admin).
+- UI: Settings → Caddy → Advanced.
 - Autostart honors custom mode.

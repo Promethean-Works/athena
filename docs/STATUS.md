@@ -8,6 +8,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 
 ## In progress
 
+- Caddy, apps under `/apps/<name>/` (`fix/caddy-app-paths`): PR open. Not verified: Linux, Windows (no admin socket: changes restart Caddy), a real tunnel through it, a WebSocket-heavy store app. Known gaps: on Windows a killed Athena leaves Caddy holding the port; a newer pinned Caddy version is not installed over an old one. Follow-up: translate the new `caddy` strings. Failing on `main` on this Mac too: `test_ctrl_c_interrupts_like_a_real_terminal`, `test_a_readable_data_folder_is_warned_about_not_changed`.
 - Pentest pass 2 (jobs, headers, automation): PR open. Next: back up `users/`. Untested: backup/restore, update, HTTPS, tunnels, rclone.
 - Multi-user (`docs/specs/multi-user.md`): follow-up: user assistant.
 - Onboarding wizard: built; see HISTORY for what is unverified.
@@ -53,4 +54,3 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 
 - None. The first release (release-please PR #3, `RELEASE_PLEASE_TOKEN` is set) is on hold: the maintainer merges it once every Must item in `docs/plans/release-0.1.0.md` is ticked. Agents: don't merge it or turn on its auto-merge
 
-- Caddy routes edit moved from Remote access card to editable Caddy card (PR #435, auto-merge on): tunnel_ports / athena_path / tunnel_paths now editable under Settings → System; Remote access card keeps provider config + app tunnel paths (read-only) + auto-start. Browser-verified.

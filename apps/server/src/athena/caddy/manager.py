@@ -79,7 +79,9 @@ class CaddyManager:
         self.process = CaddyProcess(config.data_dir)
         self.error: str | None = None
         self._store = AppStore(config.data_dir)
-        self._lock = asyncio.Lock()
+        self.lock = asyncio.Lock()
+        """Held while Caddy or its file changes."""
+        self._running_custom = False
         self._wake = asyncio.Event()
         self._running_text: str | None = None
         self._running_port: int | None = None
@@ -169,7 +171,7 @@ class CaddyManager:
 
         Don't await this from a request that came through Caddy: a reload lets open
         requests finish first, so it would wait for itself. Use `poke()` there."""
-        async with self._lock:
+        async with self.lock:
             try:
                 await self._apply(restart)
                 self.error = None
@@ -198,13 +200,16 @@ class CaddyManager:
             return
         if not custom:
             self.process.write(text)
-        # A custom file can move or drop the admin socket, so it always restarts.
-        if not (running and not custom and not restart and await self.process.reload()):
+        # A custom file can move or drop the admin socket, so it always restarts, and so
+        # does going back from one.
+        custom_involved = custom or self._running_custom
+        if not (running and not custom_involved and not restart and await self.process.reload()):
             await self.process.start(self.host or "127.0.0.1", port, any_port=custom)
         self._running_text, self._running_port = text, port
+        self._running_custom = custom
 
     async def stop(self) -> None:
-        async with self._lock:
+        async with self.lock:
             await self.process.stop()
 
 
@@ -228,7 +233,7 @@ def adopt_legacy_paths(db: Database, settings_file: SettingsFile) -> None:
                 continue
             try:
                 # `/tools/wiki` was allowed; it becomes `/apps/tools-wiki`.
-                path = normalize_path(old.strip("/").replace("/", "-"))
+                path = normalize_path(old.strip("/").removeprefix("apps/").replace("/", "-"))
                 target = check_target(target)
             except ValueError as exc:
                 log.warning("Dropped the Caddy path %s -> %s: %s", old, target, exc)

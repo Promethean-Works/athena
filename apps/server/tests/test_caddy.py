@@ -217,6 +217,20 @@ def test_athenas_own_port_is_refused(client: TestClient, fake: FakeCaddy) -> Non
     assert client.put("/api/caddy", json={"listen_port": 0}).status_code == 422
 
 
+def test_a_taken_port_changes_nothing(client: TestClient, fake: FakeCaddy) -> None:
+    client.put("/api/caddy", json={"enabled": True})
+    calls = list(fake.calls)
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        assert client.put("/api/caddy", json={"listen_port": port}).status_code == 409
+    via = {routes.VIA_HEADER: "1"}
+    assert client.put("/api/caddy", json={"listen_port": 9556}, headers=via).status_code == 409
+    assert fake.calls == calls
+    assert client.get("/api/caddy").json()["listen_port"] is None
+
+
 def test_it_cant_be_turned_on_before_its_installed(client: TestClient) -> None:
     res = client.put("/api/caddy", json={"enabled": True})
     assert res.status_code == 409
@@ -274,6 +288,8 @@ def test_the_tunnel_points_at_caddy_when_its_on(client: TestClient, fake: FakeCa
     settings = system_settings.load(app.state.settings_file)
     assert local_ports(app, settings) == {"": app.state.settings.port}
     client.put("/api/caddy", json={"enabled": True})
+    assert local_ports(app, settings) == {"": app.state.settings.port}, "apps stay private"
+    client.put("/api/caddy", json={"tunnel": True})
     assert local_ports(app, settings) == {"": app.state.caddy.port}
     settings.tunnel_ports = {"": 9001}
     assert local_ports(app, settings) == {"": 9001}
@@ -355,7 +371,9 @@ def test_custom_caddyfile(client: TestClient, fake: FakeCaddy) -> None:
     assert (body["custom"], body["content"]) == (True, ":9000\n")
     assert client.app.state.caddy.serving is False
 
+    fake.calls.clear()
     body = client.delete("/api/caddy/caddyfile").json()
+    assert fake.calls == [f"start {client.app.state.caddy.port}"], "a reload can't get there"
     assert body["custom"] is False
     assert "Written by Athena" in Path(body["path"]).read_text(encoding="utf-8")
 
@@ -374,6 +392,7 @@ def test_settings_from_older_versions_become_custom_apps(tmp_path: Path) -> None
             "/home-assistant": "http://localhost:8123",
             "/tools/wiki": "http://localhost:3000/",
             "/athena2": "athena",
+            "/apps/notes": "http://localhost:3001",
             "/bad": "http://x/{evil}",
         },
         "caddyfile_custom": False,
@@ -385,6 +404,7 @@ def test_settings_from_older_versions_become_custom_apps(tmp_path: Path) -> None
             rows = session.exec(select(App).order_by(App.name)).all()
             assert [(r.name, r.caddy_path, r.target) for r in rows] == [
                 ("home-assistant", "/apps/home-assistant", "http://localhost:8123"),
+                ("notes", "/apps/notes", "http://localhost:3001"),
                 ("tools-wiki", "/apps/tools-wiki", "http://localhost:3000"),
             ]
     saved = json.loads((data / "athena.json").read_text(encoding="utf-8"))["caddy"]

@@ -1,6 +1,6 @@
 # Spec: Tailscale tunnel path-based routing
 
-**Status:** Draft · **Milestone:** Backlog (tunnel follow-ups, #150) · **Design:** `docs/design/tunnels.md` (new §4.8.1 "Path-based routing")
+**Status:** Superseded by `docs/design/tunnels.md` (one address for Athena and its apps) · **Milestone:** Backlog (tunnel follow-ups, #150) · **Design:** `docs/design/tunnels.md` (new §4.8.1 "Path-based routing")
 
 ## Goal
 

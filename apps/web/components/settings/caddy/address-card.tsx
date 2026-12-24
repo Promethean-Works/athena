@@ -173,6 +173,21 @@ export function AddressCard({
               />
             ) : null}
 
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="caddy-tunnel">
+                  {t("caddy.tunnel")}
+                </FieldLabel>
+                <FieldDescription>{t("caddy.tunnelHelp")}</FieldDescription>
+              </FieldContent>
+              <Switch
+                id="caddy-tunnel"
+                checked={caddy.tunnel}
+                disabled={saving}
+                onCheckedChange={(tunnel) => void update({ tunnel })}
+              />
+            </Field>
+
             <Field data-invalid={portValid ? undefined : true}>
               <FieldLabel htmlFor="caddy-port">{t("caddy.port")}</FieldLabel>
               <form
@@ -191,7 +206,7 @@ export function AddressCard({
                   className="w-32"
                   value={portText}
                   placeholder={String(caddy.port)}
-                  disabled={saving || caddy.caddyfile_custom}
+                  disabled={saving || caddy.caddyfile_custom || caddy.via_caddy}
                   aria-invalid={!portValid}
                   onChange={(e) => setPort(e.target.value)}
                 />

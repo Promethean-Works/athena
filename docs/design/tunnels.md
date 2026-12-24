@@ -11,13 +11,15 @@ Expose Athena outside the LAN without opening ports, through one of three provid
 - **API** (`/api/tunnel/*`; `PUT config`, `POST install`, `PUT service`, `POST start` and `POST stop` are admin-only, `GET status` is open to any signed-in user): `GET status` (running, public URL, capability status), `POST start` and `POST stop` (jobs), `PUT config`, `POST install` (downloads the provider's binary or runs its installer, as a job, then re-runs capability detection so `GET status` and the manifest see the new tool at once) and `PUT service` (registers the provider as a systemd unit, launchd agent or scheduled task so it survives a reboot).
 - **UI:** `TunnelCard` in Settings → System: provider picker, the provider's form, status with the public URL, Start/Stop (job dialog), Install when the binary is missing, and the auto-start switch.
 
-### Path-based routing
+### One address for Athena and its apps (Caddy)
 
-Athena and each installed app are exposed through path prefixes rather than separate ports. A local Caddy reverse proxy (`athena/tunnel/proxy.py`) listens on `tunnel_proxy_port` (`http_port + 1`, default 8421), strips the configured path prefix, strips `/apps/<name>` for apps, and reverse-proxies to Athena at `127.0.0.1:8420`. The tunnel provider (Tailscale Funnel, Cloudflare Tunnel or ngrok) funnels the single proxy port; Caddy does path routing internally.
+Settings → Caddy. Athena stays at `/`; every app (store, compose and custom service) is at `/apps/<name>/`. Code in `apps/server/src/athena/caddy/`; API `/api/caddy` (admin only).
 
-- **`athena_path`** (empty by default): serves all of Athena under a path prefix, e.g. `/athena` reaches `http://<tunnel-host>/athena/`. Caddy strips `athena_path` before forwarding to Athena at the root.
-- **App paths**: each app row has `tunnel_path`. Catalog apps get `/apps/<name>` auto-created on install; custom paths for other apps are set via `PUT /api/apps/{name}/tunnel-path`. Paths may not collide with `/api`, `/s`, `/dav`, `/mcp` or another app's path; they must start with `/`, have no trailing slash, contain no `..`, and match `[A-Za-z0-9_-]`.
-- **`tunnel_paths`** (`dict[str, str]`): arbitrary path → target mappings (e.g. `/home-assistant → http://localhost:8123`) for non-Athena services. Route `app:<name>` targets resolve through each app's container web port; raw targets route directly.
-- **Validation** happens on save (`PUT /api/settings/system`); reserved-prefix and collision rejections return 409.
-
-The public share page (`/s`) stays at the root and is not affected by `athena_path`.
+- **Caddy** is a pinned release downloaded into `<data-dir>/bin` and checked against GitHub's SHA-256. A `caddy` on PATH isn't used (distro versions are too old and run their own service). It listens on `listen_port` (default Athena's port + 1) on the same interfaces as Athena. The tunnel reaches Athena only, unless the admin turns on `caddy.tunnel` ("Publish apps through remote access"): app routes have no Athena sign-in. An explicit `tunnel_ports` wins, and a running tunnel needs a restart after the choice changes.
+- **Paths** are `apps.caddy_path`, always one segment under `/apps/`, assigned on install. `new` and `view` are Athena's own pages and can't be used. Caddy only takes `/apps/<name>` and below, so `/apps/` itself stays Athena's.
+- **Apps that don't know their path** work through three rules: the prefix is stripped; `Location` redirects are rewritten back under it; a request whose `Referer` is a page of the app but whose path isn't gets a 307 to the path. An app with its own base-URL setting can have the prefix kept (`caddy_keep_prefix`). None of this rewrites response bodies, so an app that builds URLs in JavaScript without a Referer (WebSockets to `/ws`, service workers) needs its base URL set, or its own port.
+- **Custom services** are `apps` rows with a `target`: no compose project, status `external`.
+- **Lifecycle:** `CaddyManager.apply()` is the only thing that starts, reloads or stops Caddy. It runs on settings changes, after every app job and once a minute. Reloads go through a `0600` Unix socket (containers can reach loopback ports); Windows has no socket, so a change restarts Caddy.
+- **Requests that came through Caddy** can't await their own reload, so it's applied just after the response.
+- **Custom Caddyfile:** validated with `caddy validate`, run as it is; Athena adds no routes to it.
+- **Security:** an app under Athena's address shares its origin, so its scripts can call Athena's API as the signed-in user. Caddy removes the session cookie before forwarding (the app's server never sees it), but it can't isolate the browser. Path routing can't fix this; the UI says to serve only trusted apps.
