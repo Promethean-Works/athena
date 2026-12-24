@@ -46,7 +46,10 @@
     "actionFailed": {
       "start": "Couldn't start {{name}}",
       "stop": "Couldn't stop {{name}}",
-      "restart": "Couldn't restart {{name}}"
+      "restart": "Couldn't restart {{name}}",
+      "pause": "Couldn't pause {{name}}",
+      "unpause": "Couldn't resume {{name}}",
+      "kill": "Couldn't kill {{name}}"
     },
     "removeFailed": "Couldn't remove {{name}}",
     "removed": "Removed {{name}}",
@@ -69,6 +72,49 @@
     "removeTitle": "Remove {{name}}?",
     "removeRunningDescription": "It will be stopped first. The container is deleted. Named volumes and the image are kept.",
     "removeDescription": "The container is deleted. Named volumes and the image are kept.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "pause": "Pause",
+    "unpause": "Resume",
+    "kill": "Kill",
+    "search": "Search by name, image or ID",
+    "allStates": "All states",
+    "allProjects": "All projects",
+    "project": "Project",
+    "noMatches": "No containers match."
+  },
+  "health": {
+    "starting": "Health check starting",
+    "healthy": "Healthy",
+    "unhealthy": "Unhealthy"
+  },
+  "filter": {
+    "running": "Running",
+    "paused": "Paused",
+    "exited": "Exited"
+  },
+  "detail": {
+    "back": "All containers",
+    "noId": "No container was chosen.",
+    "loadFailed": "Couldn't load the container",
+    "overview": "Overview",
+    "terminal": "Terminal",
+    "details": "Details",
+    "id": "ID",
+    "command": "Command",
+    "created": "Created",
+    "started": "Started",
+    "networks": "Networks",
+    "restartPolicy": "Restart policy",
+    "restarts": "Restarts",
+    "project": "Compose project",
+    "cpu": "CPU",
+    "memory": "Memory",
+    "download": "Network in",
+    "upload": "Network out",
+    "searchLogs": "Search logs",
+    "noMatches": "No lines match.",
+    "terminalStopped": "Start the container to open a terminal in it.",
+    "killTitle": "Kill {{name}}?",
+    "killDescription": "It stops at once, without saving its work. Data it hasn't written yet can be lost."
   }
 }

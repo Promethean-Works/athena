@@ -460,3 +460,48 @@ def test_network_and_volume_errors_keep_their_message(
     response = api.delete(f"/api/containers/{kind}/athena-test-x")
     assert response.status_code == expected, response.text
     assert response.json()["detail"] == "in use by athena-test-x"
+
+
+# ---------------------------------------------------------------- details and more actions
+
+
+@pytest.mark.parametrize("action", ["pause", "unpause", "kill"])
+def test_pause_unpause_and_kill(
+    api: TestClient, monkeypatch: pytest.MonkeyPatch, action: str
+) -> None:
+    seen: list[str] = []
+
+    def fake_act(rt: Runtime, ref: str, what: str) -> ContainerOut:
+        seen.append(what)
+        return SAMPLE
+
+    monkeypatch.setattr(service, "act", fake_act)
+    assert api.post(f"/api/containers/web/{action}").status_code == 200
+    assert seen == [action]
+
+
+@pytest.mark.skipif(
+    _real_runtime() is None, reason="set ATHENA_DOCKER_TESTS=1 with a running engine"
+)
+def test_real_details_and_actions() -> None:
+    rt = _real_runtime()
+    assert rt is not None
+    name = f"athena-test-{uuid.uuid4().hex[:8]}"
+    subprocess.run(
+        rt.command(
+            "run", "-d", "--name", name, "--restart", "on-failure", "busybox:1.37", "sleep", "300"
+        ),
+        check=True,
+        capture_output=True,
+    )
+    try:
+        details = service.container_details(rt, name)
+        assert details.command == ["sleep", "300"]
+        assert details.restart_policy == "on-failure"
+        assert details.health is None
+        assert [n.name for n in details.networks] == ["bridge"]
+        assert service.act(rt, name, "pause").state == "paused"
+        assert service.act(rt, name, "unpause").state == "running"
+        assert service.act(rt, name, "kill").state == "exited"
+    finally:
+        subprocess.run(rt.command("rm", "-f", name), capture_output=True)
