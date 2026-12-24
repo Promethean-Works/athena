@@ -119,7 +119,9 @@ export function NetworksTable() {
               <TableHead className="hidden sm:table-cell">
                 {t("networks.driver")}
               </TableHead>
-              <TableHead>{t("networks.usedBy")}</TableHead>
+              <TableHead className="hidden sm:table-cell">
+                {t("networks.usedBy")}
+              </TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">{t("table.actions")}</span>
               </TableHead>
@@ -128,7 +130,7 @@ export function NetworksTable() {
           <TableBody>
             {networks.map((n) => (
               <TableRow key={n.id}>
-                <TableCell className="font-medium">
+                <TableCell className="max-w-56 truncate font-medium">
                   <button
                     type="button"
                     className="underline-offset-4 hover:underline"
@@ -140,7 +142,7 @@ export function NetworksTable() {
                 <TableCell className="hidden sm:table-cell">
                   {n.driver}
                 </TableCell>
-                <TableCell className="max-w-64 truncate text-muted-foreground">
+                <TableCell className="hidden max-w-64 truncate text-muted-foreground sm:table-cell">
                   {n.containers.join(", ") || "—"}
                 </TableCell>
                 <TableCell>

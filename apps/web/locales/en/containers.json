@@ -70,8 +70,8 @@
     "start": "Start",
     "remove": "Remove",
     "removeTitle": "Remove {{name}}?",
-    "removeRunningDescription": "It will be stopped first. The container is deleted. Named volumes and the image are kept.",
-    "removeDescription": "The container is deleted. Named volumes and the image are kept.",
+    "removeRunningDescription": "It will be stopped first. The container is deleted. The image is kept.",
+    "removeDescription": "The container is deleted. The image is kept.",
     "cancel": "Cancel",
     "pause": "Pause",
     "unpause": "Resume",
@@ -271,9 +271,10 @@
     "removeDescription": "The image is deleted under all its names. It can be pulled again later, if it was pulled from a registry.",
     "prune": "Remove untagged",
     "pruneTitle": "Remove untagged images?",
-    "pruneDescription": "Images that have no tag and no container are deleted.",
     "pruneFailed": "Couldn't remove untagged images",
     "pruned_one": "Removed {{count}} image, freeing {{size}}",
-    "pruned_other": "Removed {{count}} images, freeing {{size}}"
+    "pruned_other": "Removed {{count}} images, freeing {{size}}",
+    "pruneDescription_one": "{{count}} image with no tag and no container is deleted (up to {{size}}).",
+    "pruneDescription_other": "{{count}} images with no tag and no container are deleted (up to {{size}})."
   }
 }

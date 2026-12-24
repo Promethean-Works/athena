@@ -88,6 +88,11 @@ export function ImagesTable() {
     await load()
   }
 
+  // What "Remove untagged" would take.
+  const spare = (images ?? []).filter(
+    (i) => i.tags.length === 0 && i.containers.length === 0
+  )
+
   if (error && !images) return <p className="p-4 text-destructive">{error}</p>
   if (!images) return <Skeleton className="h-24 w-full" />
 
@@ -109,10 +114,14 @@ export function ImagesTable() {
           type="button"
           variant="outline"
           className="sm:ml-auto"
+          disabled={spare.length === 0}
           onClick={() =>
             setAsk({
               title: t("images.pruneTitle"),
-              description: t("images.pruneDescription"),
+              description: t("images.pruneDescription", {
+                count: spare.length,
+                size: formatBytes(spare.reduce((sum, i) => sum + i.size, 0)),
+              }),
               action: t("images.prune"),
               run: () => void prune(),
             })
@@ -129,7 +138,9 @@ export function ImagesTable() {
               <TableHead className="hidden sm:table-cell">
                 {t("images.size")}
               </TableHead>
-              <TableHead>{t("networks.usedBy")}</TableHead>
+              <TableHead className="hidden md:table-cell">
+                {t("networks.usedBy")}
+              </TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">{t("table.actions")}</span>
               </TableHead>
@@ -150,7 +161,7 @@ export function ImagesTable() {
               const name = image.tags[0] ?? short(image.id)
               return (
                 <TableRow key={image.id}>
-                  <TableCell className="max-w-72 font-medium">
+                  <TableCell className="max-w-48 font-medium sm:max-w-72">
                     {image.tags.length > 0 ? (
                       image.tags.map((tag) => (
                         <div key={tag} className="truncate">
@@ -166,7 +177,7 @@ export function ImagesTable() {
                   <TableCell className="hidden sm:table-cell">
                     {formatBytes(image.size)}
                   </TableCell>
-                  <TableCell className="max-w-48 truncate text-muted-foreground">
+                  <TableCell className="hidden max-w-48 truncate text-muted-foreground md:table-cell">
                     {image.containers.join(", ") || "—"}
                   </TableCell>
                   <TableCell>
