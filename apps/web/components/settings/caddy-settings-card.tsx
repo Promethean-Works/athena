@@ -20,6 +20,7 @@ import {
   FieldLabel,
   FieldSeparator,
 } from "@workspace/ui/components/field"
+import { Badge } from "@workspace/ui/components/badge"
 import { Input } from "@workspace/ui/components/input"
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Switch } from "@workspace/ui/components/switch"
