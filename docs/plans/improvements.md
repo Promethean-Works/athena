@@ -31,7 +31,7 @@ _Written 2026-11-19 from a review of the code, a read-only Raspberry Pi audit an
 6. [ ] **Alerts.** Email, ntfy or webhook when a disk fills up, a container goes down or a job fails; driven by the automation triggers.
 7. [ ] **Stats history.** Stats are live only; keep a downsampled history to show trends (a filling disk, a memory leak).
 8. [ ] **Disk management.** Mount and format USB drives, SMART health; later MergerFS or Btrfs RAID (ZimaOS, Umbrel, Cosmos do this; CasaOS #1088).
-9. [ ] **Later:** SSO/OIDC for installed apps (Cosmos, YunoHost); a PWA or companion app; per-app data paths and several instances of one app (Runtipi #1543, #269); a guest dashboard (Runtipi #1249); importing existing compose projects (already in `docs/design/milestones.md` → Backlog).
+9. [ ] **Later:** SSO/OIDC for installed apps (Cosmos, YunoHost); a PWA or companion app; per-app data paths and several instances of one app (Runtipi #1543, #269); a guest dashboard (Runtipi #1249); importing existing compose projects (already in `docs/design/milestones.md` → Backlog); **global smart search** across files, apps, logs and the assistant (umbrelOS 2.1 "find anything"); **in-browser document viewing/editing** (Office, PDF) in the file manager (umbrelOS Files).
 
 Each feature needs a design section and a §11 decisions-log row in `docs/design/` before it starts.
 
