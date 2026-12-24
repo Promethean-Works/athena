@@ -208,5 +208,72 @@
     "confirmTitle": "Create {{name}}?",
     "failed": "Couldn't create the container",
     "hostWarning": "On the host network it can reach everything this computer can, including services that only listen locally."
+  },
+  "tabs": {
+    "containers": "Containers",
+    "images": "Images",
+    "networks": "Networks",
+    "volumes": "Volumes"
+  },
+  "remove": {
+    "also": "Only this container uses these. Remove them too?",
+    "network": "Network {{name}}",
+    "volume": "Volume {{name}}",
+    "dataLost": "The data in a removed volume is deleted for good.",
+    "extraFailed": "Couldn't remove {{name}}"
+  },
+  "stack": {
+    "actionsFor": "Actions for all of {{name}}",
+    "start": "Start all",
+    "restart": "Restart all",
+    "stop": "Stop all",
+    "stopTitle": "Stop all of {{name}}?",
+    "stopDescription": "Every container of this project stops.",
+    "failed": "Couldn't do that to all of {{name}}"
+  },
+  "networks": {
+    "name": "Network name",
+    "driver": "Driver",
+    "usedBy": "Used by",
+    "listFailed": "Couldn't list networks",
+    "createFailed": "Couldn't create the network",
+    "removeFailed": "Couldn't remove {{name}}",
+    "remove": "Remove network {{name}}",
+    "removeDescription": "The network is deleted.",
+    "details": "Network details",
+    "builtin": "Built into the engine; it can't be removed.",
+    "internal": "Internal only",
+    "yes": "Yes",
+    "no": "No",
+    "subnet": "Subnet",
+    "gateway": "{{subnet}}, gateway {{gateway}}",
+    "unused": "No container uses it."
+  },
+  "volumes": {
+    "listFailed": "Couldn't list volumes",
+    "createFailed": "Couldn't create the volume",
+    "location": "Location on the host",
+    "none": "No volumes",
+    "remove": "Remove {{name}}",
+    "prune": "Remove unused",
+    "pruneTitle": "Remove unused volumes?",
+    "pruneDescription": "Anonymous volumes that no container uses are deleted, with their data.",
+    "pruneFailed": "Couldn't remove unused volumes"
+  },
+  "images": {
+    "listFailed": "Couldn't list images",
+    "reference": "Image to pull",
+    "pull": "Pull",
+    "pullFailed": "Couldn't pull the image",
+    "none": "No images",
+    "size": "Size",
+    "untagged": "Untagged ({{id}})",
+    "removeDescription": "The image is deleted under all its names. It can be pulled again later, if it was pulled from a registry.",
+    "prune": "Remove untagged",
+    "pruneTitle": "Remove untagged images?",
+    "pruneDescription": "Images that have no tag and no container are deleted.",
+    "pruneFailed": "Couldn't remove untagged images",
+    "pruned_one": "Removed {{count}} image, freeing {{size}}",
+    "pruned_other": "Removed {{count}} images, freeing {{size}}"
   }
 }

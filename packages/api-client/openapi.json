@@ -715,6 +715,318 @@
         }
       }
     },
+    "/api/containers/networks/{name}": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Network Details",
+        "operationId": "getContainerNetworkDetails",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkDetailsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Delete Container Network",
+        "operationId": "deleteContainerNetwork",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "List Images",
+        "operationId": "listContainerImages",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ImageOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listcontainerimages"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images/pull": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Pull Image",
+        "description": "Download an image. Follow the job.",
+        "operationId": "pullContainerImage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImagePullIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images/prune": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Prune Images",
+        "description": "Remove untagged images that no container uses.",
+        "operationId": "pruneContainerImages",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImagePruneOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/images/{image_id}": {
+      "delete": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Delete Image",
+        "operationId": "deleteContainerImage",
+        "parameters": [
+          {
+            "name": "image_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(sha256:)?[0-9a-f]{64}$",
+              "title": "Image Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/stacks/{project}/{action}": {
+      "post": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Act On Stack",
+        "description": "Start, stop or restart every container of a compose project.",
+        "operationId": "actOnContainerStack",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+              "title": "Project"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "start",
+                "stop",
+                "restart"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContainerOut"
+                  },
+                  "title": "Response Actoncontainerstack"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/containers/{ref}/leftovers": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Leftovers",
+        "description": "Volumes and networks only this container uses.",
+        "operationId": "getContainerLeftovers",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeftoversOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/stats": {
       "get": {
         "tags": [
@@ -1388,43 +1700,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/containers/networks/{name}": {
-      "delete": {
-        "tags": [
-          "containers"
-        ],
-        "summary": "Delete Container Network",
-        "operationId": "deleteContainerNetwork",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "maxLength": 255,
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -12996,6 +13271,78 @@
         ],
         "title": "HttpsStatus"
       },
+      "ImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created"
+          },
+          "containers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Containers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tags",
+          "size",
+          "created",
+          "containers"
+        ],
+        "title": "ImageOut"
+      },
+      "ImagePruneOut": {
+        "properties": {
+          "removed": {
+            "type": "integer",
+            "title": "Removed"
+          },
+          "reclaimed": {
+            "type": "integer",
+            "title": "Reclaimed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed",
+          "reclaimed"
+        ],
+        "title": "ImagePruneOut"
+      },
+      "ImagePullIn": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$",
+            "title": "Image"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "ImagePullIn"
+      },
       "InstallableOut": {
         "properties": {
           "id": {
@@ -13709,6 +14056,31 @@
         ],
         "title": "KindField"
       },
+      "LeftoversOut": {
+        "properties": {
+          "volumes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Volumes"
+          },
+          "networks": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Networks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "volumes",
+          "networks"
+        ],
+        "title": "LeftoversOut",
+        "description": "What only this container uses, so removing it leaves them behind."
+      },
       "LetsEncryptSettings": {
         "properties": {
           "domains": {
@@ -14350,6 +14722,95 @@
           "name"
         ],
         "title": "NetworkCreateIn"
+      },
+      "NetworkDetailsOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "driver": {
+            "type": "string",
+            "title": "Driver"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "internal": {
+            "type": "boolean",
+            "title": "Internal"
+          },
+          "builtin": {
+            "type": "boolean",
+            "title": "Builtin"
+          },
+          "subnets": {
+            "items": {
+              "$ref": "#/components/schemas/SubnetOut"
+            },
+            "type": "array",
+            "title": "Subnets"
+          },
+          "containers": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkMemberOut"
+            },
+            "type": "array",
+            "title": "Containers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "id",
+          "driver",
+          "scope",
+          "internal",
+          "builtin",
+          "subnets",
+          "containers"
+        ],
+        "title": "NetworkDetailsOut"
+      },
+      "NetworkMemberOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "ip_address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Address"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "ip_address"
+        ],
+        "title": "NetworkMemberOut"
       },
       "NetworkOut": {
         "properties": {
@@ -17318,6 +17779,31 @@
           "variants"
         ],
         "title": "StoreAppDetail"
+      },
+      "SubnetOut": {
+        "properties": {
+          "subnet": {
+            "type": "string",
+            "title": "Subnet"
+          },
+          "gateway": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subnet",
+          "gateway"
+        ],
+        "title": "SubnetOut"
       },
       "SyncIn": {
         "properties": {

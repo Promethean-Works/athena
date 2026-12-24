@@ -50,6 +50,7 @@ import {
 } from "@workspace/ui/components/tabs"
 import { toast } from "@workspace/ui/components/toast"
 
+import { RemoveDialog } from "@/components/containers/remove-dialog"
 import { ContainerNetwork } from "@/components/containers/container-network"
 import { ContainerStorage } from "@/components/containers/container-storage"
 import { ContainerSettings } from "@/components/containers/container-settings"
@@ -175,30 +176,6 @@ export function ContainerDetail({ id }: { id: string }) {
     replacing.current = false
     if (succeeded.current) setVersion((v) => v + 1)
     void load()
-  }
-
-  async function remove(current: Details) {
-    setBusy(true)
-    const { error: err } = await api.DELETE("/api/containers/{ref}", {
-      params: {
-        path: { ref: id },
-        query: { force: current.state !== "exited" },
-      },
-    })
-    setBusy(false)
-    if (err) {
-      toast.add({
-        type: "error",
-        title: t("table.removeFailed", { name: current.name }),
-        description: errorMessage(err),
-      })
-      return
-    }
-    toast.add({
-      type: "success",
-      title: t("table.removed", { name: current.name }),
-    })
-    router.push("/containers/")
   }
 
   const back = (
@@ -387,22 +364,16 @@ export function ContainerDetail({ id }: { id: string }) {
       />
 
       <AlertDialog
-        open={confirming !== null}
+        open={confirming === "kill"}
         onOpenChange={(open) => !open && setConfirming(null)}
       >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {confirming === "kill"
-                ? t("detail.killTitle", { name: details.name })
-                : t("table.removeTitle", { name: details.name })}
+              {t("detail.killTitle", { name: details.name })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {confirming === "kill"
-                ? t("detail.killDescription")
-                : active
-                  ? t("table.removeRunningDescription")
-                  : t("table.removeDescription")}
+              {t("detail.killDescription")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -410,17 +381,29 @@ export function ContainerDetail({ id }: { id: string }) {
             <AlertDialogAction
               variant="destructive"
               onClick={() => {
-                const what = confirming
                 setConfirming(null)
-                if (what === "kill") void act("kill")
-                else void remove(details)
+                void act("kill")
               }}
             >
-              {confirming === "kill" ? t("table.kill") : t("table.remove")}
+              {t("table.kill")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <RemoveDialog
+        container={
+          confirming === "remove"
+            ? { id, name: details.name, active: state !== "exited" }
+            : null
+        }
+        onClose={() => setConfirming(null)}
+        onStart={() => setBusy(true)}
+        onDone={(removed) => {
+          setBusy(false)
+          if (removed) router.push("/containers/")
+        }}
+      />
     </div>
   )
 }
