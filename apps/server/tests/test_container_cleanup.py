@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -47,6 +48,15 @@ class FakeEngine:
             return self.containers
         if path == "/containers/web/json":
             return {"Id": "web" * 8}
+        if path.startswith("/volumes?"):
+            anonymous = {"com.docker.volume.anonymous": ""}
+            return {
+                "Volumes": [
+                    {"Name": "d" * 64, "Labels": None},
+                    {"Name": "my-data", "Labels": {}},
+                    {"Name": "labelled", "Labels": anonymous},
+                ]
+            }
         if path == "/networks":
             return [{"Id": "1" * 64, "Name": "shared", "Driver": "bridge", "Scope": "local"}]
         if path.startswith("/networks/"):
@@ -119,28 +129,64 @@ def test_images(web: tuple[TestClient, FakeEngine]) -> None:
     assert client.post("/api/containers/images/pull", json={"image": "-x"}).status_code == 422
 
 
-def test_stack_action_goes_on_after_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    class Found:
-        def __init__(self, name: str) -> None:
-            self.id = self.name = name
+def member(name: str, state: str = "exited", needs: str = "") -> SimpleNamespace:
+    labels = {
+        service.PROJECT_LABEL: "blog",
+        service.SERVICE_LABEL: name,
+        service.DEPENDS_LABEL: needs,
+    }
+    return SimpleNamespace(
+        id=name,
+        name=name,
+        config=SimpleNamespace(labels=labels, image="x"),
+        state=SimpleNamespace(status=state, running=False, exit_code=0, started_at=None),
+        created=None,
+        network_settings=SimpleNamespace(ports={}),
+    )
 
+
+@pytest.mark.parametrize(
+    ("action", "expected"),
+    [
+        ("start", ["unpause cache", "start db", "start api"]),
+        ("stop", ["stop api", "stop migrate", "stop db", "stop cache"]),
+    ],
+)
+def test_stack_action_follows_dependencies(
+    monkeypatch: pytest.MonkeyPatch, action: service.Action, expected: list[str]
+) -> None:
+    found = [
+        member("api", needs="migrate:service_completed_successfully:false,cache:service_started"),
+        member("cache", state="paused"),
+        member("db"),
+        member("migrate", needs="db:service_healthy:false"),
+    ]
+    client = SimpleNamespace(container=SimpleNamespace(list=lambda all: found))
+    monkeypatch.setattr(Runtime, "client", lambda self: client)
     seen: list[str] = []
 
-    def act(runtime: Runtime, ref: str, action: str) -> None:
-        seen.append(ref)
-        if ref == "a":
+    def act(runtime: Runtime, ref: str, step: str) -> None:
+        seen.append(f"{step} {ref}")
+        if ref == "db":
             raise service.ContainerError("port taken")
 
-    monkeypatch.setattr(service, "stack_containers", lambda r, p: [Found("a"), Found("b")])
     monkeypatch.setattr(service, "act", act)
-    with pytest.raises(service.ContainerError, match="a: port taken"):
-        service.stack_action(Runtime("docker", ("docker",)), "blog", "start")
-    assert seen == ["a", "b"]
+    with pytest.raises(service.ContainerError, match="db: port taken"):
+        service.stack_action(Runtime("docker", ("docker",)), "blog", action)
+    # `migrate` ran once already, and one failure doesn't stop the rest.
+    assert seen == expected
+
+
+def test_prune_leaves_named_volumes(web: tuple[TestClient, FakeEngine]) -> None:
+    client, engine = web
+    assert client.post("/api/containers/volumes/prune").json() == {"removed": 2}
+    assert engine.removed == [f"/volumes/{'d' * 64}", "/volumes/labelled"]
 
 
 def test_stack_route(web: tuple[TestClient, FakeEngine], monkeypatch: pytest.MonkeyPatch) -> None:
     client, _ = web
-    monkeypatch.setattr(service, "list_containers", lambda runtime: [])
+    found = SimpleNamespace(container=SimpleNamespace(list=lambda all: []))
+    monkeypatch.setattr(Runtime, "client", lambda self: found)
     assert client.post("/api/containers/stacks/blog/stop").status_code == 404
     assert client.post("/api/containers/stacks/blog/kill").status_code == 422
 

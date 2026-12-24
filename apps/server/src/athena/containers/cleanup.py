@@ -4,6 +4,8 @@ Read through the Engine API: its container list covers stopped containers too, w
 `network inspect` doesn't. Blocking: call from a worker thread.
 """
 
+import contextlib
+import re
 from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote
@@ -19,6 +21,8 @@ from athena.containers.service import (
 
 # The engine's own networks: it refuses to remove them.
 BUILTIN_NETWORKS = {"bridge", "host", "none", "podman"}
+# The name the engine makes up for a volume nobody named.
+ANONYMOUS = re.compile(r"[0-9a-f]{64}")
 
 
 class NetworkMemberOut(BaseModel):
@@ -166,6 +170,26 @@ def leftovers(engine: Engine, ref: str) -> LeftoversOut:
         volumes=sorted(volumes.difference(*(_volumes_of(c) for c in others))),
         networks=sorted(networks.difference(BUILTIN_NETWORKS, *(_networks_of(c) for c in others))),
     )
+
+
+def prune_volumes(engine: Engine) -> int:
+    """Remove unused anonymous volumes and return how many went.
+
+    Not the engine's own prune: Podman and Docker before 23 take named volumes too.
+    """
+    unused = quote('{"dangling":["true"]}', safe="")
+    reply = engine.request("GET", f"/volumes?filters={unused}") or {}
+    removed = 0
+    for volume in reply.get("Volumes") or []:
+        labels = volume.get("Labels") or {}
+        name = volume["Name"]
+        if "com.docker.volume.anonymous" not in labels and not ANONYMOUS.fullmatch(name):
+            continue
+        # One taken into use since the list is kept: the engine refuses.
+        with contextlib.suppress(EngineError):
+            engine.request("DELETE", f"/volumes/{quote(name, safe='')}")
+            removed += 1
+    return removed
 
 
 def list_images(engine: Engine) -> list[ImageOut]:

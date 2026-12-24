@@ -2,7 +2,7 @@
 
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel
 from python_on_whales import Container
@@ -16,6 +16,7 @@ _REF_RE = re.compile(CONTAINER_REF)
 
 PROJECT_LABEL = "com.docker.compose.project"
 SERVICE_LABEL = "com.docker.compose.service"
+DEPENDS_LABEL = "com.docker.compose.depends_on"
 
 Action = Literal["start", "stop", "restart", "pause", "unpause", "kill"]
 
@@ -287,17 +288,6 @@ def remove_volume(runtime: Runtime, ref: str) -> None:
         raise VolumeError(_message(exc)) from exc
 
 
-def prune_volumes(runtime: Runtime) -> int:
-    """Remove unused anonymous volumes and return how many went."""
-    try:
-        volumes = runtime.client().volume
-        before = len(volumes.list())
-        volumes.prune()
-        return max(0, before - len(volumes.list()))
-    except DockerException as exc:
-        raise VolumeError(_message(exc)) from exc
-
-
 class ContainerStatsOut(BaseModel):
     name: str
     cpu_percentage: float
@@ -310,25 +300,78 @@ class ContainerStatsOut(BaseModel):
     block_write: int
 
 
-def stack_containers(runtime: Runtime, project: str) -> list[ContainerOut]:
-    found = [c for c in list_containers(runtime) if c.project == project]
+class StackMember(NamedTuple):
+    container: ContainerOut
+    service: str
+    needs: dict[str, str]
+    """The services it depends on, each with compose's condition."""
+
+
+def stack_containers(runtime: Runtime, project: str) -> list[StackMember]:
+    """A compose project's containers, each after the ones it depends on."""
+    try:
+        found = [
+            c
+            for c in runtime.client().container.list(all=True)
+            if (c.config.labels or {}).get(PROJECT_LABEL) == project
+        ]
+    except DockerException as exc:
+        raise ContainerError(_message(exc)) from exc
     if not found:
         raise ContainerNotFoundError(f"No containers in the project {project!r}")
-    return found
+    members: list[StackMember] = []
+    for c in found:
+        labels = c.config.labels or {}
+        # "db:service_healthy:false,migrate:service_completed_successfully:false"
+        needs = dict(
+            [*entry.split(":"), "service_started"][:2]
+            for entry in labels.get(DEPENDS_LABEL, "").split(",")
+            if entry
+        )
+        members.append(StackMember(to_out(c), labels.get(SERVICE_LABEL, ""), needs))
+    return _dependencies_first(sorted(members, key=lambda m: m.container.name))
+
+
+def _dependencies_first(members: list[StackMember]) -> list[StackMember]:
+    ordered: list[StackMember] = []
+    waiting = list(members)
+    while waiting:
+        missing = {m.service for m in waiting}
+        ready = [m for m in waiting if not (m.needs.keys() - {m.service}) & missing]
+        # A cycle: compose refuses those, so any order will do.
+        ready = ready or waiting
+        ordered += ready
+        waiting = [m for m in waiting if m not in ready]
+    return ordered
 
 
 def stack_action(runtime: Runtime, project: str, action: Action) -> list[ContainerOut]:
-    """Start, stop or restart all containers of a compose project.
+    """Start, stop or restart all containers of a compose project, in dependency order.
 
     One that fails doesn't stop the others; the failures are reported together.
     """
+    members = stack_containers(runtime, project)
+    # A one-off task (a migration) has done its job: don't run it again.
+    once = {
+        service
+        for m in members
+        for service, condition in m.needs.items()
+        if condition == "service_completed_successfully"
+    }
     out: list[ContainerOut] = []
     failed: list[str] = []
-    for c in stack_containers(runtime, project):
+    for member in reversed(members) if action == "stop" else members:
+        c = member.container
+        if action != "stop" and member.service in once and c.state == "exited":
+            continue
+        # The engine refuses to start a paused container.
+        step: Action = "unpause" if action == "start" and c.state == "paused" else action
         try:
-            out.append(act(runtime, c.id, action))
+            out.append(act(runtime, c.id, step))
         except ContainerError as exc:
-            failed.append(f"{c.name}: {exc}")
+            # A `--rm` container is gone once stopped.
+            if not (action == "stop" and isinstance(exc, ContainerNotFoundError)):
+                failed.append(f"{c.name}: {exc}")
     if failed:
         raise ContainerError("; ".join(failed))
     return out

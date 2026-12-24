@@ -196,6 +196,7 @@ export function ImagesTable() {
       <JobDialog
         key={job?.id}
         job={job}
+        keepOpen
         onFinished={(ok) => {
           if (ok) setReference("")
           void load()

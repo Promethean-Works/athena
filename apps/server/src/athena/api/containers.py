@@ -194,8 +194,9 @@ async def delete_image(
     db: DbSession,
 ) -> None:
     _require_admin(user)
-    name = await _call(cleanup.remove_image, Engine(runtime), image_id)
-    audit.record(db, user.user.username, "container.image.delete", name)
+    # Recorded first: with several tags, some can go before one fails.
+    audit.record(db, user.user.username, "container.image.delete", image_id)
+    await _call(cleanup.remove_image, Engine(runtime), image_id)
 
 
 @router.post("/stacks/{project}/{action}", operation_id="actOnContainerStack")
@@ -209,7 +210,7 @@ async def act_on_stack(
 ) -> list[ContainerOut]:
     """Start, stop or restart every container of a compose project."""
     _require_admin(user)
-    for container in await _call(service.stack_containers, runtime, project):
+    for container, *_ in await _call(service.stack_containers, runtime, project):
         _refuse_if_busy(request, container.name, container.id)
     # Recorded first: some containers change even when others fail.
     audit.record(db, user.user.username, f"container.stack.{action}", project)
@@ -519,7 +520,7 @@ async def delete_container_volume(
 @router.post("/volumes/prune", operation_id="pruneContainerVolumes")
 async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSession) -> dict:
     _require_admin(user)
-    count = await _call(service.prune_volumes, runtime)
+    count = await _call(cleanup.prune_volumes, Engine(runtime))
     audit.record(db, user.user.username, "container.volume.prune", str(count))
     return {"removed": count}
 

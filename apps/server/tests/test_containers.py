@@ -399,13 +399,6 @@ def test_remove_volume_uses_the_library_arguments() -> None:
     volume.remove.assert_called_once_with("data")
 
 
-def test_prune_volumes_counts_what_was_removed() -> None:
-    runtime, _, volume = strict_runtime()
-    volume.list.side_effect = [["a", "b", "c"], ["a"]]
-    volume.prune.return_value = None
-    assert service.prune_volumes(runtime) == 2
-
-
 def test_volume_mountpoint_path_is_returned_as_text() -> None:
     runtime, _, volume = strict_runtime()
     found = SimpleNamespace(name="data", driver="local", mountpoint=Path("/v/data"), scope="local")
