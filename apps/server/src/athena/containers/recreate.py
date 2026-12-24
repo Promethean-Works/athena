@@ -152,7 +152,10 @@ def read_spec(engine: Engine, ref: str) -> ContainerSpec:
         if other["Id"] == data["Id"]:
             continue
         # Only inspect says who shares a PID or IPC namespace.
-        theirs = _inspect(engine, other["Id"])["HostConfig"]
+        try:
+            theirs = _inspect(engine, other["Id"])["HostConfig"]
+        except ContainerNotFoundError:
+            continue  # gone since the list, so it shares nothing
         if any(theirs.get(k) in refs for k in ("NetworkMode", "PidMode", "IpcMode")):
             user = other["Names"][0].lstrip("/")
             raise RecreateRefusedError(f"{user} shares {name}'s network or processes")
@@ -272,6 +275,7 @@ def recreate(
     image: str | None = None,
     log: Callable[[str], None] = lambda _: None,
     sleep: Callable[[float], None] = time.sleep,
+    change: Callable[[ContainerSpec], None] | None = None,
 ) -> str:
     """Replace a container with a new one with the same settings. Returns the new id.
 
@@ -279,6 +283,8 @@ def recreate(
     under its name, running if it was, and `ContainerError` is raised.
     """
     spec = read_spec(engine, ref)
+    if change:
+        change(spec)
     old = spec.id
     spare = f"{spec.name}-athena-old-{old[:6]}"
     new_id: str | None = None

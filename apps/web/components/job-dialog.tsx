@@ -29,11 +29,14 @@ export function JobDialog({
   job,
   onClose,
   onFinished,
+  keepOpen = false,
 }: {
   job: Job | null
   onClose: () => void
   /** Called once when the job ends, with whether it succeeded. */
   onFinished?: (succeeded: boolean) => void
+  /** Don't let the dialog be dismissed while the job is still running. */
+  keepOpen?: boolean
 }) {
   const { t } = useTranslation()
   const stream = useEventStream(job ? `/api/jobs/${job.id}/events` : null)
@@ -75,8 +78,14 @@ export function JobDialog({
   }
 
   return (
-    <Dialog open={job !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+    <Dialog
+      open={job !== null}
+      onOpenChange={(open) => !open && !(keepOpen && running) && onClose()}
+    >
+      <DialogContent
+        className="sm:max-w-2xl"
+        showCloseButton={!(keepOpen && running)}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             {running ? (
@@ -124,9 +133,11 @@ export function JobDialog({
               {t("job.cancel")}
             </Button>
           ) : null}
-          <Button variant={running ? "outline" : "default"} onClick={onClose}>
-            {t("close")}
-          </Button>
+          {keepOpen && running ? null : (
+            <Button variant={running ? "outline" : "default"} onClick={onClose}>
+              {t("close")}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -337,3 +337,4 @@ When you finish something, add one short bullet to the end of this file (what, t
 - Linux web UI no longer offers self-update when the service isn't root: it names `sudo athena update` (`fix/e2e-port`).
 - Container admin part 1: `recreate`/`update` keep every setting and volume, run as jobs, and restore the old container on failure.
 - Container admin part 2: detail page (`/containers/view`) with overview, live stats, log search and terminal; pause, resume and kill; search and filters on the list.
+- Container admin part 3: Settings tab (name, image, restart policy, user, env, labels, memory and CPU limits); only edited fields are applied.

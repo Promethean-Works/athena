@@ -361,3 +361,9 @@ def test_real_container_keeps_settings_and_data_and_rolls_back() -> None:
 def test_a_missing_cli_is_an_engine_error() -> None:
     with pytest.raises(EngineError, match="Couldn't talk"):
         Engine(Runtime("docker", ("athena-no-such-cli",))).request("GET", "/version")
+
+
+def test_a_container_that_exits_during_the_scan_is_skipped() -> None:
+    engine = FakeEngine(inspected())
+    engine.others = [{"Id": "gone", "Names": ["/short-lived"]}]  # listed, then removed
+    assert recreate.read_spec(engine, "web").name == "web"  # pyright: ignore[reportArgumentType]
