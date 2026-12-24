@@ -10,7 +10,7 @@ from typing import Any
 import httpx2
 import pytest
 
-from athena import self_update
+from athena import self_update, updates
 from athena.cli import main
 from athena.self_update import Options, Paths, ToolEnv, UpdateError
 from athena.service.plan import Run
@@ -115,6 +115,26 @@ def test_not_ready_says_why(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert "no release to go back to" in (
         self_update.not_ready_reason(tmp_path, uv="/bin/uv") or ""
     )
+
+
+def test_a_linux_service_without_root_updates_with_sudo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    unit = tmp_path / "athena.service"
+    unit.write_text("")
+    monkeypatch.setattr(self_update, "SYSTEMD_UNIT", unit)
+    monkeypatch.setattr(self_update.os, "geteuid", lambda: 1000, raising=False)
+    assert self_update.needs_sudo("linux")
+    assert not self_update.needs_sudo("darwin")
+    monkeypatch.setattr(self_update.os, "geteuid", lambda: 0, raising=False)
+    assert not self_update.needs_sudo("linux")
+
+    tools = tools_for(tmp_path)
+    monkeypatch.setattr(self_update, "tool_env", lambda: tools)
+    monkeypatch.setattr(self_update, "needs_sudo", lambda: True)
+    found = self_update.readiness(tmp_path, uv="/bin/uv")
+    assert found is not None and found[0] == "needs_privilege"
+    assert updates.upgrade_command() == "sudo athena update"
 
 
 # ---------------------------------------------------------------- download and verify

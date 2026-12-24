@@ -170,7 +170,7 @@ def check_off(http: str, port: int) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("step", choices=["on", "check", "off"])
-    p.add_argument("--url", default="http://localhost:8420", help="the HTTP address")
+    p.add_argument("--url", default="http://localhost:80", help="the HTTP address")
     p.add_argument("--https-port", type=int, default=8443)
     p.add_argument("--out", type=Path, default=Path("e2e-out"))
     a = p.parse_args()

@@ -67,7 +67,7 @@ class UpdateInfo(BaseModel):
     checked_at: datetime | None
     release_url: str | None
     command: str
-    """What to run on this host to upgrade: re-running the installer."""
+    """What to run on this host to upgrade: the installer again, or `sudo athena update`."""
 
 
 def parse_version(text: str) -> tuple[int, ...] | None:
@@ -86,6 +86,10 @@ def is_newer(latest: str, current: str) -> bool:
 
 
 def upgrade_command() -> str:
+    from athena import self_update  # it imports this module
+
+    if self_update.needs_sudo():
+        return "sudo athena update"
     return INSTALL_PS1 if current_os() == "windows" else INSTALL_SH
 
 

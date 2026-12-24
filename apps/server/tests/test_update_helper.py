@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -209,6 +210,23 @@ def test_a_failed_rollback_is_failed_and_still_tries_to_start(world: World) -> N
     # The fallback start ran: the service isn't left stopped.
     assert (world.dir / "started.txt").read_text() == "fallback-process"
     assert "installer" in (world.data / "logs" / "update.log").read_text()
+
+
+def test_a_restored_file_keeps_its_owner(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Root restores for a service that isn't root (Linux): the owner must not change."""
+    calls: list[tuple[str, int, int]] = []
+    monkeypatch.setattr(
+        os, "chown", lambda path, uid, gid: calls.append((Path(path).name, uid, gid)), raising=False
+    )
+    src, dst = world.updates / "saved.json", world.updates / "athena.json"
+    src.write_text("old")
+    dst.write_text("new")
+    owner = dst.stat()
+
+    Helper(world.plan(), out=io.StringIO()).restore([{"src": str(src), "dst": str(dst)}])
+
+    assert calls == [("athena.json.restore", owner.st_uid, owner.st_gid)]
+    assert dst.read_text() == "old"
 
 
 def test_a_changed_wheel_is_refused_before_anything_is_stopped(world: World) -> None:

@@ -18,7 +18,7 @@ def main() -> int:
     import argparse
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--url", default="http://localhost:8420")
+    ap.add_argument("--url", default="http://localhost:80")
     ap.add_argument("--out", type=Path, default=Path("e2e-out-packages"))
     ap.add_argument("--timeout", type=float, default=120)
     args = ap.parse_args()

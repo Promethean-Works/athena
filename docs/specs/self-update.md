@@ -20,7 +20,7 @@ New capability `self_update`, in the manifest like the others. It is **ready** w
 
 - Athena runs from a `uv tool` environment (the tool dir has `uv-receipt.toml` for `athena-server`, and `sys.executable` is inside it) and `uv` is found (the receipt's location, `PATH`, then `~/.local/bin`, `%USERPROFILE%\.local\bin`, Homebrew; launchd's `PATH` is minimal).
 - The process is the one the installed service runs (systemd unit active with our PID in its cgroup; `launchctl print` shows it; the Windows task's `pythonw.exe`). Without it, the **CLI** still works but ends with "restart Athena yourself", and the UI button is hidden ("Athena was started from a terminal").
-- The data dir and the tool dir are writable by the server's user (the systemd service runs as root, launchd and the task as the user, as the installers set them up).
+- The data dir and the tool dir are writable by the server's user (launchd and the task run as the user, as the installers set them up). On Linux the systemd service runs as the installing user, so it can't restart itself: `self_update` is `needs_privilege` and the UI names `sudo athena update`.
 
 Per OS, the swap uses what `athena service install` already does (`service/platforms.py`): systemd `stop`/`restart`, launchd `bootout` (with its wait) plus `bootstrap`, the Windows `schtasks /End` plus `WINDOWS_STOP_SERVER` plus `/Run`. Nothing branches on `sys.platform` in a router.
 
