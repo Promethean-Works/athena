@@ -64,7 +64,7 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         yield signed_in(c)
 
 
-def test_set_and_remove_app_tunnel_path(client: TestClient) -> None:
+def test_set_and_remove_app_caddy_path(client: TestClient) -> None:
     settings_file = client.app.state.settings_file
     db = Database(settings_file.path.parent / "athena.db")
 
@@ -74,14 +74,14 @@ def test_set_and_remove_app_tunnel_path(client: TestClient) -> None:
 
     res = client.put("/api/apps/home-assistant/tunnel-path", json={"path": "/home-assistant"})
     assert res.status_code == 200, res.text
-    assert res.json()["tunnel_path"] == "/home-assistant"
+    assert res.json()["caddy_path"] == "/home-assistant"
 
     res = client.put("/api/apps/home-assistant/tunnel-path", json={"path": None})
     assert res.status_code == 200, res.text
-    assert res.json()["tunnel_path"] is None
+    assert res.json()["caddy_path"] is None
 
 
-def test_app_tunnel_path_rejects_collisions(client: TestClient) -> None:
+def test_app_caddy_path_rejects_collisions(client: TestClient) -> None:
     settings_file = client.app.state.settings_file
     db = Database(settings_file.path.parent / "athena.db")
 
@@ -96,14 +96,14 @@ def test_app_tunnel_path_rejects_collisions(client: TestClient) -> None:
     assert res.status_code == 409, res.text
 
 
-def test_auto_assign_tunnel_path_for_compose_app(client: TestClient) -> None:
+def test_auto_assign_caddy_path_for_compose_app(client: TestClient) -> None:
     """Every new app (not just catalog apps) gets /apps/<name> auto-assigned."""
     res = client.post("/api/apps", json={"name": "transmission", "compose": COMPOSE})
     assert res.status_code == 202, res.text
     wait(client, res.json()["id"])
 
     app = client.get("/api/apps/transmission").json()
-    assert app["tunnel_path"] == "/apps/transmission"
+    assert app["caddy_path"] == "/apps/transmission"
 
 
 def test_auto_assign_skips_on_collision(client: TestClient) -> None:
@@ -112,13 +112,13 @@ def test_auto_assign_skips_on_collision(client: TestClient) -> None:
     db = Database(settings_file.path.parent / "athena.db")
     with Session(db.engine) as session:
         session.add(
-            App(name="other", source="compose", kind="compose", tunnel_path="/apps/transmission")
+            App(name="other", source="compose", kind="compose", caddy_path="/apps/transmission")
         )
         session.commit()
 
     client.post("/api/apps", json={"name": "transmission", "compose": COMPOSE})
     app = client.get("/api/apps/transmission").json()
-    assert app["tunnel_path"] is None
+    assert app["caddy_path"] is None
 
 
 def test_custom_app_create(client: TestClient) -> None:
@@ -136,7 +136,7 @@ def test_custom_app_create(client: TestClient) -> None:
     assert body["name"] == "home-assistant"
     assert body["source"] == "custom"
     assert body["kind"] == "command"
-    assert body["tunnel_path"] == "/home-assistant"
+    assert body["caddy_path"] == "/home-assistant"
     assert body["target"] == "http://localhost:8123"
 
     apps = client.get("/api/apps").json()

@@ -174,3 +174,40 @@ async def reset_caddyfile(request: Request, settings_file: SettingsStore) -> Cad
         await caddy.reload(routes, athena_path)
     content = caddy.read_caddyfile()
     return CaddyfileResponse(content=content, path=str(caddy.caddyfile_path()), custom=False)
+
+
+class _NoopJob:
+    async def log(self, msg: str) -> None:
+        pass
+
+
+@router.post("/restart", response_model=CaddyConfigResponse, dependencies=[require_admin])
+async def restart_caddy(request: Request, settings_file: SettingsStore) -> CaddyConfigResponse:
+    settings = caddy_mod.load(settings_file)
+    caddy = request.app.state.caddy_proxy
+    if caddy is None:
+        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
+        request.app.state.caddy_proxy = caddy
+    if caddy.status():
+        await caddy.stop()
+    routes, athena_path = build_routes(request.app, settings)
+    await caddy.start(_NoopJob(), routes, athena_path)
+    return CaddyConfigResponse(
+        ok=True,
+        settings=CaddySettingsOut(
+            enabled=settings.enabled,
+            athena_path=settings.athena_path,
+            listen_port=settings.listen_port,
+            paths=dict(settings.paths),
+            caddyfile_custom=settings.caddyfile_custom,
+        ),
+    )
+
+
+@router.get("/logs", dependencies=[require_admin])
+async def caddy_logs(request: Request) -> dict:
+    caddy = request.app.state.caddy_proxy
+    if caddy is None:
+        return {"lines": []}
+    proc = getattr(caddy, "_process", None)
+    return {"lines": list(getattr(proc, "lines", []) or [])}

@@ -85,7 +85,7 @@ def test_caddy_settings_save_and_public(client: TestClient) -> None:
 # ---------------------------------------------------------------- migration
 
 
-def test_migration_adds_tunnel_path(tmp_path: Path) -> None:
+def test_migration_adds_caddy_path(tmp_path: Path) -> None:
     # Simulate alembic upgrade to head then check the column exists.
     from alembic import command
 
@@ -100,7 +100,7 @@ def test_migration_adds_tunnel_path(tmp_path: Path) -> None:
     con = sqlite3.connect(str(db_path))
     cols = {row[1] for row in con.execute("PRAGMA table_info(apps)")}
     con.close()
-    assert "tunnel_path" in cols
+    assert "caddy_path" in cols
 
 
 # ---------------------------------------------------------------- Caddy lifecycle
@@ -168,8 +168,8 @@ def test_caddy_install_installed_via_install_flow(
     assert caddy.binary() is not None
 
 
-def test_caddy_build_routes_includes_app_tunnel_paths(client: TestClient) -> None:
-    """build_routes includes app tunnel_path entries from the DB."""
+def test_caddy_build_routes_includes_app_caddy_paths(client: TestClient) -> None:
+    """build_routes includes app caddy_path entries from the DB."""
     from sqlmodel import Session
 
     from athena.caddy import build_routes, load
@@ -180,7 +180,7 @@ def test_caddy_build_routes_includes_app_tunnel_paths(client: TestClient) -> Non
     db = Database(settings_file.path.parent / "athena.db")
     with Session(db.engine) as session:
         session.add(
-            App(name="jellyfin", source="compose", kind="compose", tunnel_path="/apps/jellyfin")
+            App(name="jellyfin", source="compose", kind="compose", caddy_path="/apps/jellyfin")
         )
         session.commit()
 

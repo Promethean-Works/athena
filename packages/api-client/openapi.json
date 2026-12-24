@@ -2083,7 +2083,7 @@
         "tags": [
           "apps"
         ],
-        "summary": "Set App Tunnel Path",
+        "summary": "Set App Caddy Path",
         "description": "Set or remove the tunnel path for an app (admin only).\n\nCollides with Athena's own path and other app paths are rejected with 409.",
         "operationId": "setAppTunnelPath",
         "parameters": [
@@ -3110,6 +3110,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CaddyfileResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/restart": {
+      "post": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Restart Caddy",
+        "operationId": "restart_caddy_api_caddy_restart_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyConfigResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/logs": {
+      "get": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Caddy Logs",
+        "operationId": "caddy_logs_api_caddy_logs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Caddy Logs Api Caddy Logs Get"
                 }
               }
             }
@@ -9247,7 +9291,7 @@
             ],
             "title": "Web Port"
           },
-          "tunnel_path": {
+          "caddy_path": {
             "anyOf": [
               {
                 "type": "string"
@@ -9256,7 +9300,7 @@
                 "type": "null"
               }
             ],
-            "title": "Tunnel Path"
+            "title": "Caddy Path"
           },
           "target": {
             "anyOf": [
@@ -9408,7 +9452,7 @@
             ],
             "title": "Web Port"
           },
-          "tunnel_path": {
+          "caddy_path": {
             "anyOf": [
               {
                 "type": "string"
@@ -9417,7 +9461,7 @@
                 "type": "null"
               }
             ],
-            "title": "Tunnel Path"
+            "title": "Caddy Path"
           },
           "target": {
             "anyOf": [
