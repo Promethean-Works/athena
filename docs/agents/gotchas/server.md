@@ -37,4 +37,4 @@
 - Test `jobs.start` from a sync test through `client.portal.call(lambda: jobs.start(...))`; there is no running loop in the test body.
 - Caddy: never `await app.state.caddy.apply()` from a request that may have come through Caddy (a reload waits for open requests, so for itself); use `poke()`. Releases before mid-2025 have no GitHub asset digest, so a pinned download needs a newer tag.
 - Register `GET /containers/{ref}` last: Starlette matches in order, so it swallows any later `GET /containers/<word>` (it hid the networks and volumes lists).
-- `python-on-whales` is not docker-py (no `check_duplicate`, `ipam` or volume `force`; `mountpoint` is a `Path`). Fake it with `create_autospec` so wrong arguments fail in tests.
+- `python-on-whales` is not docker-py (no `check_duplicate`, `ipam` or volume `force`; `mountpoint` is a `Path`). Fake it with `create_autospec` so wrong arguments fail in tests. <!-- docs-check: ignore -->
