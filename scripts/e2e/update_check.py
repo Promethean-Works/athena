@@ -409,7 +409,7 @@ def main() -> int:
     parser.add_argument("--wheel", type=Path, required=True, help="the built wheel (any version)")
     parser.add_argument("--athena", required=True, help="the installed `athena` command")
     parser.add_argument("--data-dir", type=Path, required=True)
-    parser.add_argument("--port", type=int, default=8420)
+    parser.add_argument("--port", type=int, default=80)
     parser.add_argument("--sudo", action="store_true", help="run `athena update` through sudo")
     parser.add_argument("--build-only", action="store_true", help="only build the variants")
     parser.add_argument("--out", type=Path, default=Path("dist") / "update-wheels")
