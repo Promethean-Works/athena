@@ -105,15 +105,24 @@ def _without_image_defaults(config: dict[str, Any], image: dict[str, Any]) -> No
     }
 
 
+def split_bind(bind: str) -> tuple[str, str, str]:
+    """(source, target, options) of "source:target[:options]".
+
+    A Windows source has its own colon ("C:\\data").
+    """
+    parts = bind.split(":")
+    options = ""
+    if len(parts) > 2 and not parts[-1].startswith("/"):
+        options = parts.pop()
+    return ":".join(parts[:-1]), parts[-1], options
+
+
 def _keep_volumes(host_config: dict[str, Any], mounts: list[dict[str, Any]]) -> None:
     """Name every volume, or anonymous ones would be replaced by new, empty volumes."""
     binds: list[str] = list(host_config.get("Binds") or [])
     covered: set[str] = set()
     for bind in binds:
-        # "source:target[:options]"; a Windows source has its own colon ("C:\\data").
-        parts = bind.split(":")
-        target = parts[-2] if len(parts) > 2 and not parts[-1].startswith("/") else parts[-1]
-        covered.add(posixpath.normpath(target))
+        covered.add(posixpath.normpath(split_bind(bind)[1]))
     by_target = {
         posixpath.normpath(m["Destination"]): m for m in mounts if m.get("Type") == "volume"
     }
@@ -125,6 +134,16 @@ def _keep_volumes(host_config: dict[str, Any], mounts: list[dict[str, Any]]) -> 
     for target, mount in by_target.items():
         if target not in covered:
             binds.append(f"{mount['Name']}:{target}" + ("" if mount.get("RW", True) else ":ro"))
+    # A folder inherited with --volumes-from is listed nowhere else.
+    if host_config.get("VolumesFrom"):
+        for mount in mounts:
+            target = posixpath.normpath(mount["Destination"])
+            if mount.get("Type") == "bind" and target not in covered:
+                options = [] if mount.get("RW", True) else ["ro"]
+                if mount.get("Propagation") not in (None, "", "rprivate"):
+                    options.append(mount["Propagation"])
+                suffix = f":{','.join(options)}" if options else ""
+                binds.append(f"{mount['Source']}:{target}{suffix}")
     host_config["Binds"] = binds
 
 

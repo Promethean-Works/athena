@@ -4315,6 +4315,14 @@ export interface components {
             memory: number;
             /** Cpus */
             cpus: number;
+            /** Ports */
+            ports: components["schemas"]["PortBinding"][];
+            /** Mounts */
+            mounts: components["schemas"]["Mount"][];
+            /** Dns */
+            dns: string[];
+            /** Network Mode */
+            network_mode: string;
         };
         /** ContainerSettingsIn */
         ContainerSettingsIn: {
@@ -4336,6 +4344,12 @@ export interface components {
             memory?: number | null;
             /** Cpus */
             cpus?: number | null;
+            /** Ports */
+            ports?: components["schemas"]["PortBinding"][] | null;
+            /** Mounts */
+            mounts?: components["schemas"]["Mount"][] | null;
+            /** Dns */
+            dns?: string[] | null;
         };
         /** ContainerSettingsOut */
         ContainerSettingsOut: {
@@ -5219,6 +5233,26 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** Mount */
+        Mount: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "bind" | "volume" | "tmpfs";
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * Read Only
+             * @default false
+             */
+            read_only: boolean;
+        };
         /** MountIn */
         MountIn: {
             /** Remote */
@@ -5645,6 +5679,27 @@ export interface components {
              * @default
              */
             active_form: string;
+        };
+        /** PortBinding */
+        PortBinding: {
+            /** Container Port */
+            container_port: number;
+            /**
+             * Protocol
+             * @default tcp
+             * @enum {string}
+             */
+            protocol: "tcp" | "udp" | "sctp";
+            /**
+             * Host Ip
+             * @default
+             */
+            host_ip: string;
+            /**
+             * Host Port
+             * @default
+             */
+            host_port: string;
         };
         /** PowerStatus */
         PowerStatus: {

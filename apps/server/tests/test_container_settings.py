@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -14,7 +15,7 @@ from pydantic import ValidationError
 from test_recreate import OLD, FakeEngine, inspected
 
 from athena.api import containers as api_containers
-from athena.containers import recreate, settings
+from athena.containers import recreate, service, settings
 from athena.containers.engine import Engine
 from athena.containers.runtime import Runtime, RuntimeUnavailableError, runtime_from
 from athena.platform.detect import detect
@@ -191,3 +192,181 @@ def test_bare_env_entries_and_other_docker_labels_survive() -> None:
     )
     assert spec.config["Env"] == ["UNSET_ME", "A="]
     assert spec.config["Labels"] == {"com.docker.desktop.x": "1"}
+
+
+# ---------------------------------------------------------------- ports, DNS and mounts
+
+
+def rich() -> dict[str, Any]:
+    data = inspected()
+    data["Config"]["Volumes"] = {"/anon": {}}
+    data["HostConfig"].update(
+        Binds=["/srv/site:/site:ro,z", "C:\\data:/win", "named:/data"],
+        Mounts=[
+            {"Type": "volume", "Source": "m", "Target": "/m", "VolumeOptions": {"Subpath": "a"}}
+        ],
+        Tmpfs={"/scratch": "size=64m"},
+        VolumesFrom=["other"],
+    )
+    data["Mounts"] = [{"Type": "volume", "Name": "f3a9", "Destination": "/anon", "RW": True}]
+    return data
+
+
+def test_read_lists_ports_and_every_kind_of_mount() -> None:
+    read = settings.read(spec_of(rich()))
+    assert [(p.container_port, p.protocol, p.host_port) for p in read.ports] == [
+        (80, "tcp", "8080")
+    ]
+    assert [(m.type, m.source, m.target, m.read_only) for m in read.mounts] == [
+        ("bind", "/srv/site", "/site", True),
+        ("bind", "C:\\data", "/win", False),
+        ("volume", "named", "/data", False),
+        ("volume", "f3a9", "/anon", False),
+        ("volume", "m", "/m", False),
+        ("tmpfs", "", "/scratch", False),
+    ]
+
+
+def test_unchanged_mounts_keep_their_options_and_removed_ones_stay_removed() -> None:
+    spec = spec_of(rich())
+    mounts = [m for m in settings.read(spec).mounts if m.target not in ("/anon", "/win")]
+    mounts.append(settings.Mount(type="bind", source="/srv/new", target="/new", read_only=True))
+    settings.apply(spec, settings.ContainerSettingsIn(mounts=mounts))
+    host = spec.host_config
+    assert host["Binds"] == ["/srv/site:/site:ro,z", "named:/data"]
+    assert host["Mounts"] == [
+        rich()["HostConfig"]["Mounts"][0],
+        {"Type": "bind", "Source": "/srv/new", "Target": "/new", "ReadOnly": True},
+    ]
+    assert host["Tmpfs"] == {"/scratch": "size=64m"}
+    assert spec.config["Volumes"] == {} and host["VolumesFrom"] is None
+
+
+def test_apply_ports_and_dns() -> None:
+    spec = spec_of(inspected())
+    ports = [settings.PortBinding(container_port=53, protocol="udp", host_ip="127.0.0.1")]
+    settings.apply(spec, settings.ContainerSettingsIn(ports=ports, dns=["1.1.1.1"]))
+    assert spec.host_config["PortBindings"] == {"53/udp": [{"HostIp": "127.0.0.1", "HostPort": ""}]}
+    assert "53/udp" in spec.config["ExposedPorts"]
+    assert spec.host_config["Dns"] == ["1.1.1.1"]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"ports": [{"container_port": 0}]},
+        {"ports": [{"container_port": 80, "host_port": "70000"}]},
+        {"ports": [{"container_port": 80, "host_ip": "nope"}]},
+        {"ports": [{"container_port": p, "host_port": "8080"} for p in (80, 81)]},
+        {"dns": ["example.org"]},
+        {"mounts": [{"type": "bind", "source": "relative", "target": "/x"}]},
+        {"mounts": [{"type": "volume", "source": "-x", "target": "/x"}]},
+        {"mounts": [{"type": "volume", "source": "v", "target": "/"}]},
+        {"mounts": [{"type": "volume", "source": "v", "target": t} for t in ("/x", "/x/")]},
+    ],
+)
+def test_invalid_network_and_storage_changes_are_rejected(bad: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        settings.ContainerSettingsIn(**bad)
+
+
+@pytest.mark.parametrize(("method"), ["post", "delete"])
+def test_compose_containers_keep_their_networks(
+    web: tuple[TestClient, FakeEngine], monkeypatch: pytest.MonkeyPatch, method: str
+) -> None:
+    client, _ = web
+    found = SimpleNamespace(project="blog", name="blog-web-1", id="abc")
+    monkeypatch.setattr(service, "get_container", lambda rt, ref: found)
+    response = getattr(client, method)("/api/containers/blog-web-1/networks/lan")
+    assert response.status_code == 409 and "blog" in response.json()["detail"]
+
+
+@pytest.mark.skipif(
+    _real_runtime() is None, reason="set ATHENA_DOCKER_TESTS=1 with a running engine"
+)
+def test_real_ports_and_mounts_change() -> None:
+    rt = _real_runtime()
+    assert rt is not None
+    engine = Engine(rt)
+    name = f"athena-test-{uuid.uuid4().hex[:8]}"
+
+    def docker(*args: str) -> str:
+        done = subprocess.run(rt.command(*args), check=True, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    volumes: list[str] = []
+    try:
+        docker(
+            "run",
+            "-d",
+            "--name",
+            name,
+            "-v",
+            "/anon",
+            "--tmpfs",
+            "/scratch",
+            "busybox:1.37",
+            "sleep",
+            "300",
+        )
+        volumes.append(docker("inspect", "-f", "{{(index .Mounts 0).Name}}", name))
+        docker("exec", name, "sh", "-c", "echo kept > /anon/file")
+
+        def change(wanted: settings.ContainerSettingsIn) -> settings.ContainerSettings:
+            recreate.recreate(engine, name, change=lambda s: settings.apply(s, wanted))
+            return settings.read(recreate.read_spec(engine, name))
+
+        mounts = settings.read(recreate.read_spec(engine, name)).mounts
+        named = settings.Mount(type="volume", source=f"{name}-v", target="/named", read_only=True)
+        volumes.append(named.source)
+        after = change(
+            settings.ContainerSettingsIn(
+                mounts=[*mounts, named],
+                ports=[settings.PortBinding(container_port=80, host_ip="127.0.0.1")],
+                dns=["1.1.1.1"],
+            )
+        )
+        assert {m.target for m in after.mounts} == {"/anon", "/scratch", "/named"}
+        assert docker("exec", name, "cat", "/anon/file") == "kept"
+        assert after.dns == ["1.1.1.1"] and after.ports[0].host_ip == "127.0.0.1"
+
+        after = change(
+            settings.ContainerSettingsIn(
+                mounts=[m for m in after.mounts if m.target != "/anon"], ports=[]
+            )
+        )
+        assert {m.target for m in after.mounts} == {"/scratch", "/named"}
+        assert after.ports == []
+    finally:
+        subprocess.run(rt.command("rm", "-f", name), capture_output=True)
+        subprocess.run(rt.command("volume", "rm", *volumes), capture_output=True)
+
+
+def test_folders_inherited_from_another_container_are_listed_and_kept() -> None:
+    data = inspected()
+    data["HostConfig"].update(Binds=None, VolumesFrom=["donor"])
+    data["Mounts"] = [
+        {"Type": "bind", "Source": "/srv/shared", "Destination": "/shared", "RW": False}
+    ]
+    spec = spec_of(data)
+    assert spec.host_config["Binds"] == ["/srv/shared:/shared:ro"]
+    assert [m.target for m in settings.read(spec).mounts] == ["/shared"]
+
+
+def test_toggling_read_only_keeps_the_other_options() -> None:
+    spec = spec_of(rich())
+    mounts = settings.read(spec).mounts
+    for m in mounts:
+        if m.target in ("/site", "/m", "/scratch"):
+            m.read_only = not m.read_only
+    settings.apply(spec, settings.ContainerSettingsIn(mounts=mounts))
+    host = spec.host_config
+    assert host["Binds"][0] == "/srv/site:/site:z"
+    assert host["Mounts"][0]["VolumeOptions"] == {"Subpath": "a"}
+    assert host["Mounts"][0]["ReadOnly"] is True
+    assert host["Tmpfs"] == {"/scratch": "size=64m,ro"}
+
+
+def test_a_shared_port_range_may_repeat() -> None:
+    ports = [{"container_port": p, "host_port": "8000-8005"} for p in (80, 81)]
+    assert settings.ContainerSettingsIn(ports=ports).ports

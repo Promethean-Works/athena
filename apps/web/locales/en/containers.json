@@ -116,7 +116,9 @@
     "terminalStopped": "Start the container to open a terminal in it.",
     "killTitle": "Kill {{name}}?",
     "killDescription": "It stops at once, without saving its work. Data it hasn't written yet can be lost.",
-    "settings": "Settings"
+    "settings": "Settings",
+    "network": "Network",
+    "storage": "Storage"
   },
   "settings": {
     "loadFailed": "Couldn't load the settings",
@@ -149,5 +151,51 @@
       "on-failure": "Only after a failure"
     },
     "invalidRows": "Give every row with a value a name, and use each name only once."
+  },
+  "network": {
+    "attached": "Networks",
+    "attachedHelp": "Connecting and disconnecting applies at once.",
+    "none": "Not connected to any network.",
+    "connect": "Connect",
+    "chooseNetwork": "Choose a network",
+    "disconnect": "Disconnect",
+    "disconnectFrom": "Disconnect from {{name}}",
+    "disconnectTitle": "Disconnect from {{name}}?",
+    "disconnectDescription": "Anything that reaches this container over that network stops working.",
+    "failed": "Couldn't change the networks",
+    "ports": "Published ports",
+    "noPorts": "Ports can't be published with the {{mode}} network.",
+    "hostIp": "Host address, row {{row}}",
+    "hostPort": "Host port, row {{row}}",
+    "containerPort": "Container port, row {{row}}",
+    "protocol": "Protocol, row {{row}}",
+    "anyAddress": "Any address",
+    "randomPort": "Random",
+    "portsHelp": "Host address, host port, container port and protocol.",
+    "removePort": "Remove port row {{row}}",
+    "invalidPorts": "Each row needs a container port from 1 to 65535. A host port is a number, a range like 8000-8005, or empty.",
+    "dns": "DNS servers",
+    "dnsHelp": "IP addresses separated by commas. Empty uses the engine's.",
+    "containerPlaceholder": "Container port"
+  },
+  "storage": {
+    "mounts": "Mounts",
+    "help": "A removed volume keeps its data; a tmpfs lives in memory. If the image expects data at a path, removing its mount creates a new, empty volume there.",
+    "type": "Type, row {{row}}",
+    "source": "Source, row {{row}}",
+    "target": "Path in container, row {{row}}",
+    "folder": "Host folder",
+    "volume": "Volume name",
+    "inMemory": "In memory",
+    "inContainer": "Path in container",
+    "readOnly": "Read-only",
+    "remove": "Remove mount row {{row}}",
+    "invalid": "Every mount needs a source (except tmpfs) and its own absolute path in the container.",
+    "types": {
+      "bind": "Folder",
+      "volume": "Volume",
+      "tmpfs": "tmpfs"
+    },
+    "bindWarning": "The container will be able to read the folders you mount, and change them unless read-only. That can give it control of this computer."
   }
 }

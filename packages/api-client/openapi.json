@@ -11381,6 +11381,31 @@
           "cpus": {
             "type": "number",
             "title": "Cpus"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/PortBinding"
+            },
+            "type": "array",
+            "title": "Ports"
+          },
+          "mounts": {
+            "items": {
+              "$ref": "#/components/schemas/Mount"
+            },
+            "type": "array",
+            "title": "Mounts"
+          },
+          "dns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dns"
+          },
+          "network_mode": {
+            "type": "string",
+            "title": "Network Mode"
           }
         },
         "type": "object",
@@ -11392,7 +11417,11 @@
           "env",
           "labels",
           "memory",
-          "cpus"
+          "cpus",
+          "ports",
+          "mounts",
+          "dns",
+          "network_mode"
         ],
         "title": "ContainerSettings"
       },
@@ -11505,6 +11534,48 @@
               }
             ],
             "title": "Cpus"
+          },
+          "ports": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PortBinding"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ports"
+          },
+          "mounts": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Mount"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mounts"
+          },
+          "dns": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dns"
           }
         },
         "type": "object",
@@ -13975,6 +14046,39 @@
         ],
         "title": "ModelsOut"
       },
+      "Mount": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "bind",
+              "volume",
+              "tmpfs"
+            ],
+            "title": "Type"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": ""
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "read_only": {
+            "type": "boolean",
+            "title": "Read Only",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "target"
+        ],
+        "title": "Mount"
+      },
       "MountIn": {
         "properties": {
           "remote": {
@@ -15053,6 +15157,42 @@
           "status"
         ],
         "title": "PlanStep"
+      },
+      "PortBinding": {
+        "properties": {
+          "container_port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Container Port"
+          },
+          "protocol": {
+            "type": "string",
+            "enum": [
+              "tcp",
+              "udp",
+              "sctp"
+            ],
+            "title": "Protocol",
+            "default": "tcp"
+          },
+          "host_ip": {
+            "type": "string",
+            "title": "Host Ip",
+            "default": ""
+          },
+          "host_port": {
+            "type": "string",
+            "pattern": "^(\\d{1,5}(-\\d{1,5})?)?$",
+            "title": "Host Port",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "container_port"
+        ],
+        "title": "PortBinding"
       },
       "PowerStatus": {
         "properties": {

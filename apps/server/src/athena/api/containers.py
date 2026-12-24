@@ -97,6 +97,17 @@ async def _not_recreating(ref: ContainerRef, request: Request, runtime: RuntimeD
 Idle = Depends(_not_recreating)
 
 
+async def _refuse_compose(runtime: Runtime, ref: str) -> None:
+    """The next `compose up` would undo a change made here."""
+    found = await _call(service.get_container, runtime, ref)
+    if found.project:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{found.name} belongs to the compose project {found.project}. Change it in the "
+            "app's compose file instead.",
+        )
+
+
 async def _call(fn, *args):
     """Run a blocking container call in a thread, mapping errors to HTTP."""
     try:
@@ -349,6 +360,7 @@ async def attach_container_network(
     db: DbSession,
 ) -> None:
     _require_admin(user)
+    await _refuse_compose(runtime, ref)
     await _call(service.attach_network, runtime, ref, name)
     audit.record(db, user.user.username, "container.network.attach", f"{ref}->{name}")
 
@@ -367,6 +379,7 @@ async def detach_container_network(
     db: DbSession,
 ) -> None:
     _require_admin(user)
+    await _refuse_compose(runtime, ref)
     await _call(service.detach_network, runtime, ref, name)
     audit.record(db, user.user.username, "container.network.detach", f"{ref}->{name}")
 
@@ -550,6 +563,11 @@ async def update_container_settings(
     fields = set(change.model_fields_set)
     if not fields:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Nothing to change")
+    mode = spec.host_config.get("NetworkMode") or ""
+    if change.ports and (mode in ("host", "none") or mode.startswith("container:")):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Ports can't be published with the {mode} network"
+        )
     if change.name:
         try:
             await asyncio.to_thread(engine.request, "GET", f"/containers/{change.name}/json")
