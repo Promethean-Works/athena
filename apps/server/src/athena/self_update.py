@@ -136,6 +136,19 @@ def writable(path: Path) -> bool:
     return os.access(path, os.W_OK) if path.exists() else os.access(path.parent, os.W_OK)
 
 
+def needs_sudo(platform: str | None = None) -> bool:
+    """Linux only: the system service is installed and this process isn't root, so it can't
+    stop or start it. An admin updates with `sudo athena update` instead."""
+    plat = platform or sys.platform
+    geteuid = getattr(os, "geteuid", None)
+    return (
+        plat.startswith("linux")
+        and geteuid is not None
+        and geteuid() != 0
+        and SYSTEMD_UNIT.exists()
+    )
+
+
 def readiness(data_dir: Path, *, uv: str | None = None) -> tuple[str, str] | None:
     """Why this host can't update itself, as (`unsupported` | `needs_privilege`, reason), or
     None when it can. Never raises."""
@@ -145,6 +158,11 @@ def readiness(data_dir: Path, *, uv: str | None = None) -> tuple[str, str] | Non
         return "unsupported", str(exc)
     if (uv or find_uv(tools)) is None:
         return "unsupported", "uv wasn't found. Re-run the installer to update."
+    if needs_sudo():
+        return (
+            "needs_privilege",
+            "Athena's service doesn't run as root, so it can't restart itself to update",
+        )
     if not writable(tools.tool_dir):
         return (
             "needs_privilege",

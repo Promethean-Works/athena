@@ -49,7 +49,7 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 
 ## Open questions
 
-- Linux web-UI update: since #440 the non-root service likely can't `systemctl stop` (not run), yet `self_update` says ready, so that E2E step should fail. Choose: installer privilege grant, or `needs_privilege` + `sudo athena update` (recommended). `sudo` updates also leave root-owned files.
+- None.
 
 ## Blockers
 

@@ -18,10 +18,10 @@ serves them as a fake GitHub release through ATHENA_UPDATE_CHECK_URL (for the CL
 3. Updating to D (wrong checksum) fails before anything is stopped: the running server's
    start time never changes (exit code 1).
 4. Updating to E from the running server (`POST /api/system/update`, as the Update button
-   will) starts the helper detached, so it survives the service stop (systemd-run on Linux,
-   a new session on macOS, a one-shot scheduled task on Windows, where the server runs under
+   will) starts the helper detached, so it survives the service stop (a new session on macOS, a one-shot scheduled task on Windows, where the server runs under
    `pythonw.exe`): the same port answers as E, the data is intact, nothing is left running and
-   no `WinError 6` shows in the logs.
+   no `WinError 6` shows in the logs. On Linux the service isn't root, so this step only checks
+   that the server says so and names `sudo athena update`.
 
 Wheel A must be what is installed first: run with `--build-only` (it prints the variants'
 paths), install A with `install.sh --wheel <A>`, then run the full check.
@@ -365,6 +365,12 @@ def server_update(args: argparse.Namespace, base: str, release: "Release") -> No
         "capabilities"
     ]
     capability = next(c for c in capabilities if c["id"] == "self_update")
+    if sys.platform.startswith("linux"):
+        # The service isn't root, so it can't restart itself: the UI names the command.
+        assert capability["status"] == "needs_privilege", f"self_update: {capability}"
+        info = api(base, "/api/system/update", cookie=cookie)[0]
+        assert info["command"] == "sudo athena update", info
+        return
     assert capability["status"] == "ready", f"self_update isn't ready: {capability}"
     before = health(base)
     assert before is not None
@@ -398,8 +404,6 @@ def server_update(args: argparse.Namespace, base: str, release: "Release") -> No
     started = [ln for ln in server_log.splitlines() if "update helper started" in ln]
     print(f"helper started by: {started[-1] if started else '(not logged)'}", flush=True)
     assert started, "the server never logged how it started the helper"
-    if sys.platform.startswith("linux"):
-        assert "systemd-run" in started[-1], "the helper must run as a transient unit on Linux"
     for name in ("update.log", "athena.log"):
         assert "WinError 6" not in read_log(args.data_dir, name), f"WinError 6 in {name}"
 
