@@ -977,7 +977,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Set App Tunnel Path
+         * Set App Caddy Path
          * @description Set or remove the tunnel path for an app (admin only).
          *
          *     Collides with Athena's own path and other app paths are rejected with 409.
@@ -1366,6 +1366,40 @@ export interface paths {
          * @description Discard the custom Caddyfile and regenerate from structured settings.
          */
         post: operations["reset_caddyfile_api_caddy_caddyfile_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/restart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restart Caddy */
+        post: operations["restart_caddy_api_caddy_restart_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Caddy Logs */
+        get: operations["caddy_logs_api_caddy_logs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8952,6 +8986,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaddyfileResponse"];
+                };
+            };
+        };
+    };
+    restart_caddy_api_caddy_restart_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaddyConfigResponse"];
+                };
+            };
+        };
+    };
+    caddy_logs_api_caddy_logs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
