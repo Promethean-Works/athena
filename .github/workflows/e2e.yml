@@ -116,6 +116,15 @@ jobs:
           name: wheel
           path: dist
 
+      # Hosted Windows runners ship IIS, which holds port 80 and answers 404 there.
+      - name: Free port 80 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Stop-Service W3SVC -Force -ErrorAction SilentlyContinue
+          Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "::warning::port 80 is still held by PID $($_.OwningProcess)" }
+
       # The installers run before setup-uv, so they install uv themselves like on a
       # user's machine.
       - name: Install (Linux)
@@ -190,6 +199,22 @@ jobs:
           "${athena[@]}" https off --data-dir "$data"
           restart
           step off
+
+      # Athena has no console under pythonw.exe: show what a silent failure leaves behind.
+      - name: Diagnose Windows
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          schtasks /Query /TN Athena /V /FO LIST
+          Get-Process python*, athena* -ErrorAction SilentlyContinue | Format-Table Id, Path
+          Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue | Format-Table LocalAddress, OwningProcess
+          Get-ChildItem -Recurse -Depth 2 (Join-Path $env:LOCALAPPDATA 'Athena\data') -ErrorAction SilentlyContinue | ForEach-Object FullName
+          $athena = Join-Path $env:LOCALAPPDATA 'Athena\app\bin\athena.exe'
+          $p = Start-Process $athena serve -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Start-Sleep 30
+          Write-Host "exited=$($p.HasExited) code=$($p.ExitCode)"
+          if (-not $p.HasExited) { taskkill /T /F /PID $p.Id }
+          Get-Content out.txt, err.txt -Tail 60
 
       - name: Collect server logs
         if: always()
@@ -355,6 +380,15 @@ jobs:
         shell: bash
         run: python3 scripts/e2e/update_check.py --wheel "$(ls dist/athena_server-*.whl)" --athena x --data-dir x --build-only
 
+      # Hosted Windows runners ship IIS, which holds port 80 and answers 404 there.
+      - name: Free port 80 (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Stop-Service W3SVC -Force -ErrorAction SilentlyContinue
+          Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue |
+            ForEach-Object { Write-Host "::warning::port 80 is still held by PID $($_.OwningProcess)" }
+
       - name: Install wheel A
         shell: bash
         run: |
@@ -374,6 +408,22 @@ jobs:
             Windows) args=(--athena "$LOCALAPPDATA/Athena/app/bin/athena.exe" --data-dir "$LOCALAPPDATA/Athena/data") ;;
           esac
           python3 scripts/e2e/update_check.py --wheel "$wheel" "${args[@]}"
+
+      # Athena has no console under pythonw.exe: show what a silent failure leaves behind.
+      - name: Diagnose Windows
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          schtasks /Query /TN Athena /V /FO LIST
+          Get-Process python*, athena* -ErrorAction SilentlyContinue | Format-Table Id, Path
+          Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue | Format-Table LocalAddress, OwningProcess
+          Get-ChildItem -Recurse -Depth 2 (Join-Path $env:LOCALAPPDATA 'Athena\data') -ErrorAction SilentlyContinue | ForEach-Object FullName
+          $athena = Join-Path $env:LOCALAPPDATA 'Athena\app\bin\athena.exe'
+          $p = Start-Process $athena serve -PassThru -NoNewWindow -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Start-Sleep 30
+          Write-Host "exited=$($p.HasExited) code=$($p.ExitCode)"
+          if (-not $p.HasExited) { taskkill /T /F /PID $p.Id }
+          Get-Content out.txt, err.txt -Tail 60
 
       - name: Collect logs
         if: always()

@@ -8,8 +8,9 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 
 ## In progress
 
+- E2E on `main` (`fix/e2e-port`): PR open. Next: read its E2E run; the Windows "Diagnose Windows" step shows why Athena logs nothing there.
 - Container admin (`docs/specs/container-admin.md`): spec needs a yes; `recreate`/`update` still drop mounts.
-- Caddy, apps under `/apps/<name>/` (`fix/caddy-app-paths`): PR open. Not verified: Linux, Windows (no admin socket: changes restart Caddy), a real tunnel through it, a WebSocket-heavy store app. Known gaps: on Windows a killed Athena leaves Caddy holding the port; a newer pinned Caddy version is not installed over an old one. Follow-up: translate the new `caddy` strings. Failing on `main` on this Mac too: `test_ctrl_c_interrupts_like_a_real_terminal`, `test_a_readable_data_folder_is_warned_about_not_changed`.
+- Caddy (#473) not verified: Linux, Windows, a real tunnel, WebSocket apps. Follow-up: translate `caddy` strings.
 - Pentest pass 2 (jobs, headers, automation): PR open. Next: back up `users/`. Untested: backup/restore, update, HTTPS, tunnels, rclone.
 - Multi-user (`docs/specs/multi-user.md`): follow-up: user assistant.
 - Onboarding wizard: built; see HISTORY for what is unverified.
@@ -18,7 +19,6 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 - Self-update (`docs/specs/self-update.md`): all 4 parts done (part 4: backup first + interrupted banner). Not verified: Fedora, hand failure cases, real UI update (E2E smoke), real backup-then-update. Follow-up: CLI backup step and `--no-backup`.
 - Backup (`docs/specs/backup.md`): parts 1–5 done. Not run against real runtime/volumes.
 - HTTPS (`docs/specs/https.md`): all 4 parts done (#192, #196, #199, #203). Not verified: real Let's Encrypt/Cloudflare, trusting CA on real devices. Renewal/error live in memory only (restart forgets). Follow-up: own-certificate upload.
-- Settings file (`docs/specs/settings-file.md`): **all 3 parts done** (#204, #209, #210).
 - Agent orchestration (`docs/specs/agent-orchestration.md`): parts 1–3 done (#270, #272, #275). Next: acceptance trial with real issues.
 - Windows E2E flake: `GET /api/containers` sometimes 500s under the service (`WinError 6`, see gotchas/windows.md).
 - M7 D stage 2 follow-ups: nest delegate tool calls; warn on small Ollama context; phone waiting-question card below the plan bar.
@@ -49,9 +49,8 @@ Later ideas (no milestone yet) are in `docs/design/milestones.md` → Backlog.
 
 ## Open questions
 
-- None.
+- Linux web-UI update: since #440 the non-root service likely can't `systemctl stop` (not run), yet `self_update` says ready, so that E2E step should fail. Choose: installer privilege grant, or `needs_privilege` + `sudo athena update` (recommended). `sudo` updates also leave root-owned files.
 
 ## Blockers
 
 - None. The first release (release-please PR #3, `RELEASE_PLEASE_TOKEN` is set) is on hold: the maintainer merges it once every Must item in `docs/plans/release-0.1.0.md` is ticked. Agents: don't merge it or turn on its auto-merge
-

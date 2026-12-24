@@ -171,8 +171,16 @@ class Helper:
             if dst.name == "athena.db":  # a stale WAL would be replayed over the old database
                 for suffix in ("-wal", "-shm"):
                     Path(str(dst) + suffix).unlink(missing_ok=True)
+            # On Linux the helper runs as root and the service doesn't: keep the owner,
+            # or the old version can't read what was restored and never starts.
+            owner = (dst if dst.exists() else dst.parent).stat()
             tmp = dst.with_name(dst.name + ".restore")
             shutil.copy2(src, tmp)
+            if hasattr(os, "chown"):
+                try:
+                    os.chown(tmp, owner.st_uid, owner.st_gid)
+                except OSError as exc:
+                    self.say(f"Couldn't keep the owner of {dst.name}: {exc}")
             os.replace(tmp, dst)
             self.say(f"Restored {dst.name}")
 
