@@ -444,7 +444,11 @@ export interface paths {
         /** List Containers */
         get: operations["listContainers"];
         put?: never;
-        post?: never;
+        /**
+         * Create Container
+         * @description Create a container, pulling its image if needed. Follow the job.
+         */
+        post: operations["createContainer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -804,23 +808,6 @@ export interface paths {
         put?: never;
         /** Prune Container Volumes */
         post: operations["pruneContainerVolumes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/containers/run": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Run Container Route */
-        post: operations["runContainer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4324,12 +4311,11 @@ export interface components {
             /** Network Mode */
             network_mode: string;
         };
-        /** ContainerSettingsIn */
+        /**
+         * ContainerSettingsIn
+         * @description Changes to a container. What's left out stays as it is.
+         */
         ContainerSettingsIn: {
-            /** Name */
-            name?: string | null;
-            /** Image */
-            image?: string | null;
             /** Restart Policy */
             restart_policy?: ("no" | "always" | "unless-stopped" | "on-failure") | null;
             /** User */
@@ -4350,6 +4336,10 @@ export interface components {
             mounts?: components["schemas"]["Mount"][] | null;
             /** Dns */
             dns?: string[] | null;
+            /** Name */
+            name?: string | null;
+            /** Image */
+            image?: string | null;
         };
         /** ContainerSettingsOut */
         ContainerSettingsOut: {
@@ -4453,6 +4443,43 @@ export interface components {
             service: string;
             /** Warnings */
             warnings: string[];
+        };
+        /** CreateContainerIn */
+        CreateContainerIn: {
+            /** Restart Policy */
+            restart_policy?: ("no" | "always" | "unless-stopped" | "on-failure") | null;
+            /** User */
+            user?: string | null;
+            /** Env */
+            env?: components["schemas"]["EnvVar"][] | null;
+            /** Labels */
+            labels?: {
+                [key: string]: string;
+            } | null;
+            /** Memory */
+            memory?: number | null;
+            /** Cpus */
+            cpus?: number | null;
+            /** Ports */
+            ports?: components["schemas"]["PortBinding"][] | null;
+            /** Mounts */
+            mounts?: components["schemas"]["Mount"][] | null;
+            /** Dns */
+            dns?: string[] | null;
+            /** Name */
+            name: string;
+            /** Image */
+            image: string;
+            /**
+             * Network
+             * @default bridge
+             */
+            network: string;
+            /**
+             * Start
+             * @default true
+             */
+            start: boolean;
         };
         /** CreateSessionIn */
         CreateSessionIn: {
@@ -6040,23 +6067,6 @@ export interface components {
              */
             keep_monthly: number;
         };
-        /** RunContainerIn */
-        RunContainerIn: {
-            /** Image */
-            image: string;
-            /** Name */
-            name?: string | null;
-            /** Ports */
-            ports?: {
-                [key: string]: string;
-            } | null;
-            /** Env */
-            env?: {
-                [key: string]: string;
-            } | null;
-            /** Networks */
-            networks?: string[] | null;
-        };
         /** RuntimeInstallIn */
         RuntimeInstallIn: {
             /** Id */
@@ -7527,6 +7537,39 @@ export interface operations {
             };
         };
     };
+    createContainer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateContainerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     listContainerStats: {
         parameters: {
             query?: never;
@@ -8227,39 +8270,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    runContainer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RunContainerIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ContainerOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

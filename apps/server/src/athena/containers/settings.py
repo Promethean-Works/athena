@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal, Self
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from athena.containers.recreate import ContainerSpec, split_bind
-from athena.containers.service import CONTAINER_REF, VOLUME_REF
+from athena.containers.service import CONTAINER_REF, NETWORK_REF, VOLUME_REF
 
 # No leading "-": the image reaches `docker pull` as an argument.
 IMAGE_REF = r"^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
@@ -103,9 +103,13 @@ class ContainerSettingsOut(BaseModel):
     settings: ContainerSettings | None = None
 
 
-class ContainerSettingsIn(BaseModel):
-    name: Annotated[str, Field(pattern=CONTAINER_REF, min_length=2)] | None = None
-    image: Annotated[str, Field(pattern=IMAGE_REF)] | None = None
+ContainerName = Annotated[str, Field(pattern=CONTAINER_REF, min_length=2)]
+ImageRef = Annotated[str, Field(pattern=IMAGE_REF)]
+
+
+class _Options(BaseModel):
+    """What a new container and a changed one can both set."""
+
     restart_policy: RestartPolicy | None = None
     user: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.:-]*$", max_length=256)] | None = None
     env: list[EnvVar] | None = None
@@ -167,6 +171,43 @@ class ContainerSettingsIn(BaseModel):
         if memory and memory < MIN_MEMORY:
             raise ValueError("The memory limit must be at least 6 MB, or 0 for none")
         return memory
+
+
+class ContainerSettingsIn(_Options):
+    """Changes to a container. What's left out stays as it is."""
+
+    name: ContainerName | None = None
+    image: ImageRef | None = None
+
+
+class CreateContainerIn(_Options):
+    name: ContainerName
+    image: ImageRef
+    network: Annotated[str, Field(pattern=NETWORK_REF, max_length=255)] = "bridge"
+    start: bool = True
+
+    @model_validator(mode="after")
+    def _ports_need_a_network(self) -> Self:
+        if self.ports and self.network in ("host", "none"):
+            raise ValueError(f"Ports can't be published with the {self.network} network")
+        return self
+
+
+def new_spec(wanted: CreateContainerIn) -> ContainerSpec:
+    """The spec of a container that doesn't exist yet."""
+    networks = {} if wanted.network in ("host", "none") else {wanted.network: {}}
+    spec = ContainerSpec(
+        id="",
+        name=wanted.name,
+        image=wanted.image,
+        config={},
+        host_config={"NetworkMode": wanted.network},
+        networks=networks,
+        running=wanted.start,
+        platform="",
+    )
+    apply(spec, wanted)
+    return spec
 
 
 def _read_ports(host: dict[str, Any]) -> list[PortBinding]:
@@ -307,7 +348,7 @@ def restart_policy(name: str) -> dict[str, object]:
     return {"Name": name, "MaximumRetryCount": 0}
 
 
-def apply(spec: ContainerSpec, change: ContainerSettingsIn) -> None:
+def apply(spec: ContainerSpec, change: ContainerSettingsIn | CreateContainerIn) -> None:
     """Write the changed fields into the spec. The name and image are handled by the caller."""
     config, host = spec.config, spec.host_config
     if change.restart_policy is not None:

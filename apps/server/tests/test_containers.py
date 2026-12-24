@@ -260,38 +260,12 @@ def test_get_container_stats(api: TestClient, monkeypatch: pytest.MonkeyPatch) -
     assert res.json()[0]["name"] == "web"
 
 
-def test_run_container(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    def fake_run(
-        rt: Runtime,
-        image: str,
-        name: str | None = None,
-        ports: dict[str, str] | None = None,
-        env: dict[str, str] | None = None,
-        networks: list[str] | None = None,
-        detach: bool = True,
-    ) -> ContainerOut:
-        assert image == "nginx:1.29"
-        assert name == "web"
-        return SAMPLE
-
-    monkeypatch.setattr(service, "run_container", fake_run)
-    res = api.post("/api/containers/run", json={"image": "nginx:1.29", "name": "web"})
-    assert res.status_code == 201
-    assert res.json()["name"] == "web"
-    app = api.app
-    with app.state.db.engine.connect() as conn:
-        row = conn.exec_driver_sql(
-            "SELECT username, action, target FROM audit_log WHERE action='container.run'"
-        ).one()
-    assert tuple(row) == ("admin", "container.run", "web")
-
-
 def test_container_routes_need_admin(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(service, "run_container", lambda *a, **k: SAMPLE)
     client = signed_in(TestClient(make_app(tmp_path)))
     with client.app.state.db.engine.begin() as conn:
         conn.exec_driver_sql("UPDATE users SET is_admin = 0")
-    assert client.post("/api/containers/run", json={"image": "nginx"}).status_code == 403
+    body = {"name": "web", "image": "nginx"}
+    assert client.post("/api/containers", json=body).status_code == 403
 
 
 def test_download_container_logs(api: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:

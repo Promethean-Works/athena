@@ -339,3 +339,4 @@ When you finish something, add one short bullet to the end of this file (what, t
 - Container admin part 2: detail page (`/containers/view`) with overview, live stats, log search and terminal; pause, resume and kill; search and filters on the list.
 - Container admin part 3: Settings tab (name, image, restart policy, user, env, labels, memory and CPU limits); only edited fields are applied.
 - Container admin part 4: Network tab (connect, disconnect, ports, DNS) and Storage tab (folder, volume and tmpfs mounts, read-only).
+- Container admin part 5: create a container from a form (`POST /api/containers`, replaces the unused `/run`), with links to the compose / `docker run` import.

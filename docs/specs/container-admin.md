@@ -1,6 +1,6 @@
 # Spec: Container admin (Cosmos-style)
 
-**Status:** Approved (2026-12-24); parts 1–4 done · **Milestone:** new · **Design:** `docs/design/apps.md`
+**Status:** Approved (2026-12-24); parts 1–5 done · **Milestone:** new · **Design:** `docs/design/apps.md`
 
 ## Goal
 

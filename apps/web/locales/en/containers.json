@@ -197,5 +197,16 @@
       "tmpfs": "tmpfs"
     },
     "bindWarning": "The container will be able to read the folders you mount, and change them unless read-only. That can give it control of this computer."
+  },
+  "new": {
+    "title": "New container",
+    "import": "Import compose or docker run",
+    "imageHelp": "Downloaded first if it isn't on this computer.",
+    "network": "Network",
+    "start": "Start it once created",
+    "create": "Create",
+    "confirmTitle": "Create {{name}}?",
+    "failed": "Couldn't create the container",
+    "hostWarning": "On the host network it can reach everything this computer can, including services that only listen locally."
   }
 }

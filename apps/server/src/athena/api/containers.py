@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -69,6 +70,8 @@ async def get_runtime(request: Request) -> Runtime:
 
 RuntimeDep = Annotated[Runtime, Depends(get_runtime)]
 
+SHORT_ID = re.compile(r"[0-9a-f]{12,}")
+
 
 def _refuse_if_busy(request: Request, *refs: str) -> None:
     """409 while a recreate is running on any of these names or ids (full or short)."""
@@ -78,7 +81,8 @@ def _refuse_if_busy(request: Request, *refs: str) -> None:
         if running is None or running.status != "running":
             continue
         for ref in refs:
-            if key == ref or (len(ref) >= 12 and key.startswith(ref)):
+            # Only an id can be shortened: a name matches whole.
+            if key == ref or (SHORT_ID.fullmatch(ref) and key.startswith(ref)):
                 raise HTTPException(
                     status.HTTP_409_CONFLICT, f"Busy: {running.title}. Wait for it."
                 )
@@ -429,35 +433,6 @@ async def prune_container_volumes(runtime: RuntimeDep, user: Authed, db: DbSessi
     return {"removed": count}
 
 
-# ---------------------------------------------------------------- run
-
-
-class RunContainerIn(BaseModel):
-    image: str
-    name: str | None = None
-    ports: dict[str, str] | None = None
-    env: dict[str, str] | None = None
-    networks: list[str] | None = None
-
-
-@router.post("/run", operation_id="runContainer", status_code=status.HTTP_201_CREATED)
-async def run_container_route(
-    body: RunContainerIn, runtime: RuntimeDep, user: Authed, db: DbSession
-) -> ContainerOut:
-    _require_admin(user)
-    result = await _call(
-        service.run_container,
-        runtime,
-        body.image,
-        body.name,
-        body.ports,
-        body.env,
-        body.networks,
-    )
-    audit.record(db, user.user.username, "container.run", result.name)
-    return result
-
-
 # ---------------------------------------------------------------- recreate and update
 
 
@@ -476,12 +451,14 @@ def _start_job(
     detail: str | None = None,
 ) -> JobOut:
     """Start a job that changes this container; only one runs per container."""
-    _refuse_if_busy(request, spec.name, spec.id)
+    # A container that's still to be created has no id yet.
+    refs = [ref for ref in (spec.name, spec.id) if ref]
+    _refuse_if_busy(request, *refs)
     jobs: JobManager = request.app.state.jobs
     job = jobs.start(f"{title} {spec.name}", body)
     # By name and by id: while the job runs, the old container has a spare name.
     busy: dict[str, str] = request.app.state.container_jobs
-    busy[spec.name] = busy[spec.id] = job.id
+    busy.update(dict.fromkeys(refs, job.id))
     audit.record(db, user.user.username, f"container.{action}", spec.name, detail)
     return job.out()
 
@@ -523,6 +500,43 @@ async def _recreate_job(
         await _pull_and_recreate(job, runtime, spec, image or spec.image, action == "update")
 
     return _start_job(request, spec, action.capitalize(), action, body, user, db)
+
+
+async def _require_free_name(engine: Engine, name: str) -> None:
+    try:
+        await asyncio.to_thread(engine.request, "GET", f"/containers/{name}/json")
+    except EngineError as exc:
+        if exc.status != 404:
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    else:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"A container named {name} already exists")
+
+
+@router.post("", operation_id="createContainer", status_code=status.HTTP_202_ACCEPTED)
+async def create_container(
+    body: container_settings.CreateContainerIn,
+    request: Request,
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> JobOut:
+    """Create a container, pulling its image if needed. Follow the job."""
+    _require_admin(user)
+    engine = Engine(runtime)
+    await _require_free_name(engine, body.name)
+    spec = container_settings.new_spec(body)
+
+    async def run(job: Job) -> None:
+        if not await asyncio.to_thread(recreate.image_exists, engine, spec.image):
+            await run_or_fail(job, runtime.command("pull", spec.image), f"Pulling {spec.image}")
+        loop = asyncio.get_running_loop()
+
+        def log(line: str) -> None:
+            asyncio.run_coroutine_threadsafe(job.log(line), loop).result()
+
+        await asyncio.to_thread(recreate.create, engine, spec, log)
+
+    return _start_job(request, spec, "Create", "create", run, user, db, spec.image)
 
 
 @router.get("/{ref}/settings", operation_id="getContainerSettings")
@@ -569,15 +583,7 @@ async def update_container_settings(
             status.HTTP_409_CONFLICT, f"Ports can't be published with the {mode} network"
         )
     if change.name:
-        try:
-            await asyncio.to_thread(engine.request, "GET", f"/containers/{change.name}/json")
-        except EngineError as exc:
-            if exc.status != 404:
-                raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
-        else:
-            raise HTTPException(
-                status.HTTP_409_CONFLICT, f"A container named {change.name} already exists"
-            )
+        await _require_free_name(engine, change.name)
 
     async def apply(job: Job) -> None:
         target = spec.id

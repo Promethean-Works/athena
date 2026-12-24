@@ -40,7 +40,7 @@ import { ApplyForm, SettingsGate } from "@/components/containers/settings-gate"
 
 type Settings = Schemas["ContainerSettings"]
 type Change = Schemas["ContainerSettingsIn"]
-type Row = {
+export type PortRow = {
   host_ip: string
   host_port: string
   container_port: string
@@ -230,42 +230,26 @@ function PortsForm({
   onSave: (change: Change) => void
 }) {
   const { t } = useTranslation("containers")
-  const savedRows: Row[] = saved.ports.map((p) => ({
+  const savedRows: PortRow[] = saved.ports.map((p) => ({
     host_ip: p.host_ip ?? "",
     host_port: p.host_port ?? "",
     container_port: String(p.container_port),
     protocol: p.protocol ?? "tcp",
   }))
   const savedDns = saved.dns.join(", ")
-  const [rows, setRows] = React.useState<Row[]>(savedRows)
+  const [rows, setRows] = React.useState<PortRow[]>(savedRows)
   const [dns, setDns] = React.useState(savedDns)
 
   const mode = saved.network_mode
   const noPorts =
     mode === "host" || mode === "none" || mode.startsWith("container:")
-  const invalid = rows.some((r) => {
-    const port = Number(r.container_port)
-    return (
-      !Number.isInteger(port) ||
-      port < 1 ||
-      port > 65535 ||
-      !/^(\d{1,5}(-\d{1,5})?)?$/.test(r.host_port.trim())
-    )
-  })
+  const invalid = invalidPorts(rows)
 
   const change: Change = {}
   if (JSON.stringify(rows) !== JSON.stringify(savedRows)) {
-    change.ports = rows.map((r) => ({
-      ...r,
-      host_ip: r.host_ip.trim(),
-      host_port: r.host_port.trim(),
-      container_port: Number(r.container_port),
-    }))
+    change.ports = toBindings(rows)
   }
   if (dns !== savedDns) change.dns = dns.split(/[\s,]+/).filter(Boolean)
-
-  const set = (i: number, patch: Partial<Row>) =>
-    setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
 
   return (
     <ApplyForm
@@ -275,96 +259,11 @@ function PortsForm({
       onApply={() => onSave(change)}
     >
       <FieldGroup>
-        <FieldSet>
-          <FieldLegend variant="label">{t("network.ports")}</FieldLegend>
-          <FieldDescription>
-            {noPorts ? t("network.noPorts", { mode }) : t("network.portsHelp")}
-          </FieldDescription>
-          {rows.map((row, i) => (
-            <div
-              key={i}
-              className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_6rem_auto]"
-            >
-              <Input
-                className="col-span-3 sm:col-span-1"
-                aria-label={t("network.hostIp", { row: i + 1 })}
-                placeholder={t("network.anyAddress")}
-                value={row.host_ip}
-                onChange={(e) => set(i, { host_ip: e.target.value })}
-              />
-              <Input
-                aria-label={t("network.hostPort", { row: i + 1 })}
-                inputMode="numeric"
-                placeholder={t("network.randomPort")}
-                value={row.host_port}
-                onChange={(e) => set(i, { host_port: e.target.value })}
-              />
-              <Input
-                aria-label={t("network.containerPort", { row: i + 1 })}
-                placeholder={t("network.containerPlaceholder")}
-                inputMode="numeric"
-                value={row.container_port}
-                onChange={(e) => set(i, { container_port: e.target.value })}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="sm:order-last"
-                aria-label={t("network.removePort", { row: i + 1 })}
-                onClick={() => setRows(rows.filter((_, j) => j !== i))}
-              >
-                <Trash2Icon />
-              </Button>
-              <Select
-                items={PROTOCOLS.map((value) => ({ value, label: value }))}
-                value={row.protocol}
-                onValueChange={(v) =>
-                  v && set(i, { protocol: v as Row["protocol"] })
-                }
-              >
-                <SelectTrigger
-                  className="col-span-3 w-full sm:col-span-1"
-                  aria-label={t("network.protocol", { row: i + 1 })}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {PROTOCOLS.map((value) => (
-                      <SelectItem key={value} value={value}>
-                        {value}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-          ))}
-          {invalid && <FieldError>{t("network.invalidPorts")}</FieldError>}
-          {!noPorts && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="self-start"
-              onClick={() =>
-                setRows([
-                  ...rows,
-                  {
-                    host_ip: "",
-                    host_port: "",
-                    container_port: "",
-                    protocol: "tcp",
-                  },
-                ])
-              }
-            >
-              <PlusIcon />
-              {t("settings.addRow")}
-            </Button>
-          )}
-        </FieldSet>
+        <PortsEditor
+          rows={rows}
+          onChange={setRows}
+          noPortsMode={noPorts ? mode : null}
+        />
         <Field>
           <FieldLabel htmlFor="c-dns">{t("network.dns")}</FieldLabel>
           <Input
@@ -376,5 +275,141 @@ function PortsForm({
         </Field>
       </FieldGroup>
     </ApplyForm>
+  )
+}
+
+export function invalidPorts(rows: PortRow[]) {
+  const outOfRange = (value: string) =>
+    Number(value) < 1 || Number(value) > 65535
+  return rows.some((r) => {
+    const host = r.host_port.trim()
+    return (
+      !Number.isInteger(Number(r.container_port)) ||
+      outOfRange(r.container_port) ||
+      !/^(\d{1,5}(-\d{1,5})?)?$/.test(host) ||
+      (host !== "" && host.split("-").some(outOfRange))
+    )
+  })
+}
+
+export function toBindings(rows: PortRow[]) {
+  return rows.map((r) => ({
+    ...r,
+    host_ip: r.host_ip.trim(),
+    host_port: r.host_port.trim(),
+    container_port: Number(r.container_port),
+  }))
+}
+
+export function PortsEditor({
+  rows,
+  onChange,
+  noPortsMode,
+}: {
+  rows: PortRow[]
+  onChange: (rows: PortRow[]) => void
+  /** The network mode that rules ports out, if it does. */
+  noPortsMode: string | null
+}) {
+  const { t } = useTranslation("containers")
+  const invalid = invalidPorts(rows)
+  const set = (i: number, patch: Partial<PortRow>) =>
+    onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+
+  return (
+    <FieldSet>
+      <FieldLegend variant="label">{t("network.ports")}</FieldLegend>
+      <FieldDescription>
+        {noPortsMode
+          ? t("network.noPorts", { mode: noPortsMode })
+          : t("network.portsHelp")}
+      </FieldDescription>
+      {rows.map((row, i) => (
+        <div
+          key={i}
+          className="grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[2fr_1fr_1fr_6rem_auto]"
+        >
+          <Input
+            className="col-span-3 sm:col-span-1"
+            aria-label={t("network.hostIp", { row: i + 1 })}
+            placeholder={t("network.anyAddress")}
+            value={row.host_ip}
+            onChange={(e) => set(i, { host_ip: e.target.value })}
+          />
+          <Input
+            aria-label={t("network.hostPort", { row: i + 1 })}
+            inputMode="numeric"
+            placeholder={t("network.randomPort")}
+            value={row.host_port}
+            onChange={(e) => set(i, { host_port: e.target.value })}
+          />
+          <Input
+            aria-label={t("network.containerPort", { row: i + 1 })}
+            placeholder={t("network.containerPlaceholder")}
+            inputMode="numeric"
+            value={row.container_port}
+            onChange={(e) => set(i, { container_port: e.target.value })}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="sm:order-last"
+            aria-label={t("network.removePort", { row: i + 1 })}
+            onClick={() => onChange(rows.filter((_, j) => j !== i))}
+          >
+            <Trash2Icon />
+          </Button>
+          <Select
+            items={PROTOCOLS.map((value) => ({ value, label: value }))}
+            value={row.protocol}
+            onValueChange={(v) =>
+              v && set(i, { protocol: v as PortRow["protocol"] })
+            }
+          >
+            <SelectTrigger
+              className="col-span-3 w-full sm:col-span-1"
+              aria-label={t("network.protocol", { row: i + 1 })}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {PROTOCOLS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+      ))}
+      {invalid && !noPortsMode && (
+        <FieldError>{t("network.invalidPorts")}</FieldError>
+      )}
+      {!noPortsMode && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={() =>
+            onChange([
+              ...rows,
+              {
+                host_ip: "",
+                host_port: "",
+                container_port: "",
+                protocol: "tcp",
+              },
+            ])
+          }
+        >
+          <PlusIcon />
+          {t("settings.addRow")}
+        </Button>
+      )}
+    </FieldSet>
   )
 }
