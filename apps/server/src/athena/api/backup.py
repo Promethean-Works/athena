@@ -31,6 +31,7 @@ from athena.jobs import JobManager, JobOut
 from athena.platform.store import CapabilityStore
 
 router = APIRouter(prefix="/backup", tags=["backup"])
+public_router = APIRouter(prefix="/backup", tags=["backup"])
 
 
 def _require_admin(user: Authed) -> None:
@@ -555,10 +556,12 @@ class VersionFilesOut(BaseModel):
     entries: list[VersionFileOut]
 
 
-def _destination(db: DbSession, destination_id: str) -> BackupDestination:
+def _destination(db: DbSession, destination_id: str, item: str | None = None) -> BackupDestination:
     row = db.get(BackupDestination, destination_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such destination")
+    if item is not None and (row.item is None or row.item != item):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such destination item")
     return row
 
 
@@ -865,7 +868,63 @@ class RestoreAthenaIn(BaseModel):
     """An `athena` version."""
 
 
-@router.post(
+@public_router.get("/versions", operation_id="listBackupVersions")
+async def list_backup_versions_public(
+    request: Request,
+    db: DbSession,
+    destination_id: str | None = None,
+    item: str | None = None,
+) -> list[VersionOut]:
+    """Every version of Athena and the apps, newest first."""
+    from athena.auth.service import user_count
+
+    if user_count(db) > 0:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Athena is already set up")
+    if item is not None:
+        rows = [_destination(db, destination_id, item)]
+    else:
+        rows = (
+            [_destination(db, destination_id, None)]
+            if destination_id is not None
+            else list(db.exec(select(BackupDestination).order_by(BackupDestination.name)).all())
+        )
+    out: list[VersionOut] = []
+    for row in rows:
+        try:
+            provider, repo = await _readable(request, row)
+            tool = await provider.get()
+            found = await versions.list_versions(tool, repo, versions.ATHENA_TAG)
+        except HTTPException:
+            if destination_id is not None:
+                raise
+            continue
+        except DownloadError as exc:
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+        except ResticError as exc:
+            if destination_id is not None:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from exc
+            continue
+        out += [
+            VersionOut(
+                id=v.id,
+                destination_id=row.id,
+                item=v.item,
+                time=v.time,
+                size=v.size,
+                new_bytes=v.new_bytes,
+                files_added=v.files_added,
+                files_changed=v.files_changed,
+                files_removed=v.files_removed,
+                athena_version=v.athena_version,
+                os=v.os,
+            )
+            for v in found
+        ]
+    out.sort(key=lambda v: v.time, reverse=True)
+    return out
+
+
+@public_router.post(
     "/restore/athena", operation_id="restoreBackupAthena", status_code=status.HTTP_202_ACCEPTED
 )
 async def restore_athena_route(body: RestoreAthenaIn, request: Request, db: DbSession) -> JobOut:

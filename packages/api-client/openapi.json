@@ -8641,8 +8641,8 @@
         "tags": [
           "backup"
         ],
-        "summary": "List Versions",
-        "description": "Every version of Athena and the apps, newest first. `destination_id` limits it to one\ndestination (a destination that isn't connected is then an error; otherwise it's\nskipped), `item` to `athena` or `app:<name>`.",
+        "summary": "List Backup Versions Public",
+        "description": "Every version of Athena and the apps, newest first.",
         "operationId": "listBackupVersions",
         "parameters": [
           {
@@ -8858,6 +8858,42 @@
         }
       }
     },
+    "/api/backup/apps/{name}/before-restore": {
+      "delete": {
+        "tags": [
+          "backup"
+        ],
+        "summary": "Delete Before Restore",
+        "description": "Delete the folders a restore of this app moved aside, without waiting for the days\nset in `backup.before_restore_keep_days`.",
+        "operationId": "deleteBackupBeforeRestore",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/backup/restore/athena": {
       "post": {
         "tags": [
@@ -8886,42 +8922,6 @@
                 }
               }
             }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/backup/apps/{name}/before-restore": {
-      "delete": {
-        "tags": [
-          "backup"
-        ],
-        "summary": "Delete Before Restore",
-        "description": "Delete the folders a restore of this app moved aside, without waiting for the days\nset in `backup.before_restore_keep_days`.",
-        "operationId": "deleteBackupBeforeRestore",
-        "parameters": [
-          {
-            "name": "name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Name"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
