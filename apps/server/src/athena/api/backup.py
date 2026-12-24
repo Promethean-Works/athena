@@ -556,10 +556,14 @@ class VersionFilesOut(BaseModel):
     entries: list[VersionFileOut]
 
 
-def _destination(db: DbSession, destination_id: str) -> BackupDestination:
+def _destination(
+    db: DbSession, destination_id: str, item: str | None = None
+) -> BackupDestination:
     row = db.get(BackupDestination, destination_id)
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such destination")
+    if item is not None and (row.item is None or row.item != item):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such destination item")
     return row
 
 
@@ -866,22 +870,26 @@ class RestoreAthenaIn(BaseModel):
     """An `athena` version."""
 
 
-@public_router.get("/versions", operation_id="listBackupVersionsPublic")
-async def list_versions_public(
+@public_router.get("/versions", operation_id="listBackupVersions")
+async def list_backup_versions_public(
     request: Request,
     db: DbSession,
     destination_id: str | None = None,
+    item: str | None = None,
 ) -> list[VersionOut]:
-    """First-run only: list `athena` versions without an admin session."""
+    """Every version of Athena and the apps, newest first."""
     from athena.auth.service import user_count
 
     if user_count(db) > 0:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Athena is already set up")
-    rows = (
-        [_destination(db, destination_id)]
-        if destination_id is not None
-        else list(db.exec(select(BackupDestination).order_by(BackupDestination.name)).all())
-    )
+    if item is not None:
+        rows = [_destination(db, destination_id, item)]
+    else:
+        rows = (
+            [_destination(db, destination_id, None)]
+            if destination_id is not None
+            else list(db.exec(select(BackupDestination).order_by(BackupDestination.name)).all())
+        )
     out: list[VersionOut] = []
     for row in rows:
         try:
