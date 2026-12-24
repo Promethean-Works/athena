@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.0-rc.16](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.15...v0.1.0-rc.16) (2026-12-23)
+
+
+### Features
+
+* separate Caddy path routing from the tunnel ([#461](https://github.com/Promethean-Works/athena/issues/461)) ([f6aae5e](https://github.com/Promethean-Works/athena/commit/f6aae5e5049fe485a17793bb78b427f246bb1cc3))
+
+
+### Bug Fixes
+
+* **apt-via-sudo:** detect apt packages via sudo ([#464](https://github.com/Promethean-Works/athena/issues/464)) ([203e9ed](https://github.com/Promethean-Works/athena/commit/203e9ed82e1c3123c1e45bf8bb1563ac5c8b2943))
+* **container-tabs:** adjust containers api ([#465](https://github.com/Promethean-Works/athena/issues/465)) ([d797189](https://github.com/Promethean-Works/athena/commit/d797189605eb4223373c7ce50868134a3844630c))
+
 ## [0.1.0-rc.15](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.14...v0.1.0-rc.15) (2026-12-23)
 
 
