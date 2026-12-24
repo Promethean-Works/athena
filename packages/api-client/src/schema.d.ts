@@ -3300,10 +3300,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Versions
-         * @description Every version of Athena and the apps, newest first. `destination_id` limits it to one
-         *     destination (a destination that isn't connected is then an error; otherwise it's
-         *     skipped), `item` to `athena` or `app:<name>`.
+         * List Backup Versions Public
+         * @description Every version of Athena and the apps, newest first.
          */
         get: operations["listBackupVersions"];
         put?: never;
@@ -3375,27 +3373,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/backup/restore/athena": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Restore Athena Route
-         * @description Restore all of Athena from a version. Only works before the first admin account
-         *     exists (the first-run screen). Follow progress at /api/jobs/{id}/events.
-         */
-        post: operations["restoreBackupAthena"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/backup/apps/{name}/before-restore": {
         parameters: {
             query?: never;
@@ -3412,6 +3389,27 @@ export interface paths {
          *     set in `backup.before_restore_keep_days`.
          */
         delete: operations["deleteBackupBeforeRestore"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backup/restore/athena": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Athena Route
+         * @description Restore all of Athena from a version. Only works before the first admin account
+         *     exists (the first-run screen). Follow progress at /api/jobs/{id}/events.
+         */
+        post: operations["restoreBackupAthena"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12977,6 +12975,35 @@ export interface operations {
             };
         };
     };
+    deleteBackupBeforeRestore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restoreBackupAthena: {
         parameters: {
             query?: never;
@@ -12998,35 +13025,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["JobOut"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    deleteBackupBeforeRestore: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
