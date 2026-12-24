@@ -39,6 +39,7 @@ export function CaddySettingsCard() {
   const canEdit = user.is_admin
   const [settings, setSettings] = React.useState<CaddySettings | null>(null)
   const [status, setStatus] = React.useState<TunnelStatus | null>(null)
+  const [appsList, setAppsList] = React.useState<Schemas["AppOut"][]>([])
   const [error, setError] = React.useState<string | null>(null)
   const [saving, setSaving] = React.useState(false)
   const [athenaPath, setAthenaPath] = React.useState("")
@@ -50,6 +51,10 @@ export function CaddySettingsCard() {
   const [caddyfileSaving, setCaddyfileSaving] = React.useState(false)
 
   React.useEffect(() => {
+    void (async () => {
+      const { data } = await api.GET("/api/apps")
+      if (data) setAppsList(data as Schemas["AppOut"][])
+    })()
     let cancelled = false
     async function load() {
       const [settingsRes, statusRes] = await Promise.all([
@@ -397,6 +402,24 @@ export function CaddySettingsCard() {
             )}
           </>
         )}
+
+            <FieldSeparator />
+            <Field orientation="vertical">
+              <FieldContent>
+                <FieldLabel>{t("tunnel.paths.apps")}</FieldLabel>
+                <FieldDescription>{t("tunnel.paths.appsHelp")}</FieldDescription>
+              </FieldContent>
+              <div className="flex flex-col gap-2">
+                {appsList.map((app) => (
+                  <div key={app.name} className="flex items-center gap-2 min-w-0">
+                    <Badge variant="secondary">{app.name}</Badge>
+                    <span className="flex-1 truncate font-mono text-sm text-muted-foreground">
+                      {app.caddy_path ?? `/apps/${app.name}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Field>
       </CardContent>
     </Card>
   )
