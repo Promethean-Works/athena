@@ -12,11 +12,9 @@ user": it must not invent one, and the terminal refuses to open.
 """
 
 import contextlib
-import grp
 import json
 import logging
 import os
-import pwd
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -76,6 +74,9 @@ def current_user() -> HostUser:
             shell=os.environ.get("SHELL", "powershell.exe"),
         )
     try:
+        import grp
+        import pwd
+
         pw = pwd.getpwuid(os.getuid())
         gr = grp.getgrgid(pw.pw_gid)
     except KeyError as exc:  # pragma: no cover - the process must have a user
@@ -102,6 +103,9 @@ def _validate_record(data: dict[str, Any]) -> HostUser | None:
     except (KeyError, TypeError, ValueError):
         return None
     try:
+        import grp
+        import pwd
+
         pw = pwd.getpwnam(username)
         gr = grp.getgrgid(gid)
     except (KeyError, OSError):
@@ -154,6 +158,9 @@ def write_host_user_record(user: HostUser, path: Path | None = None) -> Path:
 
 def _host_user_for_name(username: str) -> HostUser:
     """Resolve a HostUser by login name, validated against the real password DB."""
+    import grp
+    import pwd
+
     pw = pwd.getpwnam(username)
     gr = grp.getgrgid(pw.pw_gid)
     shell = pw.pw_shell or "/bin/sh"
