@@ -3569,7 +3569,7 @@ export interface components {
             /** Web Port */
             web_port?: number | null;
             /** Tunnel Path */
-            tunnel_path?: string | null;
+            caddy_path?: string | null;
             /** Target */
             target?: string | null;
             /** Title */
@@ -3625,7 +3625,7 @@ export interface components {
             /** Web Port */
             web_port?: number | null;
             /** Tunnel Path */
-            tunnel_path?: string | null;
+            caddy_path?: string | null;
             /** Target */
             target?: string | null;
             /** Title */

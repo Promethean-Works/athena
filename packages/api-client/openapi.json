@@ -9247,7 +9247,7 @@
             ],
             "title": "Web Port"
           },
-          "tunnel_path": {
+          "caddy_path": {
             "anyOf": [
               {
                 "type": "string"
@@ -9408,7 +9408,7 @@
             ],
             "title": "Web Port"
           },
-          "tunnel_path": {
+          "caddy_path": {
             "anyOf": [
               {
                 "type": "string"

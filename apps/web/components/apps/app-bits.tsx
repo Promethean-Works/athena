@@ -93,21 +93,21 @@ export function OpenLinks({ app }: { app: AppOut }) {
             {ports.length > 1 ? `:${port}` : t("open")}
           </Button>
         ))}
-      {app.tunnel_path && (
+      {app.caddy_path && (
         <Button
           variant="outline"
           size="sm"
           nativeButton={false}
           render={
             <a
-              href={`${window.location.origin}${app.tunnel_path}`}
+              href={`${window.location.origin}${app.caddy_path}`}
               target="_blank"
               rel="noreferrer"
             />
           }
         >
           <ExternalLinkIcon data-icon="inline-start" />
-          {t("openAtPath", { path: app.tunnel_path })}
+          {t("openAtPath", { path: app.caddy_path })}
         </Button>
       )}
     </>

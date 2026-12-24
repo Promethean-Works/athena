@@ -550,7 +550,7 @@ export function TunnelCard() {
                       <div key={app.name} className="flex items-center gap-2 min-w-0">
                         <Badge variant="secondary">{app.name}</Badge>
                         <span className="flex-1 truncate font-mono text-sm text-muted-foreground">
-                          {app.tunnel_path ?? `/apps/${app.name}`}
+                          {app.caddy_path ?? `/apps/${app.name}`}
                         </span>
                       </div>
                     ))}

@@ -42,7 +42,7 @@ class AppOut(BaseModel):
     """Store app id for apps installed from a catalog."""
     web_port: int | None = None
     """The port "Open" should use, when the catalog declares one."""
-    tunnel_path: str | None = None
+    caddy_path: str | None = None
     """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
     target: str | None = None
     """For custom/local apps Athena doesn't control: the local URL to proxy to,
@@ -173,7 +173,7 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
         kind=app.kind,
         catalog_id=app.catalog_id,
         web_port=_web_port(request, app, entry),
-        tunnel_path=app.tunnel_path,
+        caddy_path=app.caddy_path,
         target=app.target,
         title=entry.meta.title if entry else None,
         icon=entry.meta.icon if entry else None,
@@ -372,8 +372,8 @@ def deploy_new_app(
     # Auto-assign a tunnel path /apps/<name> so the app can be exposed through the
     # tunnel when path-based routing is on. Skip if another app already uses it.
     candidate = f"/apps/{name}"
-    if not db.exec(select(App).where(App.tunnel_path == candidate)).first():
-        db_app.tunnel_path = candidate
+    if not db.exec(select(App).where(App.caddy_path == candidate)).first():
+        db_app.caddy_path = candidate
     db.add(db_app)
     db.commit()
     audit.record(
@@ -440,7 +440,7 @@ async def create_custom_app(
                 status.HTTP_409_CONFLICT,
                 f"path {path!r} is reserved by Athena ({reserved})",
             )
-    other = db.exec(select(App).where(App.tunnel_path == path, App.name != body.name)).first()
+    other = db.exec(select(App).where(App.caddy_path == path, App.name != body.name)).first()
     if other:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -455,7 +455,7 @@ async def create_custom_app(
         name=body.name,
         source="custom",
         kind="command",
-        tunnel_path=path,
+        caddy_path=path,
         target=body.target,
     )
     db.add(db_app)
@@ -474,7 +474,7 @@ class AppTunnelPathIn(BaseModel):
     operation_id="setAppTunnelPath",
     dependencies=[require_admin],
 )
-async def set_app_tunnel_path(
+async def set_app_caddy_path(
     name: AppName,
     body: AppTunnelPathIn,
     request: Request,
@@ -497,15 +497,15 @@ async def set_app_tunnel_path(
                     status.HTTP_409_CONFLICT,
                     f"path {path!r} is reserved by Athena ({reserved})",
                 )
-        other = db.exec(select(App).where(App.tunnel_path == path, App.name != name)).first()
+        other = db.exec(select(App).where(App.caddy_path == path, App.name != name)).first()
         if other:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
                 f"path {path!r} is already used by app {other.name}",
             )
-        app.tunnel_path = path
+        app.caddy_path = path
     else:
-        app.tunnel_path = None
+        app.caddy_path = None
     db.add(app)
     db.commit()
     # Reload Caddy so the new/removed app path takes effect on the spot.

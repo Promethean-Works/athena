@@ -96,10 +96,11 @@ export function CaddySettingsCard() {
     if (!portValid || !pathsValid) return
     const data = await save(
       {
-        enabled: true,
+        enabled: settings?.enabled ?? true,
         athena_path: athenaPath,
         listen_port: listenPort === "" ? null : portNum,
         paths: pathsMap,
+        caddyfile_custom: caddyfileCustom,
       },
       t("caddy.saveChanges"),
     )
@@ -204,7 +205,7 @@ export function CaddySettingsCard() {
                 id="caddy-enabled"
                 checked={settings.enabled}
                 disabled={!canEdit || saving}
-                onCheckedChange={() => void saveDraft()}
+                onCheckedChange={(checked) => void save({ enabled: checked }, t("caddy.saveChanges"))}
               />
             </Field>
 
