@@ -176,7 +176,6 @@ async def reset_caddyfile(request: Request, settings_file: SettingsStore) -> Cad
     return CaddyfileResponse(content=content, path=str(caddy.caddyfile_path()), custom=False)
 
 
-
 class _NoopJob:
     async def log(self, msg: str) -> None:
         pass
