@@ -3568,7 +3568,7 @@ export interface components {
             catalog_id?: string | null;
             /** Web Port */
             web_port?: number | null;
-            /** Tunnel Path */
+            /** Caddy Path */
             caddy_path?: string | null;
             /** Target */
             target?: string | null;
@@ -3624,7 +3624,7 @@ export interface components {
             catalog_id?: string | null;
             /** Web Port */
             web_port?: number | null;
-            /** Tunnel Path */
+            /** Caddy Path */
             caddy_path?: string | null;
             /** Target */
             target?: string | null;
