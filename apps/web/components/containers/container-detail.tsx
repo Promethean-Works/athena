@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useTranslation } from "react-i18next"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import {
   ArrowLeftIcon,
   DownloadIcon,
@@ -50,8 +50,10 @@ import {
 } from "@workspace/ui/components/tabs"
 import { toast } from "@workspace/ui/components/toast"
 
+import { ContainerSettings } from "@/components/containers/container-settings"
 import { ContainerStats } from "@/components/containers/container-stats"
 import { StateBadge } from "@/components/containers/state-badge"
+import { JobDialog } from "@/components/job-dialog"
 import { LogView } from "@/components/log-view"
 import {
   TerminalSession,
@@ -71,6 +73,7 @@ const REFRESH_MS = 5_000
 export function ContainerDetail({ id }: { id: string }) {
   const { t } = useTranslation("containers")
   const router = useRouter()
+  const tab = useSearchParams().get("tab") ?? "overview"
   const [details, setDetails] = React.useState<Details | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false)
@@ -78,7 +81,16 @@ export function ContainerDetail({ id }: { id: string }) {
     null
   )
 
+  // While a settings job replaces the container, a reload would drop the page.
+  const replacing = React.useRef(false)
+  const [saving, setSaving] = React.useState<{ name: string } | null>(null)
+  const [job, setJob] = React.useState<Schemas["JobOut"] | null>(null)
+  const succeeded = React.useRef(false)
+  // Bumped after a change, so the settings form is read again.
+  const [version, setVersion] = React.useState(0)
+
   const load = React.useCallback(async () => {
+    if (replacing.current) return
     if (!id) return setError(i18n.t("containers:detail.noId"))
     const {
       data,
@@ -87,6 +99,7 @@ export function ContainerDetail({ id }: { id: string }) {
     } = await api.GET("/api/containers/{ref}/details", {
       params: { path: { ref: id } },
     })
+    if (replacing.current) return
     if (data) {
       setDetails(data)
       setError(null)
@@ -119,6 +132,40 @@ export function ContainerDetail({ id }: { id: string }) {
       })
     }
     await load()
+  }
+
+  async function save(change: Schemas["ContainerSettingsIn"], name: string) {
+    replacing.current = true
+    succeeded.current = false
+    setSaving({ name })
+    const { data, error: err } = await api.PATCH(
+      "/api/containers/{ref}/settings",
+      { params: { path: { ref: id } }, body: change }
+    )
+    if (data) return setJob(data)
+    replacing.current = false
+    setSaving(null)
+    toast.add({
+      type: "error",
+      title: t("settings.saveFailed"),
+      description: errorMessage(err),
+    })
+  }
+
+  function finishSave() {
+    const name = saving?.name ?? id
+    setJob(null)
+    setSaving(null)
+    // By name: recreating gives the container a new id, so don't reload the old one.
+    if (succeeded.current && name !== id) {
+      router.replace(
+        `/containers/view/?id=${encodeURIComponent(name)}&tab=settings`
+      )
+      return
+    }
+    replacing.current = false
+    if (succeeded.current) setVersion((v) => v + 1)
+    void load()
   }
 
   async function remove(current: Details) {
@@ -266,14 +313,15 @@ export function ContainerDetail({ id }: { id: string }) {
         </div>
       </div>
 
-      <Tabs defaultValue="overview">
+      <Tabs defaultValue={tab}>
         <TabsList>
           <TabsTrigger value="overview">{t("detail.overview")}</TabsTrigger>
           <TabsTrigger value="logs">{t("table.logs")}</TabsTrigger>
           <TabsTrigger value="terminal">{t("detail.terminal")}</TabsTrigger>
+          <TabsTrigger value="settings">{t("detail.settings")}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-3">
-          {running && <ContainerStats id={id} />}
+          {running && saving === null && <ContainerStats id={id} />}
           <Facts details={details} />
         </TabsContent>
         <TabsContent value="logs">
@@ -283,7 +331,26 @@ export function ContainerDetail({ id }: { id: string }) {
         <TabsContent value="terminal">
           <Shell id={id} running={running} />
         </TabsContent>
+        <TabsContent value="settings">
+          <ContainerSettings
+            key={version}
+            id={id}
+            project={details.project}
+            saving={saving !== null}
+            onSave={save}
+          />
+        </TabsContent>
       </Tabs>
+
+      <JobDialog
+        key={job?.id}
+        job={job}
+        keepOpen
+        onFinished={(ok) => {
+          succeeded.current = ok
+        }}
+        onClose={finishSave}
+      />
 
       <AlertDialog
         open={confirming !== null}

@@ -115,6 +115,39 @@
     "noMatches": "No lines match.",
     "terminalStopped": "Start the container to open a terminal in it.",
     "killTitle": "Kill {{name}}?",
-    "killDescription": "It stops at once, without saving its work. Data it hasn't written yet can be lost."
+    "killDescription": "It stops at once, without saving its work. Data it hasn't written yet can be lost.",
+    "settings": "Settings"
+  },
+  "settings": {
+    "loadFailed": "Couldn't load the settings",
+    "notEditable": "These settings can't be changed here",
+    "openApp": "Open the app",
+    "imageHelp": "A new image is downloaded before the container is replaced.",
+    "user": "User",
+    "userDefault": "The image's default",
+    "memory": "Memory limit (MB)",
+    "cpus": "CPU limit (cores)",
+    "unlimited": "No limit",
+    "env": "Environment variables",
+    "envHelp": "Only the ones set on this container. The image's own variables aren't listed.",
+    "labels": "Labels",
+    "keyLabel": "{{list}}, name {{row}}",
+    "valueLabel": "{{list}}, value {{row}}",
+    "removeRow": "{{list}}, remove row {{row}}",
+    "addRow": "Add",
+    "showValues": "Show values",
+    "hideValues": "Hide values",
+    "save": "Save changes",
+    "saveFailed": "Couldn't change the container",
+    "confirmTitle": "Recreate {{name}}?",
+    "confirmDescription": "The container is stopped and replaced with a new one, using the image its tag points to now. Data in volumes and mounted folders is kept; files written elsewhere inside it are lost. If the new one doesn't start, the old one comes back.",
+    "apply": "Recreate",
+    "policy": {
+      "no": "Never",
+      "always": "Always",
+      "unless-stopped": "Unless stopped by hand",
+      "on-failure": "Only after a failure"
+    },
+    "invalidRows": "Give every row with a value a name, and use each name only once."
   }
 }

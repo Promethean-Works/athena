@@ -7,7 +7,7 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
@@ -18,7 +18,8 @@ from athena import audit
 from athena.api.jobs import SSE_HEADERS
 from athena.auth.deps import Authed, DbSession
 from athena.containers import recreate, service
-from athena.containers.engine import Engine
+from athena.containers import settings as container_settings
+from athena.containers.engine import Engine, EngineError
 from athena.containers.installers import RuntimeOption, options_for, plan_install, run_plan
 from athena.containers.runtime import (
     Runtime,
@@ -42,7 +43,7 @@ from athena.containers.service import (
     VolumeNotFoundError,
     VolumeOut,
 )
-from athena.jobs import Job, JobManager, JobOut, run_or_fail
+from athena.jobs import Job, JobBody, JobManager, JobOut, run_or_fail
 from athena.packages.base import command_env, resolve
 from athena.platform.store import CapabilityStore
 
@@ -446,11 +447,51 @@ async def run_container_route(
 
 # ---------------------------------------------------------------- recreate and update
 
-IMAGE_REF = r"^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
-
 
 class RecreateIn(BaseModel):
-    image: Annotated[str, Field(pattern=IMAGE_REF)] | None = None
+    image: Annotated[str, Field(pattern=container_settings.IMAGE_REF)] | None = None
+
+
+def _start_job(
+    request: Request,
+    spec: recreate.ContainerSpec,
+    title: str,
+    action: str,
+    body: JobBody,
+    user: Authed,
+    db: DbSession,
+    detail: str | None = None,
+) -> JobOut:
+    """Start a job that changes this container; only one runs per container."""
+    _refuse_if_busy(request, spec.name, spec.id)
+    jobs: JobManager = request.app.state.jobs
+    job = jobs.start(f"{title} {spec.name}", body)
+    # By name and by id: while the job runs, the old container has a spare name.
+    busy: dict[str, str] = request.app.state.container_jobs
+    busy[spec.name] = busy[spec.id] = job.id
+    audit.record(db, user.user.username, f"container.{action}", spec.name, detail)
+    return job.out()
+
+
+async def _pull_and_recreate(
+    job: Job,
+    runtime: Runtime,
+    spec: recreate.ContainerSpec,
+    image: str,
+    pull: bool,
+    change: Callable[[recreate.ContainerSpec], None] | None = None,
+) -> str:
+    engine = Engine(runtime)
+    # A pull that fails stops the job here, with the old container untouched.
+    if pull or not await asyncio.to_thread(recreate.image_exists, engine, image):
+        platform = ["--platform", spec.platform] if spec.platform else []
+        await run_or_fail(job, runtime.command("pull", *platform, image), f"Pulling {image}")
+    loop = asyncio.get_running_loop()
+
+    def log(line: str) -> None:
+        asyncio.run_coroutine_threadsafe(job.log(line), loop).result()
+
+    return await asyncio.to_thread(recreate.recreate, engine, spec.id, image, log, change=change)
 
 
 async def _recreate_job(
@@ -462,32 +503,97 @@ async def _recreate_job(
     user: Authed,
     db: DbSession,
 ) -> JobOut:
-    """Check the container can be recreated, then do it in a job (one per container)."""
-    engine = Engine(runtime)
-    spec = await _call(recreate.read_spec, engine, ref)
-    image = image or spec.image
-
-    busy: dict[str, str] = request.app.state.container_jobs
-    jobs: JobManager = request.app.state.jobs
-    _refuse_if_busy(request, spec.name, spec.id)
+    spec = await _call(recreate.read_spec, Engine(runtime), ref)
 
     async def body(job: Job) -> None:
-        # An update always pulls, and stops here if it can't: the old container is untouched.
-        if action == "update" or not await asyncio.to_thread(recreate.image_exists, engine, image):
-            platform = ["--platform", spec.platform] if spec.platform else []
-            await run_or_fail(job, runtime.command("pull", *platform, image), f"Pulling {image}")
-        loop = asyncio.get_running_loop()
+        # An update always pulls.
+        await _pull_and_recreate(job, runtime, spec, image or spec.image, action == "update")
 
-        def log(line: str) -> None:
-            asyncio.run_coroutine_threadsafe(job.log(line), loop).result()
+    return _start_job(request, spec, action.capitalize(), action, body, user, db)
 
-        await asyncio.to_thread(recreate.recreate, engine, spec.id, image, log)
 
-    job = jobs.start(f"{action.capitalize()} {spec.name}", body)
-    # By name and by id: while the job runs, the old container has a spare name.
-    busy[spec.name] = busy[spec.id] = job.id
-    audit.record(db, user.user.username, f"container.{action}", spec.name)
-    return job.out()
+@router.get("/{ref}/settings", operation_id="getContainerSettings")
+async def get_container_settings(
+    ref: ContainerRef, runtime: RuntimeDep
+) -> container_settings.ContainerSettingsOut:
+    try:
+        spec = await asyncio.to_thread(recreate.read_spec, Engine(runtime), ref)
+    except recreate.RecreateRefusedError as exc:
+        return container_settings.ContainerSettingsOut(editable=False, reason=str(exc))
+    except ContainerNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ContainerError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    return container_settings.ContainerSettingsOut(
+        editable=True, settings=container_settings.read(spec)
+    )
+
+
+@router.patch(
+    "/{ref}/settings",
+    operation_id="updateContainerSettings",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def update_container_settings(
+    ref: ContainerRef,
+    body: container_settings.ContainerSettingsIn,
+    request: Request,
+    runtime: RuntimeDep,
+    user: Authed,
+    db: DbSession,
+) -> JobOut:
+    """Change settings. A new name or restart policy applies live; the rest recreates."""
+    _require_admin(user)
+    engine = Engine(runtime)
+    spec = await _call(recreate.read_spec, engine, ref)
+    change = container_settings.changed(spec, body)
+    fields = set(change.model_fields_set)
+    if not fields:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Nothing to change")
+    if change.name:
+        try:
+            await asyncio.to_thread(engine.request, "GET", f"/containers/{change.name}/json")
+        except EngineError as exc:
+            if exc.status != 404:
+                raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+        else:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, f"A container named {change.name} already exists"
+            )
+
+    async def apply(job: Job) -> None:
+        target = spec.id
+        if fields - {"name", "restart_policy"}:
+            target = await _pull_and_recreate(
+                job,
+                runtime,
+                spec,
+                change.image or spec.image,
+                "image" in fields,
+                lambda fresh: container_settings.apply(fresh, change),
+            )
+        elif change.restart_policy:
+            await job.log("Changing the restart policy")
+            await asyncio.to_thread(
+                engine.request,
+                "POST",
+                f"/containers/{spec.id}/update",
+                {"RestartPolicy": container_settings.restart_policy(change.restart_policy)},
+            )
+        if change.name:
+            await job.log(f"Renaming to {change.name}")
+            try:
+                await asyncio.to_thread(
+                    engine.request, "POST", f"/containers/{target}/rename?name={change.name}"
+                )
+            except EngineError as exc:
+                done = " The other changes were applied." if fields - {"name"} else ""
+                raise RuntimeError(f"Couldn't rename it: {exc}.{done}") from exc
+
+    # Field names only: values can be secrets.
+    return _start_job(
+        request, spec, "Change", "settings", apply, user, db, ", ".join(sorted(fields))
+    )
 
 
 @router.post(

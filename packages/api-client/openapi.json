@@ -1702,6 +1702,103 @@
         }
       }
     },
+    "/api/containers/{ref}/settings": {
+      "get": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Get Container Settings",
+        "operationId": "getContainerSettings",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "containers"
+        ],
+        "summary": "Update Container Settings",
+        "description": "Change settings. A new name or restart policy applies live; the rest recreates.",
+        "operationId": "updateContainerSettings",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 255,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$",
+              "title": "Ref"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerSettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/containers/{ref}/recreate": {
       "post": {
         "tags": [
@@ -11239,6 +11336,214 @@
         ],
         "title": "ContainerOut"
       },
+      "ContainerSettings": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "restart_policy": {
+            "type": "string",
+            "enum": [
+              "no",
+              "always",
+              "unless-stopped",
+              "on-failure"
+            ],
+            "title": "Restart Policy"
+          },
+          "user": {
+            "type": "string",
+            "title": "User"
+          },
+          "env": {
+            "items": {
+              "$ref": "#/components/schemas/EnvVar"
+            },
+            "type": "array",
+            "title": "Env"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Labels"
+          },
+          "memory": {
+            "type": "integer",
+            "title": "Memory"
+          },
+          "cpus": {
+            "type": "number",
+            "title": "Cpus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "image",
+          "restart_policy",
+          "user",
+          "env",
+          "labels",
+          "memory",
+          "cpus"
+        ],
+        "title": "ContainerSettings"
+      },
+      "ContainerSettingsIn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 2,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,510}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "restart_policy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "no",
+                  "always",
+                  "unless-stopped",
+                  "on-failure"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restart Policy"
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "pattern": "^[A-Za-z0-9_.:-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
+          },
+          "env": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/EnvVar"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Env"
+          },
+          "labels": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Labels"
+          },
+          "memory": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Memory"
+          },
+          "cpus": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1024.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpus"
+          }
+        },
+        "type": "object",
+        "title": "ContainerSettingsIn"
+      },
+      "ContainerSettingsOut": {
+        "properties": {
+          "editable": {
+            "type": "boolean",
+            "title": "Editable"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "settings": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContainerSettings"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "editable"
+        ],
+        "title": "ContainerSettingsOut"
+      },
       "ContainerStatsOut": {
         "properties": {
           "name": {
@@ -11969,6 +12274,28 @@
           "env"
         ],
         "title": "EnvIn"
+      },
+      "EnvVar": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[^=\\x00\\s][^=\\x00]*$",
+            "title": "Key"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 65536,
+            "pattern": "^[^\\x00]*$",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "EnvVar"
       },
       "FeedbackInfo": {
         "properties": {

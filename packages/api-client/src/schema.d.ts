@@ -827,6 +827,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/containers/{ref}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Container Settings */
+        get: operations["getContainerSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Container Settings
+         * @description Change settings. A new name or restart policy applies live; the rest recreates.
+         */
+        patch: operations["updateContainerSettings"];
+        trace?: never;
+    };
     "/api/containers/{ref}/recreate": {
         parameters: {
             query?: never;
@@ -4271,6 +4292,59 @@ export interface components {
             /** Service */
             service: string | null;
         };
+        /** ContainerSettings */
+        ContainerSettings: {
+            /** Name */
+            name: string;
+            /** Image */
+            image: string;
+            /**
+             * Restart Policy
+             * @enum {string}
+             */
+            restart_policy: "no" | "always" | "unless-stopped" | "on-failure";
+            /** User */
+            user: string;
+            /** Env */
+            env: components["schemas"]["EnvVar"][];
+            /** Labels */
+            labels: {
+                [key: string]: string;
+            };
+            /** Memory */
+            memory: number;
+            /** Cpus */
+            cpus: number;
+        };
+        /** ContainerSettingsIn */
+        ContainerSettingsIn: {
+            /** Name */
+            name?: string | null;
+            /** Image */
+            image?: string | null;
+            /** Restart Policy */
+            restart_policy?: ("no" | "always" | "unless-stopped" | "on-failure") | null;
+            /** User */
+            user?: string | null;
+            /** Env */
+            env?: components["schemas"]["EnvVar"][] | null;
+            /** Labels */
+            labels?: {
+                [key: string]: string;
+            } | null;
+            /** Memory */
+            memory?: number | null;
+            /** Cpus */
+            cpus?: number | null;
+        };
+        /** ContainerSettingsOut */
+        ContainerSettingsOut: {
+            /** Editable */
+            editable: boolean;
+            /** Reason */
+            reason?: string | null;
+            settings?: components["schemas"]["ContainerSettings"] | null;
+        };
         /** ContainerStatsOut */
         ContainerStatsOut: {
             /** Name */
@@ -4564,6 +4638,13 @@ export interface components {
         EnvIn: {
             /** Env */
             env: string;
+        };
+        /** EnvVar */
+        EnvVar: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: string;
         };
         /**
          * FeedbackInfo
@@ -8115,6 +8196,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContainerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getContainerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContainerSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateContainerSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContainerSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
                 };
             };
             /** @description Validation Error */
