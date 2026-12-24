@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.1.0-rc.18](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.17...v0.1.0-rc.18) (2026-12-24)
+
+
+### Features
+
+* **containers:** change a container's settings ([#482](https://github.com/Promethean-Works/athena/issues/482)) ([2dcf6f1](https://github.com/Promethean-Works/athena/commit/2dcf6f186bb98f72061e01b4af5cc71148e96fbf))
+* **containers:** container detail page ([#481](https://github.com/Promethean-Works/athena/issues/481)) ([213296f](https://github.com/Promethean-Works/athena/commit/213296fda7736444fee275afa1c10ce908615af6))
+* **containers:** create a container from the UI (container admin part 5) ([#484](https://github.com/Promethean-Works/athena/issues/484)) ([47438dc](https://github.com/Promethean-Works/athena/commit/47438dcb995cd4f64a347ee6e7bbb7823fa1b67a))
+* **containers:** edit networks, ports, DNS and mounts ([#483](https://github.com/Promethean-Works/athena/issues/483)) ([ce8551c](https://github.com/Promethean-Works/athena/commit/ce8551cc47ad915154c1dbd1d06dcf412c7a0ec9))
+* **containers:** recreate without losing settings or data ([#478](https://github.com/Promethean-Works/athena/issues/478)) ([7730bdd](https://github.com/Promethean-Works/athena/commit/7730bdd73eb5800309687991e5a76071ab993ac3))
+* **containers:** stack actions, images tab and cleanup (container admin part 6) ([#485](https://github.com/Promethean-Works/athena/issues/485)) ([aadcb0b](https://github.com/Promethean-Works/athena/commit/aadcb0b7c979828aaa91bf4ce3c271ec9b13e41a))
+
+
+### Bug Fixes
+
+* **caddy:** serve every app under /apps/&lt;name&gt;/ and make Caddy actually run ([#473](https://github.com/Promethean-Works/athena/issues/473)) ([59a4033](https://github.com/Promethean-Works/athena/commit/59a4033c564bce4d982d94c87bc73440b0c3c266))
+* **ci:** import grp/pwd lazily in host_user.py so Windows tests run ([#479](https://github.com/Promethean-Works/athena/issues/479)) ([9c59ed0](https://github.com/Promethean-Works/athena/commit/9c59ed0664b98fb6e036b630f7b3d4aee8e7cd60))
+* **containers:** make the networks and volumes tabs work ([#475](https://github.com/Promethean-Works/athena/issues/475)) ([e8555a3](https://github.com/Promethean-Works/athena/commit/e8555a321dc063d851be93a726950920d2a995a7))
+* **e2e:** default update check port 8420 -&gt; 80 ([#472](https://github.com/Promethean-Works/athena/issues/472)) ([60782bc](https://github.com/Promethean-Works/athena/commit/60782bcefe8fb1de827d41b6ea6f4c87b1005883))
+* **e2e:** port 80 defaults, keep file owners on update rollback, free port 80 on Windows ([#477](https://github.com/Promethean-Works/athena/issues/477)) ([9c6b585](https://github.com/Promethean-Works/athena/commit/9c6b5857b81f0b8286a30c983c4d8d2e8fd5f184))
+* **web:** wrap the Apps header on narrow screens ([#476](https://github.com/Promethean-Works/athena/issues/476)) ([42fbd96](https://github.com/Promethean-Works/athena/commit/42fbd96766875dd5b1b305ed5a9b7f38f0ddf78d))
+
 ## [0.1.0-rc.17](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.16...v0.1.0-rc.17) (2026-12-24)
 
 
