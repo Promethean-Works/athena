@@ -1,213 +1,303 @@
-"""Caddy API endpoints: path-based routing served by the local Caddy reverse proxy.
-
-Caddy is independent of the tunnel providers. Saving Caddy settings applies them to the
-running Caddy on the spot: start it when enabled, reload it when routes change, stop it
-when disabled.
-"""
+"""Settings → Caddy: one address for Athena and its apps. Admins only (see main.py)."""
 
 import asyncio
-import logging
+from typing import Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlmodel import select
 
-from athena import caddy as caddy_mod
-from athena.auth.deps import Authed, SettingsStore, require_admin, require_user
-from athena.caddy import apply_caddy_routes, build_routes
-from athena.tunnel.proxy import CaddyProxy
+from athena import audit
+from athena.api.apps import AppName, check_path_free
+from athena.auth.deps import Authed, DbSession, SettingsStore
+from athena.caddy import settings as caddy_settings
+from athena.caddy.manager import AppRoute, CaddyManager, via_caddy
+from athena.caddy.process import CADDY_VERSION, CaddyError, port_open
+from athena.caddy.routes import check_target, normalize_path
+from athena.db.models import App
+from athena.jobs import Job, JobOut
 
-log = logging.getLogger(__name__)
-
-router = APIRouter(prefix="/caddy", tags=["caddy"], dependencies=[require_user])
+router = APIRouter(prefix="/caddy", tags=["caddy"])
 
 
-class CaddySettingsOut(BaseModel):
+class CaddyAppOut(BaseModel):
+    name: str
+    title: str | None
+    icon: str | None
+    path: str | None
+    """`/apps/<name>`, or None when it isn't served through Caddy."""
+    target: str | None
+    """Where requests go. None when no port is known (stopped, or none published)."""
+    custom: bool
+    """A service Athena doesn't run, so its address can be edited."""
+    ports: list[int]
+    """The published ports to choose from, the likeliest web page first."""
+    port: int | None
+    """The port an admin chose, if they did."""
+    keep_prefix: bool
+    state: Literal["ok", "unreachable", "no_port", "off"]
+    """`ok`: something answers at `target`. `off`: no path."""
+
+
+class CaddyOut(BaseModel):
     enabled: bool
-    athena_path: str
+    installed: bool
+    installable: bool
+    """Whether Caddy has a release for this OS and CPU."""
+    version: str
+    running: bool
+    port: int
+    """The port in use: the chosen one, or Athena's plus one."""
     listen_port: int | None
-    paths: dict[str, str]
+    athena_port: int
     caddyfile_custom: bool
+    via_caddy: bool
+    """This request came through Caddy, so turning it off cuts the page off."""
+    error: str | None
+    apps: list[CaddyAppOut]
 
 
-class CaddyConfigResponse(BaseModel):
-    ok: bool
-    settings: CaddySettingsOut
+class CaddyIn(BaseModel):
+    """Fields left out keep their value."""
 
-
-class CaddyConfigIn(BaseModel):
     enabled: bool | None = None
-    athena_path: str | None = None
-    listen_port: int | None = None
-    paths: dict[str, str] | None = None
-    caddyfile_custom: bool | None = None
+    listen_port: int | None = Field(default=None, ge=1, le=65535)
+    """null puts back the default."""
 
 
-@router.get("/config", response_model=CaddyConfigResponse, operation_id="getCaddyConfig")
-async def get_caddy_config(
-    request: Request,
-    settings_file: SettingsStore,
-    current_user: Authed,
-) -> CaddyConfigResponse:
-    """Get current Caddy settings."""
-    settings = caddy_mod.load(settings_file)
-    return CaddyConfigResponse(
-        ok=True,
-        settings=CaddySettingsOut(
-            enabled=settings.enabled,
-            athena_path=settings.athena_path,
-            listen_port=settings.listen_port,
-            paths=dict(settings.paths),
-            caddyfile_custom=settings.caddyfile_custom,
-        ),
-    )
+class CaddyAppIn(BaseModel):
+    """Fields left out keep their value."""
+
+    path: str | None = Field(default=None, max_length=100)
+    """null stops serving the app through Caddy."""
+    keep_prefix: bool | None = None
+    port: int | None = Field(default=None, ge=1, le=65535)
+    """null goes back to the likeliest port."""
+    target: str | None = Field(default=None, max_length=2048)
+    """Custom apps only."""
 
 
-@router.put("/config", response_model=CaddyConfigResponse, operation_id="setCaddyConfig")
-async def set_caddy_config(
-    request: Request,
-    body: CaddyConfigIn,
-    settings_file: SettingsStore,
-    current_user: Authed,
-) -> CaddyConfigResponse:
-    """Update Caddy settings and apply them to the running proxy on the spot."""
-    settings = caddy_mod.load(settings_file)
-
-    if body.enabled is not None:
-        settings.enabled = body.enabled
-    if body.athena_path is not None:
-        settings.athena_path = body.athena_path
-    if body.listen_port is not None:
-        settings.listen_port = body.listen_port
-    if body.paths is not None:
-        settings.paths = body.paths
-    if body.caddyfile_custom is not None:
-        settings.caddyfile_custom = body.caddyfile_custom
-
-    await asyncio.to_thread(caddy_mod.save, settings_file, settings)
-
-    # Apply to the running Caddy immediately: start/reload/stop as needed.
-    await apply_caddy_routes(request.app, settings)
-
-    return CaddyConfigResponse(
-        ok=True,
-        settings=CaddySettingsOut(
-            enabled=settings.enabled,
-            athena_path=settings.athena_path,
-            listen_port=settings.listen_port,
-            paths=dict(settings.paths),
-            caddyfile_custom=settings.caddyfile_custom,
-        ),
-    )
-
-
-class CaddyfileResponse(BaseModel):
+class CaddyfileOut(BaseModel):
     content: str
     path: str
     custom: bool
 
 
-class CaddyfileRequest(BaseModel):
-    content: str
+class CaddyfileIn(BaseModel):
+    content: str = Field(min_length=1, max_length=256 * 1024)
 
 
-@router.get("/caddyfile", response_model=CaddyfileResponse, dependencies=[require_admin])
-async def get_caddyfile(request: Request, settings_file: SettingsStore) -> CaddyfileResponse:
-    """Read the Caddyfile Athena uses (custom mode edits this file)."""
-    settings = caddy_mod.load(settings_file)
-    caddy = request.app.state.caddy_proxy
-    if caddy is None:
-        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
-        request.app.state.caddy_proxy = caddy
-    content = caddy.read_caddyfile()
-    if not content and not settings.caddyfile_custom:
-        try:
-            routes, athena_path = build_routes(request.app, settings)
-            content = caddy.generate_caddyfile(routes, athena_path)
-        except Exception:
-            content = ""
-    return CaddyfileResponse(
-        content=content,
-        path=str(caddy.caddyfile_path()),
-        custom=settings.caddyfile_custom,
+def _manager(request: Request) -> CaddyManager:
+    return request.app.state.caddy
+
+
+async def _apply(request: Request, *, restart: bool = False) -> None:
+    """Apply now, so the response tells how it went. A request that came through Caddy
+    can't wait for that (Caddy waits for open requests), so there it happens right after."""
+    manager = _manager(request)
+    if via_caddy(request):
+        asyncio.get_running_loop().call_later(0.5, manager.poke)
+    else:
+        await manager.apply(restart=restart)
+
+
+async def _app_out(route: AppRoute) -> CaddyAppOut:
+    app = route.app
+    if app.caddy_path is None:
+        state = "off"
+    elif route.upstream is None:
+        state = "no_port"
+    else:
+        url = urlsplit(route.upstream)
+        port = url.port or (443 if url.scheme == "https" else 80)
+        ok = await asyncio.to_thread(port_open, url.hostname or "", port)
+        state = "ok" if ok else "unreachable"
+    return CaddyAppOut(
+        name=app.name,
+        title=route.entry.meta.title if route.entry else None,
+        icon=route.entry.meta.icon if route.entry else None,
+        path=app.caddy_path,
+        # A custom address that no longer passes the checks is shown so it can be fixed.
+        target=route.upstream or app.target,
+        custom=app.target is not None,
+        ports=route.ports,
+        port=app.caddy_port,
+        keep_prefix=app.caddy_keep_prefix,
+        state=state,
     )
 
 
-@router.put("/caddyfile", response_model=CaddyfileResponse, dependencies=[require_admin])
-async def put_caddyfile(
-    request: Request, body: CaddyfileRequest, settings_file: SettingsStore
-) -> CaddyfileResponse:
-    """Validate and write a custom Caddyfile, then reload if Caddy is running."""
-    settings = caddy_mod.load(settings_file)
-    caddy = request.app.state.caddy_proxy
-    if caddy is None:
-        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
-        request.app.state.caddy_proxy = caddy
-    ok, msg = caddy.validate_caddyfile(body.content)
-    if not ok:
+async def _out(request: Request) -> CaddyOut:
+    manager = _manager(request)
+    settings = manager.settings
+    apps = await asyncio.gather(*(_app_out(r) for r in await manager.app_routes()))
+    return CaddyOut(
+        enabled=settings.enabled,
+        installed=manager.process.installed,
+        installable=manager.process.installable,
+        version=CADDY_VERSION,
+        running=manager.process.running,
+        port=manager.port,
+        listen_port=settings.listen_port,
+        athena_port=manager.http_port,
+        caddyfile_custom=settings.caddyfile_custom,
+        via_caddy=via_caddy(request),
+        error=manager.error if settings.enabled else None,
+        apps=list(apps),
+    )
+
+
+@router.get("", operation_id="getCaddy")
+async def get_caddy(request: Request) -> CaddyOut:
+    return await _out(request)
+
+
+@router.put("", operation_id="updateCaddy")
+async def update_caddy(
+    body: CaddyIn, request: Request, store: SettingsStore, user: Authed, db: DbSession
+) -> CaddyOut:
+    """Turn Caddy on or off, or change its port. `error` in the answer says why it isn't
+    running, if it should be."""
+    manager = _manager(request)
+    settings = caddy_settings.load(store)
+    if "listen_port" in body.model_fields_set:
+        https = store.section("https")
+        if body.listen_port == manager.http_port:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, f"Athena itself is on port {body.listen_port}"
+            )
+        if https.mode != "off" and body.listen_port == https.port:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, f"Athena's HTTPS is on port {body.listen_port}"
+            )
+        settings.listen_port = body.listen_port
+    if body.enabled is not None:
+        if body.enabled and not manager.process.installed:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Caddy isn't installed")
+        settings.enabled = body.enabled
+    await asyncio.to_thread(caddy_settings.save, store, settings)
+    detail = f"{'on' if settings.enabled else 'off'}, port {manager.port}"
+    audit.record(db, user.user.username, "caddy.update", "caddy", detail)
+    await _apply(request)
+    return await _out(request)
+
+
+@router.post("/install", operation_id="installCaddy", status_code=status.HTTP_202_ACCEPTED)
+async def install_caddy(
+    request: Request, store: SettingsStore, user: Authed, db: DbSession
+) -> JobOut:
+    """Download Caddy, turn it on and start it, as a job."""
+    manager = _manager(request)
+    if not manager.process.installable:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Caddy has no release for this system")
+
+    async def body(job: Job) -> None:
+        await manager.process.install(job.log)
+        settings = caddy_settings.load(store)
+        settings.enabled = True
+        await asyncio.to_thread(caddy_settings.save, store, settings)
+        await manager.apply(restart=True)
+        if manager.error:
+            raise CaddyError(manager.error)
+        await job.log(f"Caddy is running on port {manager.port}")
+
+    audit.record(db, user.user.username, "caddy.install", CADDY_VERSION)
+    return request.app.state.jobs.start("Install Caddy", body).out()
+
+
+@router.post("/restart", operation_id="restartCaddy")
+async def restart_caddy(request: Request, user: Authed, db: DbSession) -> CaddyOut:
+    if via_caddy(request):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=msg or "invalid Caddyfile",
+            status.HTTP_409_CONFLICT,
+            f"This page came through Caddy. Open Athena on port {_manager(request).http_port}",
         )
-    caddy.write_caddyfile(body.content)
+    if not _manager(request).settings.enabled:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Caddy is turned off")
+    audit.record(db, user.user.username, "caddy.restart", "caddy")
+    await _apply(request, restart=True)
+    return await _out(request)
+
+
+@router.get("/logs", operation_id="getCaddyLogs")
+async def caddy_logs(request: Request) -> list[str]:
+    """The last lines Caddy logged."""
+    return _manager(request).process.lines
+
+
+@router.put("/apps/{name}", operation_id="updateCaddyApp")
+async def update_caddy_app(
+    name: AppName, body: CaddyAppIn, request: Request, user: Authed, db: DbSession
+) -> CaddyOut:
+    """Change where an app is served, or stop serving it."""
+    app = db.exec(select(App).where(App.name == name)).first()
+    if app is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No app named {name!r}")
+    sent = body.model_fields_set
+    try:
+        if "path" in sent:
+            app.caddy_path = normalize_path(body.path) if body.path is not None else None
+        if body.target is not None:
+            if app.target is None:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT, f"Athena runs {name}: pick one of its ports"
+                )
+            app.target = check_target(body.target)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    if app.caddy_path is not None:
+        with db.no_autoflush:
+            check_path_free(db, app.caddy_path, name)
+    if "port" in sent:
+        app.caddy_port = body.port
+    if body.keep_prefix is not None:
+        app.caddy_keep_prefix = body.keep_prefix
+    db.add(app)
+    db.commit()
+    audit.record(db, user.user.username, "app.path", name, app.caddy_path or "none")
+    await _apply(request)
+    return await _out(request)
+
+
+@router.get("/caddyfile", operation_id="getCaddyfile")
+async def get_caddyfile(request: Request) -> CaddyfileOut:
+    """The admin's own Caddyfile, or the one Athena generates."""
+    manager = _manager(request)
+    custom = manager.settings.caddyfile_custom
+    content = manager.process.read() if custom else await manager.generated()
+    return CaddyfileOut(content=content, path=str(manager.process.file), custom=custom)
+
+
+@router.put("/caddyfile", operation_id="setCaddyfile")
+async def set_caddyfile(
+    body: CaddyfileIn, request: Request, store: SettingsStore, user: Authed, db: DbSession
+) -> CaddyfileOut:
+    """Use this Caddyfile instead of the generated one, once Caddy says it's valid."""
+    manager = _manager(request)
+    try:
+        problem = await manager.process.validate(body.content)
+    except CaddyError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    if problem:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
+    settings = caddy_settings.load(store)
     settings.caddyfile_custom = True
-    await asyncio.to_thread(caddy_mod.save, settings_file, settings)
-    if caddy.status():
-        try:
-            await caddy.reload_file()
-        except Exception as e:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
-    return CaddyfileResponse(content=body.content, path=str(caddy.caddyfile_path()), custom=True)
+    await asyncio.to_thread(caddy_settings.save, store, settings)
+    await asyncio.to_thread(manager.process.write, body.content)
+    audit.record(db, user.user.username, "caddy.caddyfile", "custom")
+    await _apply(request)
+    return await get_caddyfile(request)
 
 
-@router.post("/caddyfile/reset", response_model=CaddyfileResponse, dependencies=[require_admin])
-async def reset_caddyfile(request: Request, settings_file: SettingsStore) -> CaddyfileResponse:
-    """Discard the custom Caddyfile and regenerate from structured settings."""
-    settings = caddy_mod.load(settings_file)
+@router.delete("/caddyfile", operation_id="resetCaddyfile")
+async def reset_caddyfile(
+    request: Request, store: SettingsStore, user: Authed, db: DbSession
+) -> CaddyfileOut:
+    """Drop the custom Caddyfile and go back to the generated one."""
+    settings = caddy_settings.load(store)
     settings.caddyfile_custom = False
-    await asyncio.to_thread(caddy_mod.save, settings_file, settings)
-    caddy = request.app.state.caddy_proxy
-    if caddy is None:
-        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
-        request.app.state.caddy_proxy = caddy
-    if caddy.status():
-        routes, athena_path = build_routes(request.app, settings)
-        await caddy.reload(routes, athena_path)
-    content = caddy.read_caddyfile()
-    return CaddyfileResponse(content=content, path=str(caddy.caddyfile_path()), custom=False)
-
-
-class _NoopJob:
-    async def log(self, msg: str) -> None:
-        pass
-
-
-@router.post("/restart", response_model=CaddyConfigResponse, dependencies=[require_admin])
-async def restart_caddy(request: Request, settings_file: SettingsStore) -> CaddyConfigResponse:
-    settings = caddy_mod.load(settings_file)
-    caddy = request.app.state.caddy_proxy
-    if caddy is None:
-        caddy = CaddyProxy(request.app.state.settings.data_dir, request.app.state.settings.port)
-        request.app.state.caddy_proxy = caddy
-    if caddy.status():
-        await caddy.stop()
-    routes, athena_path = build_routes(request.app, settings)
-    await caddy.start(_NoopJob(), routes, athena_path)
-    return CaddyConfigResponse(
-        ok=True,
-        settings=CaddySettingsOut(
-            enabled=settings.enabled,
-            athena_path=settings.athena_path,
-            listen_port=settings.listen_port,
-            paths=dict(settings.paths),
-            caddyfile_custom=settings.caddyfile_custom,
-        ),
-    )
-
-
-@router.get("/logs", dependencies=[require_admin])
-async def caddy_logs(request: Request) -> dict:
-    caddy = request.app.state.caddy_proxy
-    if caddy is None:
-        return {"lines": []}
-    proc = getattr(caddy, "_process", None)
-    return {"lines": list(getattr(proc, "lines", []) or [])}
+    await asyncio.to_thread(caddy_settings.save, store, settings)
+    audit.record(db, user.user.username, "caddy.caddyfile", "generated")
+    await _apply(request)
+    return await get_caddyfile(request)

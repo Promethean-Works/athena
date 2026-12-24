@@ -957,9 +957,8 @@ export interface paths {
         put?: never;
         /**
          * Create Custom App
-         * @description Register a local service Athena doesn't control (no compose, no deploy).
-         *
-         *     The app is exposed at `path` through the tunnel and proxied to `target`.
+         * @description Add a service Athena doesn't run (no compose file, no deploy). Caddy serves it at
+         *     its path like any other app.
          */
         post: operations["createCustomApp"];
         delete?: never;
@@ -968,7 +967,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/apps/{name}/tunnel-path": {
+    "/api/apps/custom/{name}": {
         parameters: {
             query?: never;
             header?: never;
@@ -976,15 +975,14 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Set App Caddy Path
-         * @description Set or remove the tunnel path for an app (admin only).
-         *
-         *     Collides with Athena's own path and other app paths are rejected with 409.
-         */
-        put: operations["setAppTunnelPath"];
+        put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Custom App
+         * @description Forget a custom app. Unlike `deleteApp` it needs no container runtime: the service
+         *     isn't Athena's and keeps running.
+         */
+        delete: operations["deleteCustomApp"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1304,23 +1302,21 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/caddy/config": {
+    "/api/caddy": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        /** Get Caddy */
+        get: operations["getCaddy"];
         /**
-         * Get Caddy Config
-         * @description Get current Caddy settings.
+         * Update Caddy
+         * @description Turn Caddy on or off, or change its port. `error` in the answer says why it isn't
+         *     running, if it should be.
          */
-        get: operations["getCaddyConfig"];
-        /**
-         * Set Caddy Config
-         * @description Update Caddy settings and apply them to the running proxy on the spot.
-         */
-        put: operations["setCaddyConfig"];
+        put: operations["updateCaddy"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1328,31 +1324,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/caddy/caddyfile": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Caddyfile
-         * @description Read the Caddyfile Athena uses (custom mode edits this file).
-         */
-        get: operations["get_caddyfile_api_caddy_caddyfile_get"];
-        /**
-         * Put Caddyfile
-         * @description Validate and write a custom Caddyfile, then reload if Caddy is running.
-         */
-        put: operations["put_caddyfile_api_caddy_caddyfile_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/caddy/caddyfile/reset": {
+    "/api/caddy/install": {
         parameters: {
             query?: never;
             header?: never;
@@ -1362,10 +1334,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Reset Caddyfile
-         * @description Discard the custom Caddyfile and regenerate from structured settings.
+         * Install Caddy
+         * @description Download Caddy, turn it on and start it, as a job.
          */
-        post: operations["reset_caddyfile_api_caddy_caddyfile_reset_post"];
+        post: operations["installCaddy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1382,7 +1354,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Restart Caddy */
-        post: operations["restart_caddy_api_caddy_restart_post"];
+        post: operations["restartCaddy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1396,11 +1368,62 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Caddy Logs */
-        get: operations["caddy_logs_api_caddy_logs_get"];
+        /**
+         * Caddy Logs
+         * @description The last lines Caddy logged.
+         */
+        get: operations["getCaddyLogs"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/apps/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Caddy App
+         * @description Change where an app is served, or stop serving it.
+         */
+        put: operations["updateCaddyApp"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/caddy/caddyfile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Caddyfile
+         * @description The admin's own Caddyfile, or the one Athena generates.
+         */
+        get: operations["getCaddyfile"];
+        /**
+         * Set Caddyfile
+         * @description Use this Caddyfile instead of the generated one, once Caddy says it's valid.
+         */
+        put: operations["setCaddyfile"];
+        post?: never;
+        /**
+         * Reset Caddyfile
+         * @description Drop the custom Caddyfile and go back to the generated one.
+         */
+        delete: operations["resetCaddyfile"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3602,6 +3625,10 @@ export interface components {
             web_port?: number | null;
             /** Caddy Path */
             caddy_path?: string | null;
+            /** Open Path */
+            open_path?: string | null;
+            /** Open Port */
+            open_port?: number | null;
             /** Target */
             target?: string | null;
             /** Title */
@@ -3612,7 +3639,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "partial" | "stopped" | "not_deployed";
+            status: "running" | "partial" | "stopped" | "not_deployed" | "external";
             /** Running */
             running: number;
             /** Total */
@@ -3658,6 +3685,10 @@ export interface components {
             web_port?: number | null;
             /** Caddy Path */
             caddy_path?: string | null;
+            /** Open Path */
+            open_path?: string | null;
+            /** Open Port */
+            open_port?: number | null;
             /** Target */
             target?: string | null;
             /** Title */
@@ -3668,7 +3699,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "partial" | "stopped" | "not_deployed";
+            status: "running" | "partial" | "stopped" | "not_deployed" | "external";
             /** Running */
             running: number;
             /** Total */
@@ -3680,11 +3711,6 @@ export interface components {
              * @default false
              */
             update_available: boolean;
-        };
-        /** AppTunnelPathIn */
-        AppTunnelPathIn: {
-            /** Path */
-            path?: string | null;
         };
         /** Appearance */
         Appearance: {
@@ -3770,49 +3796,90 @@ export interface components {
             /** Password */
             password?: string | null;
         };
-        /** CaddyConfigIn */
-        CaddyConfigIn: {
+        /**
+         * CaddyAppIn
+         * @description Fields left out keep their value.
+         */
+        CaddyAppIn: {
+            /** Path */
+            path?: string | null;
+            /** Keep Prefix */
+            keep_prefix?: boolean | null;
+            /** Port */
+            port?: number | null;
+            /** Target */
+            target?: string | null;
+        };
+        /** CaddyAppOut */
+        CaddyAppOut: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string | null;
+            /** Icon */
+            icon: string | null;
+            /** Path */
+            path: string | null;
+            /** Target */
+            target: string | null;
+            /** Custom */
+            custom: boolean;
+            /** Ports */
+            ports: number[];
+            /** Port */
+            port: number | null;
+            /** Keep Prefix */
+            keep_prefix: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "unreachable" | "no_port" | "off";
+        };
+        /**
+         * CaddyIn
+         * @description Fields left out keep their value.
+         */
+        CaddyIn: {
             /** Enabled */
             enabled?: boolean | null;
-            /** Athena Path */
-            athena_path?: string | null;
             /** Listen Port */
             listen_port?: number | null;
-            /** Paths */
-            paths?: {
-                [key: string]: string;
-            } | null;
-            /** Caddyfile Custom */
-            caddyfile_custom?: boolean | null;
         };
-        /** CaddyConfigResponse */
-        CaddyConfigResponse: {
-            /** Ok */
-            ok: boolean;
-            settings: components["schemas"]["CaddySettingsOut"];
-        };
-        /** CaddySettingsOut */
-        CaddySettingsOut: {
+        /** CaddyOut */
+        CaddyOut: {
             /** Enabled */
             enabled: boolean;
-            /** Athena Path */
-            athena_path: string;
+            /** Installed */
+            installed: boolean;
+            /** Installable */
+            installable: boolean;
+            /** Version */
+            version: string;
+            /** Running */
+            running: boolean;
+            /** Port */
+            port: number;
             /** Listen Port */
             listen_port: number | null;
-            /** Paths */
-            paths: {
-                [key: string]: string;
-            };
+            /** Athena Port */
+            athena_port: number;
             /** Caddyfile Custom */
             caddyfile_custom: boolean;
+            /** Via Caddy */
+            via_caddy: boolean;
+            /** Error */
+            error: string | null;
+            /** Apps */
+            apps: components["schemas"]["CaddyAppOut"][];
         };
-        /** CaddyfileRequest */
-        CaddyfileRequest: {
+        /** CaddyfileIn */
+        CaddyfileIn: {
             /** Content */
             content: string;
         };
-        /** CaddyfileResponse */
-        CaddyfileResponse: {
+        /** CaddyfileOut */
+        CaddyfileOut: {
             /** Content */
             content: string;
             /** Path */
@@ -4202,7 +4269,7 @@ export interface components {
             /** Name */
             name: string;
             /** Path */
-            path: string;
+            path?: string | null;
             /** Target */
             target: string;
         };
@@ -8220,7 +8287,7 @@ export interface operations {
             };
         };
     };
-    setAppTunnelPath: {
+    deleteCustomApp: {
         parameters: {
             query?: never;
             header?: never;
@@ -8229,20 +8296,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AppTunnelPathIn"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["AppOut"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -8862,7 +8923,7 @@ export interface operations {
             };
         };
     };
-    getCaddyConfig: {
+    getCaddy: {
         parameters: {
             query?: never;
             header?: never;
@@ -8877,12 +8938,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaddyConfigResponse"];
+                    "application/json": components["schemas"]["CaddyOut"];
                 };
             };
         };
     };
-    setCaddyConfig: {
+    updateCaddy: {
         parameters: {
             query?: never;
             header?: never;
@@ -8891,7 +8952,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CaddyConfigIn"];
+                "application/json": components["schemas"]["CaddyIn"];
             };
         };
         responses: {
@@ -8901,7 +8962,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaddyConfigResponse"];
+                    "application/json": components["schemas"]["CaddyOut"];
                 };
             };
             /** @description Validation Error */
@@ -8915,7 +8976,27 @@ export interface operations {
             };
         };
     };
-    get_caddyfile_api_caddy_caddyfile_get: {
+    installCaddy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+        };
+    };
+    restartCaddy: {
         parameters: {
             query?: never;
             header?: never;
@@ -8930,21 +9011,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaddyfileResponse"];
+                    "application/json": components["schemas"]["CaddyOut"];
                 };
             };
         };
     };
-    put_caddyfile_api_caddy_caddyfile_put: {
+    getCaddyLogs: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    updateCaddyApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CaddyfileRequest"];
+                "application/json": components["schemas"]["CaddyAppIn"];
             };
         };
         responses: {
@@ -8954,7 +9057,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaddyfileResponse"];
+                    "application/json": components["schemas"]["CaddyOut"];
                 };
             };
             /** @description Validation Error */
@@ -8968,7 +9071,7 @@ export interface operations {
             };
         };
     };
-    reset_caddyfile_api_caddy_caddyfile_reset_post: {
+    getCaddyfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -8983,19 +9086,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaddyfileResponse"];
+                    "application/json": components["schemas"]["CaddyfileOut"];
                 };
             };
         };
     };
-    restart_caddy_api_caddy_restart_post: {
+    setCaddyfile: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaddyfileIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -9003,12 +9110,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CaddyConfigResponse"];
+                    "application/json": components["schemas"]["CaddyfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
-    caddy_logs_api_caddy_logs_get: {
+    resetCaddyfile: {
         parameters: {
             query?: never;
             header?: never;
@@ -9023,9 +9139,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CaddyfileOut"];
                 };
             };
         };

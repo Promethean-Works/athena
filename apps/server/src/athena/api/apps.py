@@ -12,12 +12,12 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session, delete, select
 
 from athena import audit
-from athena import caddy as caddy_mod
 from athena.api.containers import RuntimeDep
 from athena.apps import docker_run
 from athena.apps.store import APP_NAME, AppStore, InvalidComposeError, compose, parse_compose
 from athena.auth.deps import Authed, DbSession, require_admin
-from athena.caddy import apply_caddy_routes
+from athena.caddy import routes as caddy_routes
+from athena.caddy.manager import CaddyManager, catalog_entry, catalog_port, via_caddy
 from athena.catalog import profiles as catalog_profiles
 from athena.catalog.loader import InstallValueError, env_file
 from athena.catalog.model import CatalogApp
@@ -31,7 +31,8 @@ from athena.jobs import Job, JobManager, JobOut, run_or_fail
 router = APIRouter(prefix="/apps", tags=["apps"])
 
 AppName = Annotated[str, Path(pattern=APP_NAME, max_length=63)]
-AppStatus = Literal["running", "partial", "stopped", "not_deployed"]
+AppStatus = Literal["running", "partial", "stopped", "not_deployed", "external"]
+"""`external`: a custom app, a service Athena links to but doesn't run."""
 
 
 class AppOut(BaseModel):
@@ -43,7 +44,12 @@ class AppOut(BaseModel):
     web_port: int | None = None
     """The port "Open" should use, when the catalog declares one."""
     caddy_path: str | None = None
-    """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
+    """Path Caddy serves this app at, e.g. "/apps/jellyfin"."""
+    open_path: str | None = None
+    """The same path, only while it can be opened (Caddy is running)."""
+    open_port: int | None = None
+    """Port `open_path` is on. None when this request came through Caddy: the link is on
+    the address the browser is already using, which may be a tunnel's."""
     target: str | None = None
     """For custom/local apps Athena doesn't control: the local URL to proxy to,
     e.g. "http://localhost:8123"."""
@@ -127,27 +133,25 @@ def _get_app(db: DbSession, name: str) -> App:
 
 
 def _catalog_entry(request: Request, app: App) -> CatalogApp | None:
-    if not app.catalog_id or "/" not in app.catalog_id:
-        return None
-    catalog, app_id = app.catalog_id.split("/", 1)
-    return request.app.state.catalogs.get(catalog, app_id)
+    return catalog_entry(request.app, app)
 
 
 def _web_port(request: Request, app: App, entry: CatalogApp | None) -> int | None:
     """Catalog apps declare their web port (a number, or an env key in their .env)."""
-    if entry is None or entry.meta.web_port is None:
-        return None
-    port = entry.meta.web_port
-    if isinstance(port, str):
-        port = _store(request).read_env(app.name).get(port, "")
-    return int(port) if str(port).isdigit() else None
+    return catalog_port(_store(request), app, entry)
+
+
+def _caddy(request: Request) -> CaddyManager:
+    return request.app.state.caddy
 
 
 def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -> AppOut:
     mine = [c for c in all_containers if c.project == app.name]
     running = sum(c.state == "running" for c in mine)
     state: AppStatus = (
-        "not_deployed"
+        "external"
+        if app.target is not None
+        else "not_deployed"
         if not mine
         else "running"
         if running == len(mine)
@@ -167,6 +171,7 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
         from athena.apps.updates import has_update
 
         update_available = has_update(installed_compose, entry)
+    openable = app.caddy_path is not None and _caddy(request).serving
     return AppOut(
         name=app.name,
         source=app.source,
@@ -174,6 +179,8 @@ def _summarize(request: Request, app: App, all_containers: list[ContainerOut]) -
         catalog_id=app.catalog_id,
         web_port=_web_port(request, app, entry),
         caddy_path=app.caddy_path,
+        open_path=f"{app.caddy_path}/" if openable else None,
+        open_port=None if via_caddy(request) or not openable else _caddy(request).port,
         target=app.target,
         title=entry.meta.title if entry else None,
         icon=entry.meta.icon if entry else None,
@@ -216,6 +223,7 @@ def _start_job(
             await body(job)
         finally:
             busy.pop(name, None)
+            _caddy(request).poke()  # its port may have moved, or the app is gone
 
     job = jobs.start(title, wrapped, user_visible=user_visible, user_id=user_id)
     busy[name] = job.id
@@ -268,7 +276,7 @@ async def get_app(name: AppName, request: Request, runtime: RuntimeDep, db: DbSe
         )
     return AppDetail(
         **summary.model_dump(),
-        compose=_store(request).read(name),
+        compose="" if app.target is not None else _store(request).read(name),
         env=_store(request).read_env_text(name),
         containers=[c for c in all_containers if c.project == name],
         profiles=profiles,
@@ -341,6 +349,10 @@ def _catalog_app(request: Request, app: App) -> CatalogApp | None:
     return request.app.state.catalogs.get(catalog, app_id) if app_id else None
 
 
+def _taken_paths(db: Session) -> set[str]:
+    return set(db.exec(select(App.caddy_path).where(App.caddy_path.is_not(None))).all())
+
+
 def deploy_new_app(
     request: Request,
     runtime: Runtime,
@@ -369,11 +381,7 @@ def deploy_new_app(
     if files:
         store.write_files(name, files)
     db_app = App(name=name, source=source, kind="compose", catalog_id=catalog_id)
-    # Auto-assign a tunnel path /apps/<name> so the app can be exposed through the
-    # tunnel when path-based routing is on. Skip if another app already uses it.
-    candidate = f"/apps/{name}"
-    if not db.exec(select(App).where(App.caddy_path == candidate)).first():
-        db_app.caddy_path = candidate
+    db_app.caddy_path = caddy_routes.free_path(name, _taken_paths(db))
     db.add(db_app)
     db.commit()
     audit.record(
@@ -406,11 +414,12 @@ async def create_app(
 
 class CustomAppIn(BaseModel):
     name: str = Field(pattern=APP_NAME, max_length=63)
-    """Compose-project-style name: lowercase letters, digits, dash and underscore."""
-    path: str = Field(max_length=63)
-    """Public path to expose this app at, e.g. "/home-assistant"."""
+    """Lowercase letters, digits, dash and underscore."""
+    path: str | None = Field(default=None, max_length=100)
+    """Path to serve it at: `/apps/<something>`, or just the last part. Left out, it's
+    `/apps/<name>`."""
     target: str = Field(max_length=2048)
-    """Local URL to proxy to, e.g. "http://localhost:8123"."""
+    """Where the service answers, e.g. "http://localhost:8123"."""
 
 
 @router.post(
@@ -425,93 +434,51 @@ async def create_custom_app(
     user: Authed,
     db: DbSession,
 ) -> AppOut:
-    """Register a local service Athena doesn't control (no compose, no deploy).
-
-    The app is exposed at `path` through the tunnel and proxied to `target`.
-    """
+    """Add a service Athena doesn't run (no compose file, no deploy). Caddy serves it at
+    its path like any other app."""
     if db.exec(select(App).where(App.name == body.name)).first():
         raise HTTPException(status.HTTP_409_CONFLICT, f"An app named {body.name!r} exists")
-    path = body.path.strip()
-    if not path.startswith("/"):
-        path = f"/{path}"
-    for reserved in ("/api", "/s", "/dav", "/mcp"):
-        if path == reserved or path.startswith(reserved + "/"):
-            raise HTTPException(
-                status.HTTP_409_CONFLICT,
-                f"path {path!r} is reserved by Athena ({reserved})",
-            )
-    other = db.exec(select(App).where(App.caddy_path == path, App.name != body.name)).first()
-    if other:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"path {path!r} is already used by app {other.name}",
+    try:
+        target = caddy_routes.check_target(body.target)
+        path = (
+            caddy_routes.normalize_path(body.path)
+            if body.path
+            else caddy_routes.free_path(body.name, _taken_paths(db))
         )
-    if not (body.target.startswith("http://") or body.target.startswith("https://")):
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"target must be an http(s) URL: {body.target!r}",
-        )
-    db_app = App(
-        name=body.name,
-        source="custom",
-        kind="command",
-        caddy_path=path,
-        target=body.target,
-    )
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    check_path_free(db, path, body.name)
+    db_app = App(name=body.name, source="custom", kind="command", caddy_path=path, target=target)
     db.add(db_app)
     db.commit()
-    audit.record(db, user.user.username, "app.create_custom", body.name, detail=body.target)
+    audit.record(db, user.user.username, "app.create_custom", body.name, detail=target)
+    _caddy(request).poke()
     return _summarize(request, db_app, [])
 
 
-class AppTunnelPathIn(BaseModel):
-    path: str | None = None
-    """Public path to expose this app at, e.g. "/apps/jellyfin", or None to remove it."""
+def check_path_free(db: Session, path: str, name: str) -> None:
+    """409 when an app other than `name` is served at `path`."""
+    other = db.exec(select(App).where(App.caddy_path == path, App.name != name)).first()
+    if other:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{path} is already used by {other.name}")
 
 
-@router.put(
-    "/{name}/tunnel-path",
-    operation_id="setAppTunnelPath",
+@router.delete(
+    "/custom/{name}",
+    operation_id="deleteCustomApp",
     dependencies=[require_admin],
+    status_code=status.HTTP_204_NO_CONTENT,
 )
-async def set_app_caddy_path(
-    name: AppName,
-    body: AppTunnelPathIn,
-    request: Request,
-    runtime: RuntimeDep,
-    db: DbSession,
-    current_user: Authed,
-) -> AppOut:
-    """Set or remove the tunnel path for an app (admin only).
-
-    Collides with Athena's own path and other app paths are rejected with 409."""
+async def delete_custom_app(name: AppName, request: Request, user: Authed, db: DbSession) -> None:
+    """Forget a custom app. Unlike `deleteApp` it needs no container runtime: the service
+    isn't Athena's and keeps running."""
     app = _get_app(db, name)
-    if body.path is not None:
-        path = body.path.strip()
-        if path and not path.startswith("/"):
-            path = f"/{path}"
-        # Reject reserved Athena prefixes and other apps' paths.
-        for reserved in ("/api", "/s", "/dav", "/mcp"):
-            if path == reserved or path.startswith(reserved + "/"):
-                raise HTTPException(
-                    status.HTTP_409_CONFLICT,
-                    f"path {path!r} is reserved by Athena ({reserved})",
-                )
-        other = db.exec(select(App).where(App.caddy_path == path, App.name != name)).first()
-        if other:
-            raise HTTPException(
-                status.HTTP_409_CONFLICT,
-                f"path {path!r} is already used by app {other.name}",
-            )
-        app.caddy_path = path
-    else:
-        app.caddy_path = None
-    db.add(app)
+    if app.target is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{name} is an app Athena runs")
+    db.delete(app)
     db.commit()
-    # Reload Caddy so the new/removed app path takes effect on the spot.
-    caddy_settings = caddy_mod.load(request.app.state.settings_file)
-    await apply_caddy_routes(request.app, caddy_settings)
-    return _summarize(request, app, await _containers(runtime))
+    audit.record(db, user.user.username, "app.delete", name)
+    _caddy(request).poke()
 
 
 @router.put(
@@ -717,7 +684,10 @@ def start_app_action(
     user_id: str | None = None,
 ) -> JobOut:
     """Start an app's lifecycle job and audit it (shared with the MCP server)."""
-    _get_app(db, name)
+    if _get_app(db, name).target is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Athena doesn't run {name}: it only links to it"
+        )
     store = _store(request)
     path = store.compose_path(name)
 
@@ -759,25 +729,28 @@ async def delete_app(
 ) -> JobOut:
     """`compose down` and forget the app. With delete_data, also remove its volumes and
     the app directory (including data/)."""
-    _get_app(db, name)
+    external = _get_app(db, name).target is not None
     store = _store(request)
     path = store.compose_path(name)
     database = request.app.state.db
 
     async def body(job: Job) -> None:
-        args = ["down", "--remove-orphans", *(["--volumes"] if delete_data else [])]
-        await run_or_fail(
-            job,
-            compose(runtime, name, path, *args),
-            "docker compose down",
-            env=store.env(name),
-        )
-        store.remove(name, delete_data)
+        if not external:
+            args = ["down", "--remove-orphans", *(["--volumes"] if delete_data else [])]
+            await run_or_fail(
+                job,
+                compose(runtime, name, path, *args),
+                "docker compose down",
+                env=store.env(name),
+            )
+            store.remove(name, delete_data)
         with Session(database.engine) as session:
             session.exec(delete(App).where(App.name == name))
             session.commit()
         await job.log(
-            "Removed the app and its data."
+            "Removed the app from Athena. The service itself wasn't touched."
+            if external
+            else "Removed the app and its data."
             if delete_data
             else f"Removed the app. Its data/ folder was kept in {store.dir(name)}."
         )

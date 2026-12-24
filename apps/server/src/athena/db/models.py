@@ -3,7 +3,7 @@ tests/test_db.py fails if the models and migrations drift apart."""
 
 from datetime import UTC, datetime
 
-from sqlalchemy import JSON, DateTime
+from sqlalchemy import JSON, DateTime, false
 from sqlmodel import Field, SQLModel
 
 
@@ -67,7 +67,11 @@ class App(SQLModel, table=True):
     catalog_id: str | None = Field(default=None, max_length=128)
     """For catalog installs: "<catalog>/<app id>", e.g. "builtin/jellyfin"."""
     caddy_path: str | None = Field(default=None, max_length=63)
-    """Public path this app is exposed at through the tunnel, e.g. "/apps/jellyfin"."""
+    """Path Caddy serves this app at, always under /apps/, e.g. "/apps/jellyfin"."""
+    caddy_keep_prefix: bool = Field(default=False, sa_column_kwargs={"server_default": false()})
+    """Forward the path as it is, for an app told to live under it (its base URL setting)."""
+    caddy_port: int | None = None
+    """Host port of the web page, for an app that publishes several. None: the likeliest."""
     target: str | None = Field(default=None, max_length=2048)
     """For apps Athena doesn't control (custom/local services): the local URL to
     proxy to, e.g. "http://localhost:8123". Athena-managed apps leave this null."""

@@ -2042,7 +2042,7 @@
           "apps"
         ],
         "summary": "Create Custom App",
-        "description": "Register a local service Athena doesn't control (no compose, no deploy).\n\nThe app is exposed at `path` through the tunnel and proxied to `target`.",
+        "description": "Add a service Athena doesn't run (no compose file, no deploy). Caddy serves it at\nits path like any other app.",
         "operationId": "createCustomApp",
         "requestBody": {
           "content": {
@@ -2078,14 +2078,14 @@
         }
       }
     },
-    "/api/apps/{name}/tunnel-path": {
-      "put": {
+    "/api/apps/custom/{name}": {
+      "delete": {
         "tags": [
           "apps"
         ],
-        "summary": "Set App Caddy Path",
-        "description": "Set or remove the tunnel path for an app (admin only).\n\nCollides with Athena's own path and other app paths are rejected with 409.",
-        "operationId": "setAppTunnelPath",
+        "summary": "Delete Custom App",
+        "description": "Forget a custom app. Unlike `deleteApp` it needs no container runtime: the service\nisn't Athena's and keeps running.",
+        "operationId": "deleteCustomApp",
         "parameters": [
           {
             "name": "name",
@@ -2099,26 +2099,9 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppTunnelPathIn"
-              }
-            }
-          }
-        },
         "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AppOut"
-                }
-              }
-            }
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -2971,21 +2954,20 @@
         }
       }
     },
-    "/api/caddy/config": {
+    "/api/caddy": {
       "get": {
         "tags": [
           "caddy"
         ],
-        "summary": "Get Caddy Config",
-        "description": "Get current Caddy settings.",
-        "operationId": "getCaddyConfig",
+        "summary": "Get Caddy",
+        "operationId": "getCaddy",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CaddyConfigResponse"
+                  "$ref": "#/components/schemas/CaddyOut"
                 }
               }
             }
@@ -2996,14 +2978,14 @@
         "tags": [
           "caddy"
         ],
-        "summary": "Set Caddy Config",
-        "description": "Update Caddy settings and apply them to the running proxy on the spot.",
-        "operationId": "setCaddyConfig",
+        "summary": "Update Caddy",
+        "description": "Turn Caddy on or off, or change its port. `error` in the answer says why it isn't\nrunning, if it should be.",
+        "operationId": "updateCaddy",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CaddyConfigIn"
+                "$ref": "#/components/schemas/CaddyIn"
               }
             }
           },
@@ -3015,7 +2997,131 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CaddyConfigResponse"
+                  "$ref": "#/components/schemas/CaddyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/install": {
+      "post": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Install Caddy",
+        "description": "Download Caddy, turn it on and start it, as a job.",
+        "operationId": "installCaddy",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/restart": {
+      "post": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Restart Caddy",
+        "operationId": "restartCaddy",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/logs": {
+      "get": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Caddy Logs",
+        "description": "The last lines Caddy logged.",
+        "operationId": "getCaddyLogs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Getcaddylogs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/caddy/apps/{name}": {
+      "put": {
+        "tags": [
+          "caddy"
+        ],
+        "summary": "Update Caddy App",
+        "description": "Change where an app is served, or stop serving it.",
+        "operationId": "updateCaddyApp",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaddyAppIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaddyOut"
                 }
               }
             }
@@ -3039,15 +3145,15 @@
           "caddy"
         ],
         "summary": "Get Caddyfile",
-        "description": "Read the Caddyfile Athena uses (custom mode edits this file).",
-        "operationId": "get_caddyfile_api_caddy_caddyfile_get",
+        "description": "The admin's own Caddyfile, or the one Athena generates.",
+        "operationId": "getCaddyfile",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
+                  "$ref": "#/components/schemas/CaddyfileOut"
                 }
               }
             }
@@ -3058,14 +3164,14 @@
         "tags": [
           "caddy"
         ],
-        "summary": "Put Caddyfile",
-        "description": "Validate and write a custom Caddyfile, then reload if Caddy is running.",
-        "operationId": "put_caddyfile_api_caddy_caddyfile_put",
+        "summary": "Set Caddyfile",
+        "description": "Use this Caddyfile instead of the generated one, once Caddy says it's valid.",
+        "operationId": "setCaddyfile",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CaddyfileRequest"
+                "$ref": "#/components/schemas/CaddyfileIn"
               }
             }
           },
@@ -3077,7 +3183,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
+                  "$ref": "#/components/schemas/CaddyfileOut"
                 }
               }
             }
@@ -3093,67 +3199,21 @@
             }
           }
         }
-      }
-    },
-    "/api/caddy/caddyfile/reset": {
-      "post": {
+      },
+      "delete": {
         "tags": [
           "caddy"
         ],
         "summary": "Reset Caddyfile",
-        "description": "Discard the custom Caddyfile and regenerate from structured settings.",
-        "operationId": "reset_caddyfile_api_caddy_caddyfile_reset_post",
+        "description": "Drop the custom Caddyfile and go back to the generated one.",
+        "operationId": "resetCaddyfile",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CaddyfileResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/caddy/restart": {
-      "post": {
-        "tags": [
-          "caddy"
-        ],
-        "summary": "Restart Caddy",
-        "operationId": "restart_caddy_api_caddy_restart_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CaddyConfigResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/caddy/logs": {
-      "get": {
-        "tags": [
-          "caddy"
-        ],
-        "summary": "Caddy Logs",
-        "operationId": "caddy_logs_api_caddy_logs_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Caddy Logs Api Caddy Logs Get"
+                  "$ref": "#/components/schemas/CaddyfileOut"
                 }
               }
             }
@@ -9302,6 +9362,28 @@
             ],
             "title": "Caddy Path"
           },
+          "open_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Path"
+          },
+          "open_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Port"
+          },
           "target": {
             "anyOf": [
               {
@@ -9341,7 +9423,8 @@
               "running",
               "partial",
               "stopped",
-              "not_deployed"
+              "not_deployed",
+              "external"
             ],
             "title": "Status"
           },
@@ -9463,6 +9546,28 @@
             ],
             "title": "Caddy Path"
           },
+          "open_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Path"
+          },
+          "open_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Port"
+          },
           "target": {
             "anyOf": [
               {
@@ -9502,7 +9607,8 @@
               "running",
               "partial",
               "stopped",
-              "not_deployed"
+              "not_deployed",
+              "external"
             ],
             "title": "Status"
           },
@@ -9537,23 +9643,6 @@
           "ports"
         ],
         "title": "AppOut"
-      },
-      "AppTunnelPathIn": {
-        "properties": {
-          "path": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Path"
-          }
-        },
-        "type": "object",
-        "title": "AppTunnelPathIn"
       },
       "Appearance": {
         "properties": {
@@ -9731,9 +9820,21 @@
         "type": "object",
         "title": "BootstrapIn"
       },
-      "CaddyConfigIn": {
+      "CaddyAppIn": {
         "properties": {
-          "enabled": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "keep_prefix": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -9742,9 +9843,45 @@
                 "type": "null"
               }
             ],
-            "title": "Enabled"
+            "title": "Keep Prefix"
           },
-          "athena_path": {
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "type": "object",
+        "title": "CaddyAppIn",
+        "description": "Fields left out keep their value."
+      },
+      "CaddyAppOut": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
             "anyOf": [
               {
                 "type": "string"
@@ -9753,9 +9890,53 @@
                 "type": "null"
               }
             ],
-            "title": "Athena Path"
+            "title": "Title"
           },
-          "listen_port": {
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "custom": {
+            "type": "boolean",
+            "title": "Custom"
+          },
+          "ports": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ports"
+          },
+          "port": {
             "anyOf": [
               {
                 "type": "integer"
@@ -9764,23 +9945,41 @@
                 "type": "null"
               }
             ],
-            "title": "Listen Port"
+            "title": "Port"
           },
-          "paths": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
+          "keep_prefix": {
+            "type": "boolean",
+            "title": "Keep Prefix"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unreachable",
+              "no_port",
+              "off"
             ],
-            "title": "Paths"
-          },
-          "caddyfile_custom": {
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "icon",
+          "path",
+          "target",
+          "custom",
+          "ports",
+          "port",
+          "keep_prefix",
+          "state"
+        ],
+        "title": "CaddyAppOut"
+      },
+      "CaddyIn": {
+        "properties": {
+          "enabled": {
             "anyOf": [
               {
                 "type": "boolean"
@@ -9789,38 +9988,51 @@
                 "type": "null"
               }
             ],
-            "title": "Caddyfile Custom"
-          }
-        },
-        "type": "object",
-        "title": "CaddyConfigIn"
-      },
-      "CaddyConfigResponse": {
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "title": "Ok"
+            "title": "Enabled"
           },
-          "settings": {
-            "$ref": "#/components/schemas/CaddySettingsOut"
+          "listen_port": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 65535.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listen Port"
           }
         },
         "type": "object",
-        "required": [
-          "ok",
-          "settings"
-        ],
-        "title": "CaddyConfigResponse"
+        "title": "CaddyIn",
+        "description": "Fields left out keep their value."
       },
-      "CaddySettingsOut": {
+      "CaddyOut": {
         "properties": {
           "enabled": {
             "type": "boolean",
             "title": "Enabled"
           },
-          "athena_path": {
+          "installed": {
+            "type": "boolean",
+            "title": "Installed"
+          },
+          "installable": {
+            "type": "boolean",
+            "title": "Installable"
+          },
+          "version": {
             "type": "string",
-            "title": "Athena Path"
+            "title": "Version"
+          },
+          "running": {
+            "type": "boolean",
+            "title": "Running"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
           },
           "listen_port": {
             "anyOf": [
@@ -9833,32 +10045,60 @@
             ],
             "title": "Listen Port"
           },
-          "paths": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "type": "object",
-            "title": "Paths"
+          "athena_port": {
+            "type": "integer",
+            "title": "Athena Port"
           },
           "caddyfile_custom": {
             "type": "boolean",
             "title": "Caddyfile Custom"
+          },
+          "via_caddy": {
+            "type": "boolean",
+            "title": "Via Caddy"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/CaddyAppOut"
+            },
+            "type": "array",
+            "title": "Apps"
           }
         },
         "type": "object",
         "required": [
           "enabled",
-          "athena_path",
+          "installed",
+          "installable",
+          "version",
+          "running",
+          "port",
           "listen_port",
-          "paths",
-          "caddyfile_custom"
+          "athena_port",
+          "caddyfile_custom",
+          "via_caddy",
+          "error",
+          "apps"
         ],
-        "title": "CaddySettingsOut"
+        "title": "CaddyOut"
       },
-      "CaddyfileRequest": {
+      "CaddyfileIn": {
         "properties": {
           "content": {
             "type": "string",
+            "maxLength": 262144,
+            "minLength": 1,
             "title": "Content"
           }
         },
@@ -9866,9 +10106,9 @@
         "required": [
           "content"
         ],
-        "title": "CaddyfileRequest"
+        "title": "CaddyfileIn"
       },
-      "CaddyfileResponse": {
+      "CaddyfileOut": {
         "properties": {
           "content": {
             "type": "string",
@@ -9889,7 +10129,7 @@
           "path",
           "custom"
         ],
-        "title": "CaddyfileResponse"
+        "title": "CaddyfileOut"
       },
       "Capability": {
         "properties": {
@@ -10968,8 +11208,15 @@
             "title": "Name"
           },
           "path": {
-            "type": "string",
-            "maxLength": 63,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Path"
           },
           "target": {
@@ -10981,7 +11228,6 @@
         "type": "object",
         "required": [
           "name",
-          "path",
           "target"
         ],
         "title": "CustomAppIn"

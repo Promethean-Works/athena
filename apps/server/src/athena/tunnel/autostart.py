@@ -1,9 +1,7 @@
 """Starting the configured tunnel: from the API and, when enabled, when the server boots.
 
-The tunnel is independent of Caddy: it exposes one local port on a public address.
-Caddy (path-based routing) has its own settings and lifecycle (`athena.caddy`), started
-by Athena on boot and reloaded when its settings change. The tunnel start flow no longer
-installs or starts Caddy; it only exposes whatever local port the provider is told to.
+The tunnel exposes one local port on a public address. Caddy (path-based routing) has
+its own settings and lifecycle (`athena.caddy`); the tunnel only points at it.
 """
 
 import logging
@@ -19,15 +17,21 @@ from athena.tunnel.base import TunnelConfig, TunnelProvider
 log = logging.getLogger(__name__)
 
 
-def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) -> Job:
-    """Start `provider` as a job. Raises `athena.crypto.SecretError` if a secret won't decrypt.
+def local_ports(app: FastAPI, settings: SystemSettings) -> dict[str, int]:
+    """What the tunnel exposes: the configured ports, else Caddy when it's on (so the
+    public address serves the apps' paths too), else Athena itself."""
+    if settings.tunnel_ports:
+        return dict(settings.tunnel_ports)
+    caddy = app.state.caddy
+    on = caddy.settings.enabled and caddy.process.installed
+    return {"": caddy.port if on else app.state.settings.port}
 
-    The tunnel exposes Athena's port (or the configured tunnel port) on one public
-    address. Caddy is no longer started here: Caddy runs on its own lifecycle, started
-    by Athena on boot when enabled and reloaded when its settings change.
-    """
+
+def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) -> Job:
+    """Start `provider` as a job. Raises `athena.crypto.SecretError` if a secret won't
+    decrypt."""
     provider_config = system_settings.provider_config(settings, app.state.secret_box)
-    config = TunnelConfig(ports=dict(settings.tunnel_ports), provider_config=provider_config)
+    config = TunnelConfig(ports=local_ports(app, settings), provider_config=provider_config)
 
     async def body(job: Job) -> None:
         url = await provider.start(job, config)

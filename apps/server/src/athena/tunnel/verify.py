@@ -10,7 +10,7 @@ import json
 import urllib.request
 from pathlib import Path
 
-GITHUB_API = "https://api.github.com/repos/{repo}/releases/latest"
+GITHUB_API = "https://api.github.com/repos/{repo}/releases/{release}"
 TIMEOUT = 60
 
 
@@ -45,12 +45,14 @@ def download(url: str, dest: Path) -> None:
             out.write(chunk)
 
 
-def github_asset(repo: str, name: str) -> tuple[str, str]:
+def github_asset(repo: str, name: str, tag: str | None = None) -> tuple[str, str]:
     """(download URL, SHA-256 hex) of a release asset, both from the same release.
 
-    The digest is the one GitHub records for the asset when it is uploaded.
+    The digest is the one GitHub records for the asset when it is uploaded (releases from
+    before mid-2025 have none). Without a `tag` it's the newest release.
     """
-    release = fetch_json(GITHUB_API.format(repo=repo))
+    which = f"tags/{tag}" if tag else "latest"
+    release = fetch_json(GITHUB_API.format(repo=repo, release=which))
     for asset in release.get("assets", []):
         if asset.get("name") != name:
             continue
@@ -62,9 +64,9 @@ def github_asset(repo: str, name: str) -> tuple[str, str]:
     raise ChecksumError(f"{repo} has no release asset named {name}")
 
 
-def download_verified(repo: str, name: str, dest: Path) -> str:
+def download_verified(repo: str, name: str, dest: Path, tag: str | None = None) -> str:
     """Download a GitHub release asset to `dest`, verified. Returns the URL used."""
-    url, digest = github_asset(repo, name)
+    url, digest = github_asset(repo, name, tag)
     download(url, dest)
     try:
         verify_sha256(dest, digest)

@@ -119,7 +119,8 @@
       "running": "Running",
       "partial": "Partly running",
       "stopped": "Stopped",
-      "notDeployed": "Not deployed"
+      "notDeployed": "Not deployed",
+      "external": "Service"
     },
     "containerCount_one": "{{count}} container",
     "containerCount_other": "{{count}} containers",

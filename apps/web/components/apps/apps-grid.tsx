@@ -140,7 +140,9 @@ export function AppsGrid(
                 )}
               </CardTitle>
               <CardDescription>
-                {t("grid.containerCount", { count: app.total })}
+                {app.status === "external"
+                  ? app.target
+                  : t("grid.containerCount", { count: app.total })}
                 {app.source === "docker-run"
                   ? ` · ${t("grid.fromDockerRun")}`
                   : ""}
@@ -156,6 +158,7 @@ export function AppsGrid(
                     </span>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-44">
+                    {app.status === "external" ? null : (
                     <DropdownMenuGroup>
                       {app.status === "running" ? (
                         <>
@@ -189,9 +192,12 @@ export function AppsGrid(
                         </DropdownMenuItem>
                       ) : null}
                     </DropdownMenuGroup>
+                    )}
                     {user.is_admin ? (
                       <>
-                        <DropdownMenuSeparator />
+                        {app.status === "external" ? null : (
+                          <DropdownMenuSeparator />
+                        )}
                         <DropdownMenuGroup>
                           <DropdownMenuItem
                             variant="destructive"
