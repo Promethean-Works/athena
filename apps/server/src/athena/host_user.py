@@ -2,7 +2,7 @@
 
 The installer records the user who ran it in `/etc/athena/host-user.json`. The
 service normally runs as that user already (the systemd unit has User=/Group=), so
-`resolve_host_user` returns the current user. When Athena is started as root anyway
+`resolve_host_user()` returns the current user. When Athena is started as root anyway
 (a manual `sudo athena serve`, an old service, a container), the record lets Athena
 drop the terminal and chown data to that user instead of guessing UID 1000.
 
@@ -12,11 +12,18 @@ user": it must not invent one, and the terminal refuses to open.
 """
 
 import contextlib
-import grp
+
+try:
+    import grp
+except ImportError:  # pragma: no cover - grp is POSIX-only; Windows tests cannot import this module
+    grp = None  # type: ignore[assignment]
+try:
+    import pwd
+except ImportError:  # pragma: no cover - pwd is POSIX-only; Windows tests cannot import this module
+    pwd = None  # type: ignore[assignment]
 import json
 import logging
 import os
-import pwd
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
