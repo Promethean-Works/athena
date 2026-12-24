@@ -539,23 +539,6 @@ export function TunnelCard() {
                   disabled={!user.is_admin}
                 />
 
-                <FieldSeparator />
-                <Field orientation="vertical">
-                  <FieldContent>
-                    <FieldLabel>{t("tunnel.paths.apps")}</FieldLabel>
-                    <FieldDescription>{t("tunnel.paths.appsHelp")}</FieldDescription>
-                  </FieldContent>
-                  <div className="flex flex-col gap-2">
-                    {appsList.map((app) => (
-                      <div key={app.name} className="flex items-center gap-2 min-w-0">
-                        <Badge variant="secondary">{app.name}</Badge>
-                        <span className="flex-1 truncate font-mono text-sm text-muted-foreground">
-                          {app.caddy_path ?? `/apps/${app.name}`}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </Field>
 
                 {dirty && (
                   <div className="flex justify-end gap-2">
