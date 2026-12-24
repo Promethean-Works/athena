@@ -2,27 +2,10 @@
 
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import Link from "next/link"
 import { EyeIcon, EyeOffIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
-import { api, errorMessage, type Schemas } from "@workspace/api-client"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@workspace/ui/components/alert-dialog"
+import { type Schemas } from "@workspace/api-client"
 import { Button } from "@workspace/ui/components/button"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@workspace/ui/components/empty"
 import {
   Field,
   FieldDescription,
@@ -41,9 +24,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@workspace/ui/components/select"
-import { Skeleton } from "@workspace/ui/components/skeleton"
 
-import i18n from "@/lib/i18n"
+import { ApplyForm, SettingsGate } from "@/components/containers/settings-gate"
 
 type Settings = Schemas["ContainerSettings"]
 type Change = Schemas["ContainerSettingsIn"]
@@ -65,52 +47,13 @@ export function ContainerSettings({
   /** `name` is what the container will be called afterwards. */
   onSave: (change: Change, name: string) => void
 }) {
-  const { t } = useTranslation("containers")
-  const [out, setOut] = React.useState<Schemas["ContainerSettingsOut"] | null>(
-    null
+  return (
+    <SettingsGate id={id} project={project}>
+      {(saved) => (
+        <SettingsForm saved={saved} saving={saving} onSave={onSave} />
+      )}
+    </SettingsGate>
   )
-  const [error, setError] = React.useState<string | null>(null)
-
-  React.useEffect(() => {
-    let stale = false
-    void api
-      .GET("/api/containers/{ref}/settings", { params: { path: { ref: id } } })
-      .then(({ data, error: err }) => {
-        if (stale) return
-        if (data) setOut(data)
-        else
-          setError(errorMessage(err, i18n.t("containers:settings.loadFailed")))
-      })
-    return () => {
-      stale = true
-    }
-  }, [id])
-
-  if (error || (out && !out.settings)) {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyTitle>
-            {error ? t("settings.loadFailed") : t("settings.notEditable")}
-          </EmptyTitle>
-          <EmptyDescription>{error ?? out?.reason}</EmptyDescription>
-        </EmptyHeader>
-        {project && (
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={
-              <Link href={`/apps/view/?name=${encodeURIComponent(project)}`} />
-            }
-          >
-            {t("settings.openApp")}
-          </Button>
-        )}
-      </Empty>
-    )
-  }
-  if (!out?.settings) return <Skeleton className="h-64 w-full" />
-  return <SettingsForm saved={out.settings} saving={saving} onSave={onSave} />
 }
 
 function SettingsForm({
@@ -137,8 +80,6 @@ function SettingsForm({
     value,
   }))
   const [labels, setLabels] = React.useState<Pair[]>(savedLabels)
-  const [confirming, setConfirming] = React.useState(false)
-
   const same = (a: Pair[], b: Pair[]) => JSON.stringify(a) === JSON.stringify(b)
   // Only what was edited is sent, so nothing else is rounded or rewritten.
   const change: Change = {}
@@ -168,153 +109,119 @@ function SettingsForm({
     (k) => k !== "name" && k !== "restart_policy"
   )
 
-  function save() {
-    setConfirming(false)
-    onSave(change, name)
-  }
-
   const policyItems = POLICIES.map((value) => ({
     value,
     label: t(`settings.policy.${value}`),
   }))
 
   return (
-    <>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (recreates) setConfirming(true)
-          else save()
-        }}
-      >
-        <FieldGroup className="max-w-3xl">
-          <Field>
-            <FieldLabel htmlFor="c-name">{t("table.name")}</FieldLabel>
-            <Input
-              id="c-name"
-              required
-              minLength={2}
-              pattern="[A-Za-z0-9][A-Za-z0-9_.\-]+"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="c-image">{t("table.image")}</FieldLabel>
-            <Input
-              id="c-image"
-              required
-              value={image}
-              onChange={(e) => setImage(e.target.value)}
-            />
-            <FieldDescription>{t("settings.imageHelp")}</FieldDescription>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="c-policy">
-              {t("detail.restartPolicy")}
-            </FieldLabel>
-            <Select
-              items={policyItems}
-              value={policy}
-              onValueChange={(v) => v && setPolicy(v as typeof policy)}
-            >
-              <SelectTrigger id="c-policy" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {policyItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="c-user">{t("settings.user")}</FieldLabel>
-            <Input
-              id="c-user"
-              placeholder={t("settings.userDefault")}
-              value={user}
-              onChange={(e) => setUser(e.target.value)}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field>
-              <FieldLabel htmlFor="c-memory">{t("settings.memory")}</FieldLabel>
-              <Input
-                id="c-memory"
-                type="number"
-                min={6}
-                step="any"
-                placeholder={t("settings.unlimited")}
-                value={memory}
-                onChange={(e) => setMemory(e.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="c-cpus">{t("settings.cpus")}</FieldLabel>
-              <Input
-                id="c-cpus"
-                type="number"
-                min={0}
-                step="any"
-                placeholder={t("settings.unlimited")}
-                value={cpus}
-                onChange={(e) => setCpus(e.target.value)}
-              />
-            </Field>
-          </div>
-          <Pairs
-            legend={t("settings.env")}
-            help={t("settings.envHelp")}
-            pairs={env}
-            onChange={setEnv}
-            error={envInvalid ? t("settings.invalidRows") : undefined}
-            secret
+    <ApplyForm
+      name={saved.name}
+      recreates={recreates}
+      disabled={!dirty || saving || envInvalid || labelsInvalid}
+      onApply={() => onSave(change, name)}
+    >
+      <FieldGroup className="max-w-3xl">
+        <Field>
+          <FieldLabel htmlFor="c-name">{t("table.name")}</FieldLabel>
+          <Input
+            id="c-name"
+            required
+            minLength={2}
+            pattern="[A-Za-z0-9][A-Za-z0-9_.\-]+"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
           />
-          <Pairs
-            legend={t("settings.labels")}
-            pairs={labels}
-            onChange={setLabels}
-            error={labelsInvalid ? t("settings.invalidRows") : undefined}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="c-image">{t("table.image")}</FieldLabel>
+          <Input
+            id="c-image"
+            required
+            value={image}
+            onChange={(e) => setImage(e.target.value)}
           />
-          <Button
-            type="submit"
-            className="self-start"
-            disabled={!dirty || saving || envInvalid || labelsInvalid}
+          <FieldDescription>{t("settings.imageHelp")}</FieldDescription>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="c-policy">
+            {t("detail.restartPolicy")}
+          </FieldLabel>
+          <Select
+            items={policyItems}
+            value={policy}
+            onValueChange={(v) => v && setPolicy(v as typeof policy)}
           >
-            {t("settings.save")}
-          </Button>
-        </FieldGroup>
-      </form>
-
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("settings.confirmTitle", { name: saved.name })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("settings.confirmDescription")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("table.cancel")}</AlertDialogCancel>
-            <AlertDialogAction onClick={save}>
-              {t("settings.apply")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+            <SelectTrigger id="c-policy" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {policyItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="c-user">{t("settings.user")}</FieldLabel>
+          <Input
+            id="c-user"
+            placeholder={t("settings.userDefault")}
+            value={user}
+            onChange={(e) => setUser(e.target.value)}
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="c-memory">{t("settings.memory")}</FieldLabel>
+            <Input
+              id="c-memory"
+              type="number"
+              min={6}
+              step="any"
+              placeholder={t("settings.unlimited")}
+              value={memory}
+              onChange={(e) => setMemory(e.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="c-cpus">{t("settings.cpus")}</FieldLabel>
+            <Input
+              id="c-cpus"
+              type="number"
+              min={0}
+              step="any"
+              placeholder={t("settings.unlimited")}
+              value={cpus}
+              onChange={(e) => setCpus(e.target.value)}
+            />
+          </Field>
+        </div>
+        <Pairs
+          legend={t("settings.env")}
+          help={t("settings.envHelp")}
+          pairs={env}
+          onChange={setEnv}
+          error={envInvalid ? t("settings.invalidRows") : undefined}
+          secret
+        />
+        <Pairs
+          legend={t("settings.labels")}
+          pairs={labels}
+          onChange={setLabels}
+          error={labelsInvalid ? t("settings.invalidRows") : undefined}
+        />
+      </FieldGroup>
+    </ApplyForm>
   )
 }
 
 /** Editable key/value rows. */
-function Pairs({
+export function Pairs({
   legend,
   help,
   pairs,

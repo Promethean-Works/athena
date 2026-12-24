@@ -50,6 +50,8 @@ import {
 } from "@workspace/ui/components/tabs"
 import { toast } from "@workspace/ui/components/toast"
 
+import { ContainerNetwork } from "@/components/containers/container-network"
+import { ContainerStorage } from "@/components/containers/container-storage"
 import { ContainerSettings } from "@/components/containers/container-settings"
 import { ContainerStats } from "@/components/containers/container-stats"
 import { StateBadge } from "@/components/containers/state-badge"
@@ -83,7 +85,10 @@ export function ContainerDetail({ id }: { id: string }) {
 
   // While a settings job replaces the container, a reload would drop the page.
   const replacing = React.useRef(false)
-  const [saving, setSaving] = React.useState<{ name: string } | null>(null)
+  const [saving, setSaving] = React.useState<{
+    name: string
+    tab: string
+  } | null>(null)
   const [job, setJob] = React.useState<Schemas["JobOut"] | null>(null)
   const succeeded = React.useRef(false)
   // Bumped after a change, so the settings form is read again.
@@ -134,10 +139,14 @@ export function ContainerDetail({ id }: { id: string }) {
     await load()
   }
 
-  async function save(change: Schemas["ContainerSettingsIn"], name: string) {
+  async function save(
+    change: Schemas["ContainerSettingsIn"],
+    name: string,
+    tab: string
+  ) {
     replacing.current = true
     succeeded.current = false
-    setSaving({ name })
+    setSaving({ name, tab })
     const { data, error: err } = await api.PATCH(
       "/api/containers/{ref}/settings",
       { params: { path: { ref: id } }, body: change }
@@ -159,7 +168,7 @@ export function ContainerDetail({ id }: { id: string }) {
     // By name: recreating gives the container a new id, so don't reload the old one.
     if (succeeded.current && name !== id) {
       router.replace(
-        `/containers/view/?id=${encodeURIComponent(name)}&tab=settings`
+        `/containers/view/?id=${encodeURIComponent(name)}&tab=${saving?.tab}`
       )
       return
     }
@@ -314,11 +323,13 @@ export function ContainerDetail({ id }: { id: string }) {
       </div>
 
       <Tabs defaultValue={tab}>
-        <TabsList>
+        <TabsList className="max-w-full justify-start overflow-x-auto">
           <TabsTrigger value="overview">{t("detail.overview")}</TabsTrigger>
           <TabsTrigger value="logs">{t("table.logs")}</TabsTrigger>
           <TabsTrigger value="terminal">{t("detail.terminal")}</TabsTrigger>
           <TabsTrigger value="settings">{t("detail.settings")}</TabsTrigger>
+          <TabsTrigger value="network">{t("detail.network")}</TabsTrigger>
+          <TabsTrigger value="storage">{t("detail.storage")}</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="flex flex-col gap-3">
           {running && saving === null && <ContainerStats id={id} />}
@@ -337,7 +348,30 @@ export function ContainerDetail({ id }: { id: string }) {
             id={id}
             project={details.project}
             saving={saving !== null}
-            onSave={save}
+            onSave={(change, name) => void save(change, name, "settings")}
+          />
+        </TabsContent>
+        <TabsContent value="network">
+          <ContainerNetwork
+            key={version}
+            id={id}
+            project={details.project}
+            saving={saving !== null}
+            onSave={(change) => void save(change, details.name, "network")}
+            onAttached={() => {
+              // The primary network, and so whether ports apply, may have changed.
+              setVersion((v) => v + 1)
+              void load()
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="storage">
+          <ContainerStorage
+            key={version}
+            id={id}
+            project={details.project}
+            saving={saving !== null}
+            onSave={(change) => void save(change, details.name, "storage")}
           />
         </TabsContent>
       </Tabs>
