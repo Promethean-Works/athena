@@ -21,8 +21,8 @@
   <a class="l" href="docs/index.html">Docs</a>
   <a class="l" href="#faq">FAQ</a>
   <a class="l" href="#support">Support</a>
-  <a class="l" href="https://promethean-works.github.io/prometheus-shadcn/">Template</a>
-  <a class="btn sm star" href="https://github.com/Promethean-Works/athena" data-star><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Star on GitHub</span><b class="count" hidden></b></a>
+  <a class="l" href="https://prometheus-shadcn.prometheanforge.dev/">Template</a>
+  <a class="btn sm star" href="https://github.com/PrometheanForgeStudio/athena" data-star><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Star on GitHub</span><b class="count" hidden></b></a>
 </div></header>
 
 <main id="top">
@@ -32,7 +32,7 @@
   <div class="cta">
     <a class="btn" href="#install">Install Athena</a>
     <a class="btn ghost" href="docs/index.html">Read the guide</a>
-    <a class="btn ghost star" href="https://github.com/Promethean-Works/athena" data-star><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Star on GitHub</span><b class="count" hidden></b></a>
+    <a class="btn ghost star" href="https://github.com/PrometheanForgeStudio/athena" data-star><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Star on GitHub</span><b class="count" hidden></b></a>
   </div>
   <div class="badges">Open source · Apache-2.0 · amd64 and arm64 · Runs on a Raspberry Pi 4 or 5</div>
   <div class="shot"><img src="assets/dashboard.png" alt="The Athena dashboard with live CPU, memory, network and disk charts" width="1360" height="840"></div>
@@ -160,8 +160,8 @@
   <h2>Install in one line</h2>
   <p class="sub">The installer checks the download against the release checksums, sets up a container runtime where it can, and starts Athena automatically at boot.</p>
   <div class="tabs">
-    <div><h3>Linux and macOS</h3><div class="cmd"><code>curl -fsSL https://github.com/Promethean-Works/athena/releases/latest/download/install.sh | bash</code></div></div>
-    <div><h3>Windows (PowerShell)</h3><div class="cmd"><code>irm https://github.com/Promethean-Works/athena/releases/latest/download/install.ps1 | iex</code></div></div>
+    <div><h3>Linux and macOS</h3><div class="cmd"><code>curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.sh | bash</code></div></div>
+    <div><h3>Windows (PowerShell)</h3><div class="cmd"><code>irm https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.ps1 | iex</code></div></div>
   </div>
   <p>Then open <code>http://&lt;your-server-ip&gt;:8420</code>. The first visit asks you to create the administrator account.</p>
   <p><strong>Upgrade</strong> by running the same command again; your data is kept. <strong>Uninstall</strong> with <code>--uninstall</code>, and add <code>--purge</code> to delete the data too. Run the script with <code>--help</code> to see every option.</p>
@@ -197,7 +197,7 @@
     <a href="docs/command-line.html">Command line<span>The athena command</span></a>
     <a href="docs/troubleshooting.html">Troubleshooting<span>Fix common problems</span></a>
     <a href="docs/comparison.html">Comparison<span>Athena next to other panels</span></a>
-    <a href="https://github.com/Promethean-Works/athena/blob/main/docs/design/README.md">Design notes<span>How Athena is built</span></a>
+    <a href="https://github.com/PrometheanForgeStudio/athena/blob/main/docs/design/README.md">Design notes<span>How Athena is built</span></a>
   </div>
 </div></section>
 
@@ -208,20 +208,20 @@
   <details><summary>Can the assistant break my server?</summary><p>It asks for your approval before it changes anything, and its shell tool is off by default. Every action is in the audit log. Still read each approval card before you accept it.</p></details>
   <details><summary>Is it safe to put on the internet?</summary><p>Don't forward port 8420. Use a tunnel (Cloudflare, Tailscale or ngrok) and HTTPS, and a long administrator password.</p></details>
   <details><summary>Do I need Docker?</summary><p>For apps, yes: a container runtime. Athena installs one on Linux and macOS. Files, packages, terminal, automation and the assistant work without it.</p></details>
-  <details><summary>What isn't tested yet?</summary><p>Athena is at a 0.1.0 release candidate. Package install on Linux was checked with apt only (dnf, pacman, zypper, apk and the Windows managers are untested on real hosts); Let's Encrypt, named tunnels, ngrok and Tailscale are unverified; and the assistant's browser tool is off. The <a href="https://github.com/Promethean-Works/athena#known-limitations">README</a> keeps the full list.</p></details>
-  <details><summary>How do I get help or report a bug?</summary><p>Use <strong>Send feedback</strong> in the Athena sidebar, or open an issue on <a href="https://github.com/Promethean-Works/athena/issues">GitHub</a>.</p></details>
+  <details><summary>What isn't tested yet?</summary><p>Athena is at a 0.1.0 release candidate. Package install on Linux was checked with apt only (dnf, pacman, zypper, apk and the Windows managers are untested on real hosts); Let's Encrypt, named tunnels, ngrok and Tailscale are unverified; and the assistant's browser tool is off. The <a href="https://github.com/PrometheanForgeStudio/athena#known-limitations">README</a> keeps the full list.</p></details>
+  <details><summary>How do I get help or report a bug?</summary><p>Use <strong>Send feedback</strong> in the Athena sidebar, or open an issue on <a href="https://github.com/PrometheanForgeStudio/athena/issues">GitHub</a>.</p></details>
 </div></section>
 <section id="support"><div class="wrap" style="text-align:center">
   <h2>Support Athena</h2>
   <p class="sub" style="margin-inline:auto">Athena is free. If it saves you time, a pizza helps keep it maintained.</p>
-  <!-- TODO: replace the username with the real Buy Me a Coffee page (same as promethean-works.github.io/website). -->
+  <!-- TODO: replace the username with the real Buy Me a Coffee page (same as prometheanforge.dev/). -->
   <a class="bmc" href="https://buymeacoffee.com/prometheanworks" rel="noopener"><span aria-hidden="true">🍕</span> Buy me a pizza</a>
 </div></section>
 </main>
 
 <footer><div class="wrap">
-  <span>Athena, by <a href="https://promethean-works.github.io/website/">Promethean Works</a>. Apache-2.0.<br>Some store apps were ported from the <a href="https://github.com/IceWhaleTech/CasaOS-AppStore">CasaOS AppStore</a> (Apache-2.0). Athena is independent and not affiliated with its authors.</span>
-  <span><a href="https://github.com/Promethean-Works/athena">GitHub</a> · <a href="https://github.com/Promethean-Works/athena/releases">Releases</a> · <a href="https://github.com/Promethean-Works/athena/issues">Issues</a> · <a href="docs/index.html">Docs</a> · <a href="https://buymeacoffee.com/prometheanworks" rel="noopener">Buy me a pizza</a></span>
+  <span>Athena, by <a href="https://prometheanforge.dev/">Promethean Forge</a>. Apache-2.0.<br>Some store apps were ported from the <a href="https://github.com/IceWhaleTech/CasaOS-AppStore">CasaOS AppStore</a> (Apache-2.0). Athena is independent and not affiliated with its authors.</span>
+  <span><a href="https://github.com/PrometheanForgeStudio/athena">GitHub</a> · <a href="https://github.com/PrometheanForgeStudio/athena/releases">Releases</a> · <a href="https://github.com/PrometheanForgeStudio/athena/issues">Issues</a> · <a href="docs/index.html">Docs</a> · <a href="https://buymeacoffee.com/prometheanworks" rel="noopener">Buy me a pizza</a></span>
 </div></footer>
 <script src="copy.js" defer></script>
 <script src="star.js" defer></script>

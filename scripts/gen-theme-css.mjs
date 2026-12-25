@@ -257,7 +257,7 @@ for (const [r, value] of Object.entries(radii)) css += block(`:root[data-radius=
 // Headings use --app-font-heading (globals.css maps Tailwind's font-heading to it).
 css += "\n/* Fonts (loaded by apps/web/lib/fonts.ts) */\n"
 for (const f of PRESET_FONTS) css += block(`:root[data-font="${f}"]`, { "font-sans": `var(--font-${f})` })
-// "inherit" is the default heading font: Libre Baskerville (lib/fonts.ts), shared by all Promethean Works products.
+// "inherit" is the default heading font: Libre Baskerville (lib/fonts.ts), shared by all Promethean Forge products.
 css += block(`:root[data-font-heading="inherit"]`, { "app-font-heading": "var(--font-libre-baskerville), Georgia, serif" })
 for (const f of PRESET_FONTS) {
   css += block(`:root[data-font-heading="${f}"]`, { "app-font-heading": `var(--font-${f})` })

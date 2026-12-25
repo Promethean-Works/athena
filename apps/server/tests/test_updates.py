@@ -259,11 +259,11 @@ def test_check_with_no_url_does_not_call_github(tmp_path) -> None:
 
 # ---------------------------------------------------------------- self-update: the assets
 
-SOURCE = "https://api.github.com/repos/Promethean-Works/athena/releases/latest"
+SOURCE = "https://api.github.com/repos/PrometheanForgeStudio/athena/releases/latest"
 
 
 def assets(
-    version: str, host: str = "https://github.com/Promethean-Works/athena/releases/download"
+    version: str, host: str = "https://github.com/PrometheanForgeStudio/athena/releases/download"
 ):
     tag = f"v{version}"
     return [

@@ -2,9 +2,9 @@
 
 **A self-hosted home server dashboard for Linux, macOS and Windows.**
 
-[![CI](https://github.com/Promethean-Works/athena/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Promethean-Works/athena/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/Promethean-Works/athena?include_prereleases)](https://github.com/Promethean-Works/athena/releases) [![License: Apache-2.0](https://img.shields.io/github/license/Promethean-Works/athena)](LICENSE) [![GitHub stars](https://img.shields.io/github/stars/Promethean-Works/athena?style=social)](https://github.com/Promethean-Works/athena/stargazers)
+[![CI](https://github.com/PrometheanForgeStudio/athena/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PrometheanForgeStudio/athena/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/PrometheanForgeStudio/athena?include_prereleases)](https://github.com/PrometheanForgeStudio/athena/releases) [![License: Apache-2.0](https://img.shields.io/github/license/PrometheanForgeStudio/athena)](LICENSE) [![GitHub stars](https://img.shields.io/github/stars/PrometheanForgeStudio/athena?style=social)](https://github.com/PrometheanForgeStudio/athena/stargazers)
 
-⭐ **Like it? [Star Athena on GitHub](https://github.com/Promethean-Works/athena).** It helps other people find the project.
+⭐ **Like it? [Star Athena on GitHub](https://github.com/PrometheanForgeStudio/athena).** It helps other people find the project.
 
 
 
@@ -41,23 +41,23 @@ Athena uses open-source dependencies only. Read the [user guide](docs/user-guide
 **Linux / macOS**
 
 ```bash
-curl -fsSL https://github.com/Promethean-Works/athena/releases/latest/download/install.sh | bash
+curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.sh | bash
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://github.com/Promethean-Works/athena/releases/latest/download/install.ps1 | iex
+irm https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.ps1 | iex
 ```
 
 **Until 0.1.0 ships** only release candidates are published, and GitHub's `releases/latest` skips them, so the commands above answer 404. The installer also re-queries `releases/latest` at runtime, so you must pin the candidate with `--version` (it otherwise falls back to an older published rc):
 
 ```bash
-curl -fsSL https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.19/install.sh | bash -s -- --version 0.1.0-rc.10 # x-release-please-version
+curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/download/v0.1.0-rc.19/install.sh | bash -s -- --version 0.1.0-rc.10 # x-release-please-version
 ```
 
 ```powershell
-irm https://github.com/Promethean-Works/athena/releases/download/v0.1.0-rc.19/install.ps1 | iex -Version 0.1.0-rc.10 # x-release-please-version
+irm https://github.com/PrometheanForgeStudio/athena/releases/download/v0.1.0-rc.19/install.ps1 | iex -Version 0.1.0-rc.10 # x-release-please-version
 ```
 
 Then open `http://<your-server-ip>:8420`. The first visit asks you to create the administrator account. Run the script with `--help` (or `-Help` on Windows) to see options such as a specific version, a dry run, or uninstall. The installer checks the wheel against the release's `SHA256SUMS` before installing it.
@@ -67,7 +67,7 @@ Then open `http://<your-server-ip>:8420`. The first visit asks you to create the
 **Uninstall:** `--uninstall` removes Athena and keeps its data; add `--purge` to delete the data folder too.
 
 ```bash
-curl -fsSL https://github.com/Promethean-Works/athena/releases/latest/download/install.sh | bash -s -- --uninstall [--purge]
+curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.sh | bash -s -- --uninstall [--purge]
 ```
 
 On Windows, use `-Uninstall [-Purge]` with the PowerShell form that takes options (see `-Help`).

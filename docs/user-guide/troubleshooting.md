@@ -18,4 +18,4 @@
 
 **The browser warns about the HTTPS certificate.** With the local CA, install and trust the CA on that device. See [Remote access and HTTPS](remote-access-and-https.md).
 
-Still stuck? Use **Send feedback** in the sidebar, or open an issue at <https://github.com/Promethean-Works/athena/issues>.
+Still stuck? Use **Send feedback** in the sidebar, or open an issue at <https://github.com/PrometheanForgeStudio/athena/issues>.

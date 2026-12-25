@@ -6,7 +6,7 @@ A static site (plain HTML and CSS, no build step, no dependencies). Open `index.
 cd site && python3 -m http.server 8422
 ```
 
-`.github/workflows/pages.yml` publishes it to GitHub Pages (https://promethean-works.github.io/athena/) on every push to `main` that touches `site/`, the guide or the build script; it rebuilds the docs pages first. It also works on any static host. The screenshots in `assets/` are copies of `docs/user-guide/images/`; keep them in step. Documentation links point at the guide on GitHub.
+Cloudflare Pages publishes it (https://athena.prometheanforge.dev/) on every push to `main`; it rebuilds the docs pages first. It also works on any static host. The screenshots in `assets/` are copies of `docs/user-guide/images/`; keep them in step. Documentation links point at the guide on GitHub.
 
 ## Documentation pages
 

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url"
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..")
 const SRC = join(ROOT, "docs/user-guide")
 const OUT = join(ROOT, "site/docs")
-const GH = "https://github.com/Promethean-Works/athena/blob/main/docs"
+const GH = "https://github.com/PrometheanForgeStudio/athena/blob/main/docs"
 const CHECK = process.argv.includes("--check")
 
 // Order and grouping of the sidebar. The key is the markdown file name without .md.
@@ -137,7 +137,7 @@ function page(key, label) {
   <a class="l" href="index.html">Docs</a>
   <a class="l" href="comparison.html">Comparison</a>
   <a class="l" href="../index.html#install">Install</a>
-  <a class="btn sm star" href="https://github.com/Promethean-Works/athena" data-star><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Star on GitHub</span><b class="count" hidden></b></a>
+  <a class="btn sm star" href="https://github.com/PrometheanForgeStudio/athena" data-star><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span>Star on GitHub</span><b class="count" hidden></b></a>
 </div></header>
 <div class="wrap wide docs-layout">
   <details class="side" id="side" open><summary>Menu</summary><nav>${side}</nav></details>
@@ -145,7 +145,7 @@ function page(key, label) {
 ${html}
 </article>
 ${pn}
-<p class="edit"><a href="https://github.com/Promethean-Works/athena/edit/main/docs/user-guide/${key}.md">Edit this page on GitHub</a></p>
+<p class="edit"><a href="https://github.com/PrometheanForgeStudio/athena/edit/main/docs/user-guide/${key}.md">Edit this page on GitHub</a></p>
 </main>
   ${onThis}
 </div>

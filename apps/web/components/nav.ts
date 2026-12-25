@@ -148,7 +148,7 @@ export const navSecondary: NavItem[] = [
   { titleKey: "settings", url: "/settings/", icon: Settings2Icon },
   {
     titleKey: "help",
-    url: "https://github.com/Promethean-Works/athena#readme",
+    url: "https://github.com/PrometheanForgeStudio/athena#readme",
     icon: CircleHelpIcon,
     external: true,
   },

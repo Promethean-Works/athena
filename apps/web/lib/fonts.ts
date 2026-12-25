@@ -194,7 +194,7 @@ const instrumentSerif = Instrument_Serif({
 })
 
 // Libre Baskerville Bold (SIL OFL, ./fonts/LibreBaskerville-OFL.txt) is the brand and default heading
-// font, shared by every Promethean Works product. It is not a shadcn preset font, so it is
+// font, shared by every Promethean Forge product. It is not a shadcn preset font, so it is
 // loaded apart from presetFonts; the "inherit" heading setting maps to it (themes.css).
 const libreBaskerville = localFont({
   src: "./fonts/LibreBaskerville.ttf",

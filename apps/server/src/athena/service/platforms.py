@@ -54,7 +54,7 @@ def systemd_unit(spec: ServiceSpec) -> str:
     lines = [
         "[Unit]",
         "Description=Athena home server",
-        "Documentation=https://github.com/Promethean-Works/athena",
+        "Documentation=https://github.com/PrometheanForgeStudio/athena",
         "After=network-online.target docker.service",
         "Wants=network-online.target",
         "",

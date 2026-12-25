@@ -66,7 +66,7 @@ Once the PR is open with auto-merge on, stop: don't watch or poll its checks (`g
 ```bash
 gh pr checks <n>                                   # summary, read once
 gh run view <run-id> --log-failed | tail -80       # the failing step's output
-gh api 'repos/Promethean-Works/athena/code-scanning/alerts?state=open&ref=refs/pull/<n>/merge' \
+gh api 'repos/PrometheanForgeStudio/athena/code-scanning/alerts?state=open&ref=refs/pull/<n>/merge' \
   --jq '.[] | "\(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line) \(.rule.description)"'
 gh pr view <n> --json state,mergeStateStatus,mergedAt
 ```

@@ -1,6 +1,6 @@
 # Athena
 
-Self-hosted home server control panel (CasaOS-style) for **Linux, macOS and Windows**. Public repo: `github.com/Promethean-Works/athena`.
+Self-hosted home server control panel (CasaOS-style) for **Linux, macOS and Windows**. Public repo: `github.com/PrometheanForgeStudio/athena`.
 
 The instructions for every coding agent (Claude Code, OpenCode, Hermes Agent, oh-my-pi); their own files point here. Loaded every session, so it stays short: **read the rest only when the task needs it** ([Read when](#read-when)).
 
