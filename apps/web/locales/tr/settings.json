@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "Hızlı tünel",
       "quickHelp": "Hesap gerektirmeyen rastgele bir trycloudflare.com adresi. Tünel her başladığında değişir.",
-      "apiToken": "API belirteci",
-      "apiTokenPlaceholder": "Tunnel izinleri olan bir Cloudflare API belirteci",
+      "apiToken": "Tünel belirteci",
+      "apiTokenPlaceholder": "Cloudflare'in bu tünel için gösterdiği belirteç (API belirteci değil)",
       "tunnelName": "Tünel adı",
       "tunnelNameHelp": "Cloudflare hesabınızdaki adlandırılmış tünel.",
       "domainHelp": "Tünele işaret eden bir DNS kaydı gerekir."

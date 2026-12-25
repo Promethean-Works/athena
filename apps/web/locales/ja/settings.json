@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "クイックトンネル",
       "quickHelp": "アカウント不要のランダムな trycloudflare.com アドレスです。トンネルを開始するたびに変わります。",
-      "apiToken": "API トークン",
-      "apiTokenPlaceholder": "Tunnel 権限を持つ Cloudflare API トークン",
+      "apiToken": "トンネルトークン",
+      "apiTokenPlaceholder": "このトンネル用に Cloudflare が表示するトークン（API トークンではありません）",
       "tunnelName": "トンネル名",
       "tunnelNameHelp": "Cloudflare アカウント内の名前付きトンネル。",
       "domainHelp": "トンネルを指す DNS レコードが必要です。"

@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "Túnel rápido",
       "quickHelp": "Um endereço trycloudflare.com aleatório que não precisa de conta. Muda sempre que o túnel arranca.",
-      "apiToken": "Token de API",
-      "apiTokenPlaceholder": "Um token de API da Cloudflare com permissões de Tunnel",
+      "apiToken": "Token do túnel",
+      "apiTokenPlaceholder": "O token que a Cloudflare mostra para este túnel (não é um token de API)",
       "tunnelName": "Nome do túnel",
       "tunnelNameHelp": "O túnel com nome na tua conta Cloudflare.",
       "domainHelp": "Precisa de um registo DNS a apontar para o túnel."

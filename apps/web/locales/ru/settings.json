@@ -176,8 +176,8 @@
     "cloudflare": {
       "quick": "Быстрый туннель",
       "quickHelp": "Случайный адрес trycloudflare.com, для которого не нужна учётная запись. Он меняется при каждом запуске туннеля.",
-      "apiToken": "Токен API",
-      "apiTokenPlaceholder": "Токен API Cloudflare с правами на Tunnel",
+      "apiToken": "Токен туннеля",
+      "apiTokenPlaceholder": "Токен, который Cloudflare показывает для этого туннеля (не API-токен)",
       "tunnelName": "Имя туннеля",
       "tunnelNameHelp": "Именованный туннель в вашей учётной записи Cloudflare.",
       "domainHelp": "Нужна DNS-запись, указывающая на туннель."
