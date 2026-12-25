@@ -3249,6 +3249,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/tunnel/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tunnel Ports
+         * @description Port mappings on the Tailscale address, without Athena's own (443).
+         */
+        get: operations["listTunnelPorts"];
+        put?: never;
+        /**
+         * Add Tunnel Port
+         * @description Forward a port of the Tailscale address to a port of this computer.
+         */
+        post: operations["addTunnelPort"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tunnel/ports/{port}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Tunnel Port */
+        delete: operations["removeTunnelPort"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feedback": {
         parameters: {
             query?: never;
@@ -5910,6 +5951,29 @@ export interface components {
              * @default
              */
             host_port: string;
+        };
+        /** PortMappingIn */
+        PortMappingIn: {
+            /** Port */
+            port: number;
+            /** Local Port */
+            local_port: number;
+            /**
+             * Public
+             * @default false
+             */
+            public: boolean;
+        };
+        /** PortMappingOut */
+        PortMappingOut: {
+            /** Port */
+            port: number;
+            /** Public */
+            public: boolean;
+            /** Target */
+            target: string;
+            /** Url */
+            url: string | null;
         };
         /** PowerStatus */
         PowerStatus: {
@@ -13275,6 +13339,90 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TunnelStartResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listTunnelPorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortMappingOut"][];
+                };
+            };
+        };
+    };
+    addTunnelPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PortMappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortMappingOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeTunnelPort: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                port: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortMappingOut"][];
                 };
             };
             /** @description Validation Error */

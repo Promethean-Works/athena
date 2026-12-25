@@ -251,6 +251,18 @@
       "pathPlaceholder": "Yol (örn. /home-assistant)",
       "targetPlaceholder": "Hedef (örn. http://localhost:8123)",
       "add": "Yol ekle"
+    },
+    "ports": {
+      "title": "Port yönlendirmeleri",
+      "description": "Tailscale adresinizin bir portunu bu bilgisayardaki bir porta yönlendirin.",
+      "public": "Herkese açık",
+      "private": "Yalnızca tailnet",
+      "remove": "{{port}} portunun yönlendirmesini kaldır",
+      "localPort": "Bu bilgisayardaki port",
+      "makePublic": "İnternete aç",
+      "makePublicHelp": "Bağlantıya sahip herkes erişebilir ve Athena oturumu onu korumaz. Yalnızca HTTPS üzerinden 8443 ve 10000 portları. Kapalı: yalnızca Tailscale cihazlarınız.",
+      "port": "Tailscale adresindeki port",
+      "add": "Yönlendirme ekle"
     }
   },
   "https": {

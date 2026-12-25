@@ -8483,6 +8483,122 @@
         }
       }
     },
+    "/api/tunnel/ports": {
+      "get": {
+        "tags": [
+          "tunnel"
+        ],
+        "summary": "List Tunnel Ports",
+        "description": "Port mappings on the Tailscale address, without Athena's own (443).",
+        "operationId": "listTunnelPorts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortMappingOut"
+                  },
+                  "type": "array",
+                  "title": "Response Listtunnelports"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "tunnel"
+        ],
+        "summary": "Add Tunnel Port",
+        "description": "Forward a port of the Tailscale address to a port of this computer.",
+        "operationId": "addTunnelPort",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PortMappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PortMappingOut"
+                  },
+                  "type": "array",
+                  "title": "Response Addtunnelport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tunnel/ports/{port}": {
+      "delete": {
+        "tags": [
+          "tunnel"
+        ],
+        "summary": "Remove Tunnel Port",
+        "operationId": "removeTunnelPort",
+        "parameters": [
+          {
+            "name": "port",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Port"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PortMappingOut"
+                  },
+                  "title": "Response Removetunnelport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/feedback": {
       "get": {
         "tags": [
@@ -15812,6 +15928,68 @@
           "container_port"
         ],
         "title": "PortBinding"
+      },
+      "PortMappingIn": {
+        "properties": {
+          "port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port"
+          },
+          "local_port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Local Port"
+          },
+          "public": {
+            "type": "boolean",
+            "title": "Public",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "port",
+          "local_port"
+        ],
+        "title": "PortMappingIn"
+      },
+      "PortMappingOut": {
+        "properties": {
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "public": {
+            "type": "boolean",
+            "title": "Public"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "port",
+          "public",
+          "target",
+          "url"
+        ],
+        "title": "PortMappingOut"
       },
       "PowerStatus": {
         "properties": {

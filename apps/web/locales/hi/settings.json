@@ -251,6 +251,18 @@
       "pathPlaceholder": "पथ (उदा. /home-assistant)",
       "targetPlaceholder": "लक्ष्य (उदा. http://localhost:8123)",
       "add": "पथ जोड़ें"
+    },
+    "ports": {
+      "title": "पोर्ट मैपिंग",
+      "description": "आपके Tailscale पते के पोर्ट को इस कंप्यूटर के पोर्ट पर भेजें।",
+      "public": "सार्वजनिक",
+      "private": "केवल टेलनेट",
+      "remove": "पोर्ट {{port}} की मैपिंग हटाएँ",
+      "localPort": "इस कंप्यूटर का पोर्ट",
+      "makePublic": "इंटरनेट पर खोलें",
+      "makePublicHelp": "लिंक वाला कोई भी इसे खोल सकता है और Athena का साइन-इन इसकी सुरक्षा नहीं करता। केवल पोर्ट 8443 और 10000, HTTPS पर। बंद: केवल आपके Tailscale डिवाइस।",
+      "port": "Tailscale पते का पोर्ट",
+      "add": "मैपिंग जोड़ें"
     }
   },
   "https": {

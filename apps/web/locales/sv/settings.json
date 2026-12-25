@@ -251,6 +251,18 @@
       "pathPlaceholder": "Sökväg (t.ex. /home-assistant)",
       "targetPlaceholder": "Mål (t.ex. http://localhost:8123)",
       "add": "Lägg till sökväg"
+    },
+    "ports": {
+      "title": "Portmappningar",
+      "description": "Vidarebefordra en port på din Tailscale-adress till en port på den här datorn.",
+      "public": "Publik",
+      "private": "Endast tailnet",
+      "remove": "Ta bort mappningen av port {{port}}",
+      "localPort": "Port på den här datorn",
+      "makePublic": "Öppna mot internet",
+      "makePublicHelp": "Alla med länken kommer åt den, och Athenas inloggning skyddar den inte. Endast portarna 8443 och 10000, via HTTPS. Av: bara dina Tailscale-enheter.",
+      "port": "Port på Tailscale-adressen",
+      "add": "Lägg till mappning"
     }
   },
   "https": {

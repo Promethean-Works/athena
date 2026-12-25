@@ -251,6 +251,18 @@
       "pathPlaceholder": "Chemin (par exemple /home-assistant)",
       "targetPlaceholder": "Cible (par exemple http://localhost:8123)",
       "add": "Ajouter un chemin"
+    },
+    "ports": {
+      "title": "Redirections de ports",
+      "description": "Redirige un port de votre adresse Tailscale vers un port de cet ordinateur.",
+      "public": "Public",
+      "private": "Tailnet uniquement",
+      "remove": "Supprimer la redirection du port {{port}}",
+      "localPort": "Port sur cet ordinateur",
+      "makePublic": "Ouvrir à internet",
+      "makePublicHelp": "Toute personne ayant le lien peut y accéder, et la connexion d'Athena ne le protège pas. Ports 8443 et 10000 uniquement, en HTTPS. Désactivé : vos appareils Tailscale seulement.",
+      "port": "Port sur l'adresse Tailscale",
+      "add": "Ajouter la redirection"
     }
   },
   "https": {

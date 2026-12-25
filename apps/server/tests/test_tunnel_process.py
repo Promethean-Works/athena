@@ -145,7 +145,7 @@ def test_ngrok_parses_the_started_line(monkeypatch) -> None:
     [
         ({}, None),
         ({"AllowFunnel": {"box.tail1234.ts.net:443": True}}, "https://box.tail1234.ts.net"),
-        ({"AllowFunnel": {"box.tail1234.ts.net:8443": True}}, "https://box.tail1234.ts.net:8443"),
+        ({"AllowFunnel": {"box.tail1234.ts.net:8443": True}}, None),  # a port mapping
         ({"AllowFunnel": {"box.tail1234.ts.net:443": False}}, None),
     ],
 )

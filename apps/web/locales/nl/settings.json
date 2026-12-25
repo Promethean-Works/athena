@@ -251,6 +251,18 @@
       "pathPlaceholder": "Pad (bijv. /home-assistant)",
       "targetPlaceholder": "Doel (bijv. http://localhost:8123)",
       "add": "Pad toevoegen"
+    },
+    "ports": {
+      "title": "Poorttoewijzingen",
+      "description": "Stuur een poort van je Tailscale-adres door naar een poort op deze computer.",
+      "public": "Openbaar",
+      "private": "Alleen tailnet",
+      "remove": "Toewijzing van poort {{port}} verwijderen",
+      "localPort": "Poort op deze computer",
+      "makePublic": "Openstellen voor internet",
+      "makePublicHelp": "Iedereen met de link kan erbij en de aanmelding van Athena beschermt het niet. Alleen poorten 8443 en 10000, via HTTPS. Uit: alleen je Tailscale-apparaten.",
+      "port": "Poort op het Tailscale-adres",
+      "add": "Toewijzing toevoegen"
     }
   },
   "https": {

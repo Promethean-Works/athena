@@ -253,6 +253,18 @@
       "pathPlaceholder": "Calea (de exemplu /home-assistant)",
       "targetPlaceholder": "Ținta (de exemplu http://localhost:8123)",
       "add": "Adăugați calea"
+    },
+    "ports": {
+      "title": "Mapări de porturi",
+      "description": "Redirecționează un port al adresei Tailscale către un port al acestui computer.",
+      "public": "Public",
+      "private": "Doar tailnet",
+      "remove": "Elimină maparea portului {{port}}",
+      "localPort": "Port pe acest computer",
+      "makePublic": "Deschide spre internet",
+      "makePublicHelp": "Oricine are linkul îl poate accesa, iar autentificarea Athena nu îl protejează. Doar porturile 8443 și 10000, prin HTTPS. Oprit: doar dispozitivele tale Tailscale.",
+      "port": "Port pe adresa Tailscale",
+      "add": "Adaugă mapare"
     }
   },
   "https": {

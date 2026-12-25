@@ -251,6 +251,18 @@
       "pathPlaceholder": "路径（例如 /home-assistant）",
       "targetPlaceholder": "目标（例如 http://localhost:8123）",
       "add": "添加路径"
+    },
+    "ports": {
+      "title": "端口映射",
+      "description": "将 Tailscale 地址的端口转发到本机端口。",
+      "public": "公开",
+      "private": "仅 tailnet",
+      "remove": "删除端口 {{port}} 的映射",
+      "localPort": "本机端口",
+      "makePublic": "向互联网开放",
+      "makePublicHelp": "任何拿到链接的人都能访问，且不受 Athena 登录保护。仅限 HTTPS 的 8443 和 10000 端口。关闭时仅你的 Tailscale 设备可访问。",
+      "port": "Tailscale 地址上的端口",
+      "add": "添加映射"
     }
   },
   "https": {

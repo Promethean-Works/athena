@@ -255,6 +255,18 @@
       "pathPlaceholder": "Путь (например, /home-assistant)",
       "targetPlaceholder": "Цель (например, http://localhost:8123)",
       "add": "Добавить путь"
+    },
+    "ports": {
+      "title": "Проброс портов",
+      "description": "Перенаправляет порт вашего адреса Tailscale на порт этого компьютера.",
+      "public": "Публичный",
+      "private": "Только tailnet",
+      "remove": "Удалить проброс порта {{port}}",
+      "localPort": "Порт на этом компьютере",
+      "makePublic": "Открыть в интернет",
+      "makePublicHelp": "Доступ получит любой, у кого есть ссылка; вход Athena его не защищает. Только порты 8443 и 10000 по HTTPS. Выключено: только ваши устройства Tailscale.",
+      "port": "Порт на адресе Tailscale",
+      "add": "Добавить проброс"
     }
   },
   "https": {

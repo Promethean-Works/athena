@@ -65,14 +65,15 @@ def _fetch_script() -> str:
 
 
 def funnel_url_from(serve_config: dict) -> str | None:
-    """The public URL from `tailscale funnel status --json`, or None when Funnel is off.
+    """Athena's public URL from `tailscale funnel status --json`, or None when it has none.
+    Other funnelled ports are port mappings (`tailscale_ports.py`), not Athena.
 
     `AllowFunnel` maps `<node>.<tailnet>.ts.net:<port>` to true for each funnelled port.
     """
     for host_port, allowed in (serve_config.get("AllowFunnel") or {}).items():
-        if allowed:
-            host, _, port = host_port.rpartition(":")
-            return f"https://{host}" if port == "443" else f"https://{host_port}"
+        host, _, port = host_port.rpartition(":")
+        if allowed and port == "443":
+            return f"https://{host}"
     return None
 
 

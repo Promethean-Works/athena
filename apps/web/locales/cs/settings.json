@@ -255,6 +255,18 @@
       "pathPlaceholder": "Cesta (např. /home-assistant)",
       "targetPlaceholder": "Cíl (např. http://localhost:8123)",
       "add": "Přidat cestu"
+    },
+    "ports": {
+      "title": "Mapování portů",
+      "description": "Přesměruje port vaší adresy Tailscale na port v tomto počítači.",
+      "public": "Veřejné",
+      "private": "Jen tailnet",
+      "remove": "Odebrat mapování portu {{port}}",
+      "localPort": "Port v tomto počítači",
+      "makePublic": "Zpřístupnit z internetu",
+      "makePublicHelp": "Dostane se k němu kdokoli s odkazem a přihlášení Atheny ho nechrání. Jen porty 8443 a 10000 přes HTTPS. Vypnuto: jen vaše zařízení v Tailscale.",
+      "port": "Port na adrese Tailscale",
+      "add": "Přidat mapování"
     }
   },
   "https": {

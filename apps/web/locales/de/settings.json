@@ -251,6 +251,18 @@
       "pathPlaceholder": "Pfad (z. B. /home-assistant)",
       "targetPlaceholder": "Ziel (z. B. http://localhost:8123)",
       "add": "Pfad hinzufügen"
+    },
+    "ports": {
+      "title": "Portweiterleitungen",
+      "description": "Leitet einen Port deiner Tailscale-Adresse an einen Port dieses Computers weiter.",
+      "public": "Öffentlich",
+      "private": "Nur Tailnet",
+      "remove": "Weiterleitung von Port {{port}} entfernen",
+      "localPort": "Port auf diesem Computer",
+      "makePublic": "Im Internet freigeben",
+      "makePublicHelp": "Jeder mit dem Link kann darauf zugreifen; die Anmeldung von Athena schützt ihn nicht. Nur die Ports 8443 und 10000 über HTTPS. Aus: nur deine Tailscale-Geräte.",
+      "port": "Port auf der Tailscale-Adresse",
+      "add": "Weiterleitung hinzufügen"
     }
   },
   "https": {
