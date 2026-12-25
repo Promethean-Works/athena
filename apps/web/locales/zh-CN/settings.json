@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "快速隧道",
       "quickHelp": "随机的 trycloudflare.com 地址，无需账户。每次隧道启动时都会变化。",
-      "apiToken": "API 令牌",
-      "apiTokenPlaceholder": "具有 Tunnel 权限的 Cloudflare API 令牌",
+      "apiToken": "隧道令牌",
+      "apiTokenPlaceholder": "Cloudflare 为该隧道显示的令牌（不是 API 令牌）",
       "tunnelName": "隧道名称",
       "tunnelNameHelp": "你的 Cloudflare 账户中的命名隧道。",
       "domainHelp": "需要一条指向该隧道的 DNS 记录。"

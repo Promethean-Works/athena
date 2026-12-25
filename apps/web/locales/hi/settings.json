@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "क्विक टनल",
       "quickHelp": "trycloudflare.com का एक रैंडम पता जिसके लिए खाते की ज़रूरत नहीं। यह हर बार टनल शुरू होने पर बदलता है।",
-      "apiToken": "API टोकन",
-      "apiTokenPlaceholder": "Tunnel अनुमतियों वाला Cloudflare API टोकन",
+      "apiToken": "टनल टोकन",
+      "apiTokenPlaceholder": "इस टनल के लिए Cloudflare जो टोकन दिखाता है (API टोकन नहीं)",
       "tunnelName": "टनल का नाम",
       "tunnelNameHelp": "आपके Cloudflare खाते में नामित टनल।",
       "domainHelp": "टनल की ओर इशारा करने वाला DNS रिकॉर्ड चाहिए।"

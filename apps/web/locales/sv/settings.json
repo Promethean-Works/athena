@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "Snabbtunnel",
       "quickHelp": "En slumpmässig trycloudflare.com-adress som inte kräver något konto. Den ändras varje gång tunneln startar.",
-      "apiToken": "API-token",
-      "apiTokenPlaceholder": "En Cloudflare API-token med Tunnel-behörighet",
+      "apiToken": "Tunneltoken",
+      "apiTokenPlaceholder": "Token som Cloudflare visar för den här tunneln (inte en API-token)",
       "tunnelName": "Tunnelnamn",
       "tunnelNameHelp": "Den namngivna tunneln i ditt Cloudflare-konto.",
       "domainHelp": "Kräver en DNS-post som pekar på tunneln."

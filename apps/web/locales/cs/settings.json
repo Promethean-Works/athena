@@ -176,8 +176,8 @@
     "cloudflare": {
       "quick": "Rychlý tunel",
       "quickHelp": "Náhodná adresa trycloudflare.com, která nevyžaduje účet. Mění se při každém spuštění tunelu.",
-      "apiToken": "Token API",
-      "apiTokenPlaceholder": "Token API Cloudflare s oprávněním Tunnel",
+      "apiToken": "Token tunelu",
+      "apiTokenPlaceholder": "Token, který Cloudflare zobrazí u tohoto tunelu (ne API token)",
       "tunnelName": "Název tunelu",
       "tunnelNameHelp": "Pojmenovaný tunel ve vašem účtu Cloudflare.",
       "domainHelp": "Vyžaduje záznam DNS směřující na tunel."

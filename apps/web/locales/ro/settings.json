@@ -174,8 +174,8 @@
     "cloudflare": {
       "quick": "Tunel rapid",
       "quickHelp": "O adresă trycloudflare.com aleatorie, care nu necesită cont. Se schimbă la fiecare pornire a tunelului.",
-      "apiToken": "Token API",
-      "apiTokenPlaceholder": "Un token API Cloudflare cu permisiuni Tunnel",
+      "apiToken": "Token de tunel",
+      "apiTokenPlaceholder": "Tokenul pe care Cloudflare îl arată pentru acest tunel (nu un token API)",
       "tunnelName": "Numele tunelului",
       "tunnelNameHelp": "Tunelul cu nume din contul tău Cloudflare.",
       "domainHelp": "Necesită o înregistrare DNS care indică spre tunel."

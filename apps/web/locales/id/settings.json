@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "Tunnel cepat",
       "quickHelp": "Alamat trycloudflare.com acak yang tidak memerlukan akun. Berubah setiap tunnel dimulai.",
-      "apiToken": "Token API",
-      "apiTokenPlaceholder": "Token API Cloudflare dengan izin Tunnel",
+      "apiToken": "Token tunnel",
+      "apiTokenPlaceholder": "Token yang ditampilkan Cloudflare untuk tunnel ini (bukan token API)",
       "tunnelName": "Nama tunnel",
       "tunnelNameHelp": "Tunnel bernama di akun Cloudflare Anda.",
       "domainHelp": "Memerlukan record DNS yang mengarah ke tunnel."

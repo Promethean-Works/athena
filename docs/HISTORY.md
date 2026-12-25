@@ -341,3 +341,5 @@ When you finish something, add one short bullet to the end of this file (what, t
 - Container admin part 4: Network tab (connect, disconnect, ports, DNS) and Storage tab (folder, volume and tmpfs mounts, read-only).
 - Container admin part 5: create a container from a form (`POST /api/containers`, replaces the unused `/run`), with links to the compose / `docker run` import.
 - Container admin part 6: stack start/stop/restart, Images tab (pull, remove, remove untagged), network details, and removing a container offers the networks and volumes only it uses. A network in use is no longer disconnected and removed.
+- Tailscale port mappings under Settings → Remote access (#493). Not verified: a real serve/funnel mapping, Linux (operator rights), Windows.
+- Cloudflare named tunnel: the field is now labelled "Tunnel token" (it was "API token", which doesn't work).

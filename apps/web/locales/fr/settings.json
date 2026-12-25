@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "Tunnel rapide",
       "quickHelp": "Une adresse trycloudflare.com aléatoire qui ne nécessite aucun compte. Elle change à chaque démarrage du tunnel.",
-      "apiToken": "Jeton d'API",
-      "apiTokenPlaceholder": "Un jeton d'API Cloudflare avec les permissions Tunnel",
+      "apiToken": "Jeton du tunnel",
+      "apiTokenPlaceholder": "Le jeton que Cloudflare affiche pour ce tunnel (pas un jeton d'API)",
       "tunnelName": "Nom du tunnel",
       "tunnelNameHelp": "Le tunnel nommé de votre compte Cloudflare.",
       "domainHelp": "Nécessite un enregistrement DNS pointant vers le tunnel."

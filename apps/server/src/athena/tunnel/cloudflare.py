@@ -133,7 +133,7 @@ class CloudflareTunnelProvider(TunnelProvider):
                 self._urls[hostname] = match.group(0)
         else:
             if not api_token:
-                raise ValueError("API Token required for named tunnel")
+                raise ValueError("A named tunnel needs its tunnel token")
             if not tunnel_name:
                 raise ValueError("Tunnel name required for named tunnel")
             env = os.environ.copy()
@@ -220,9 +220,9 @@ class CloudflareTunnelProvider(TunnelProvider):
                 },
                 "api_token": {
                     "type": "string",
-                    "title": "API Token",
+                    "title": "Tunnel token",
                     "description": (
-                        "Cloudflare API Token with Tunnel permissions (required for named tunnels)"
+                        "The token Cloudflare shows for the tunnel (required for named tunnels)"
                     ),
                     "format": "password",
                 },

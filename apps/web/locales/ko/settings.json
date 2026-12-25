@@ -172,8 +172,8 @@
     "cloudflare": {
       "quick": "퀵 터널",
       "quickHelp": "계정이 필요 없는 무작위 trycloudflare.com 주소예요. 터널을 시작할 때마다 바뀌어요.",
-      "apiToken": "API 토큰",
-      "apiTokenPlaceholder": "Tunnel 권한이 있는 Cloudflare API 토큰",
+      "apiToken": "터널 토큰",
+      "apiTokenPlaceholder": "Cloudflare가 이 터널에 표시하는 토큰 (API 토큰 아님)",
       "tunnelName": "터널 이름",
       "tunnelNameHelp": "Cloudflare 계정에 있는 이름이 지정된 터널이에요.",
       "domainHelp": "터널을 가리키는 DNS 레코드가 필요해요."
