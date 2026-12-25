@@ -3763,6 +3763,163 @@
         }
       }
     },
+    "/api/publish": {
+      "get": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Get Publishing",
+        "operationId": "getPublishing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Set Publishing",
+        "operationId": "setPublishing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publish/apps/{name}": {
+      "put": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Publish App",
+        "description": "Give an app its own address on the internet.",
+        "operationId": "publishApp",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Unpublish App",
+        "operationId": "unpublishApp",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,62}$",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/packages": {
       "get": {
         "tags": [
@@ -16474,6 +16631,154 @@
           "locked"
         ],
         "title": "PublicShare"
+      },
+      "PublishIn": {
+        "properties": {
+          "subdomain": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Subdomain"
+          },
+          "protect": {
+            "type": "boolean",
+            "title": "Protect",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "subdomain"
+        ],
+        "title": "PublishIn"
+      },
+      "PublishedOut": {
+        "properties": {
+          "app": {
+            "type": "string",
+            "title": "App"
+          },
+          "hostname": {
+            "type": "string",
+            "title": "Hostname"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "protected": {
+            "type": "boolean",
+            "title": "Protected"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app",
+          "hostname",
+          "url",
+          "protected"
+        ],
+        "title": "PublishedOut"
+      },
+      "PublishingIn": {
+        "properties": {
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 253
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "emails": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emails"
+          },
+          "api_token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Api Token"
+          }
+        },
+        "type": "object",
+        "title": "PublishingIn",
+        "description": "Fields left out keep their value."
+      },
+      "PublishingOut": {
+        "properties": {
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "emails": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Emails"
+          },
+          "token_set": {
+            "type": "boolean",
+            "title": "Token Set"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/PublishedOut"
+            },
+            "type": "array",
+            "title": "Apps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "missing",
+          "domain",
+          "emails",
+          "token_set",
+          "error",
+          "apps"
+        ],
+        "title": "PublishingOut"
       },
       "QuestionAnswer": {
         "properties": {

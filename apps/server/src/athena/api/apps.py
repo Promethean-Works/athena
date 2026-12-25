@@ -224,6 +224,7 @@ def _start_job(
         finally:
             busy.pop(name, None)
             _caddy(request).poke()  # its port may have moved, or the app is gone
+            request.app.state.publisher.poke()
 
     job = jobs.start(title, wrapped, user_visible=user_visible, user_id=user_id)
     busy[name] = job.id
@@ -479,6 +480,7 @@ async def delete_custom_app(name: AppName, request: Request, user: Authed, db: D
     db.commit()
     audit.record(db, user.user.username, "app.delete", name)
     _caddy(request).poke()
+    request.app.state.publisher.poke()
 
 
 @router.put(

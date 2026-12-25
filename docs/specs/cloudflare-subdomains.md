@@ -1,0 +1,69 @@
+# Spec: a Cloudflare subdomain per app
+
+**Status:** Approved (2026-12-26) · **Milestone:** backlog · **Design:** `docs/design/tunnels.md`
+
+## Goal
+
+The admin gives any app, store, compose or custom, its own public address such as
+`hermes.example.com`, from Athena. Athena adds the tunnel route and the DNS record, so
+nobody has to open the Cloudflare dashboard per app.
+
+## Non-goals
+
+- Creating the tunnel, buying a domain or moving it to Cloudflare.
+- Subdomains with quick tunnels, Tailscale or ngrok.
+- Publishing apps automatically on install.
+- More than one domain, or multi-level subdomains (those need a paid certificate).
+- Managing routes and DNS records Athena didn't create.
+
+## Platforms
+
+Linux, macOS and Windows alike: it is calls to Cloudflare's API. Offered when the
+`tunnel.cloudflare` capability is there and a **named** tunnel is configured with a
+domain and an API token; otherwise the UI says which of these is missing.
+
+## Design
+
+- **Server:** `tunnel/cloudflare_api.py` (standard-library HTTP, like `tunnel/verify.py`);
+  `tunnel/publish.py` keeps Cloudflare in line with the apps. Table
+  `public_hostnames` (migration) with the ids of what Athena made. Routes, admin only: `getPublishing`,
+  `setPublishing` (API token, allowed emails), `publishApp`, `unpublishApp`. The local
+  address is the one Caddy already works out for each app (detected port or custom
+  target); Caddy need not be on. Sync runs after publish, unpublish, app jobs (a port can
+  change) and uninstall. Audit every publish and unpublish.
+- **Cloudflare calls:** find the tunnel by its name, read its configuration, change only
+  the rules for hostnames Athena published, keep the `http_status:404` catch-all last,
+  and write it back. Create a proxied CNAME to `<tunnel id>.cfargotunnel.com`. A record
+  or rule that already exists and isn't Athena's is an error, never overwritten.
+- **Web:** an app's page and the app menu get "Public address" (subdomain field, open
+  link, remove). Settings → Remote access gets the API token and allowed emails. Errors
+  from Cloudflare are shown as they come.
+- **Assistant / MCP:** none in this version.
+- **Security:** the API token is stored encrypted like the tunnel token and never
+  returned. Publishing puts an app on the internet without Athena's sign-in, so each
+  publish is protected by Cloudflare Access (allowed emails) unless the admin turns that
+  off for that app. The Access app is created **before** the route. If Access fails,
+  nothing is published.
+- **Dependencies:** none new.
+
+API token permissions: Cloudflare Tunnel (edit), DNS (edit) and Zone (read) on the
+domain, Access apps and policies (edit).
+
+## Parts
+
+1. Server: API client, sync, migration, routes, tests against a faked Cloudflare.
+2. Web: settings fields, per-app public address, browser check against the fake.
+
+## Acceptance checks
+
+- Publish creates Access, route and record in that order; unpublish and uninstall remove
+  all three; other rules in the tunnel survive.
+- Refused: taken hostname, bad label, Athena's own hostname, app without a web port,
+  missing token or permission, non-admin.
+- A failure half way leaves nothing public.
+- Real check by the maintainer with their domain (agents don't have the account).
+
+## Open questions
+
+- None. Decided: protect with Access by default; edit only Athena's own tunnel rules;
+  Athena's own subdomain is added by hand.
