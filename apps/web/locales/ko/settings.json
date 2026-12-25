@@ -428,5 +428,30 @@
     "ai": "AI",
     "label": "설정",
     "users": "사용자"
+  },
+  "publish": {
+    "title": "앱 서브도메인",
+    "description": "Cloudflare 터널을 통해 앱에 내 도메인의 전용 주소를 부여합니다.",
+    "needsTunnel": "먼저 위에서 이름 있는 Cloudflare 터널을 설정하세요(빠른 터널 끄기).",
+    "domain": "기본 도메인",
+    "token": "Cloudflare API 토큰",
+    "tokenSet": "저장됨. 유지하려면 비워 두세요",
+    "tokenHelp": "Cloudflare Tunnel, DNS, Access 앱과 정책 편집 및 영역 읽기를 허용하세요. 터널 토큰이 아닙니다.",
+    "emails": "허용된 이메일",
+    "emailsHelp": "보호된 앱을 열 수 있는 사람(쉼표로 구분).",
+    "save": "저장",
+    "saved": "저장됨",
+    "menu": "공개 주소",
+    "dialogTitle": "{{name}}의 공개 주소",
+    "dialogDescription": "이 앱을 인터넷에 공개합니다. Athena 로그인이 보호하지 않습니다.",
+    "subdomain": "서브도메인",
+    "protect": "허용된 이메일 요구",
+    "protectHelp": "앱에 도달하기 전에 Cloudflare Access가 방문자를 확인합니다.",
+    "protected": "허용된 이메일만 열 수 있습니다.",
+    "open": "주소를 아는 누구나 열 수 있습니다.",
+    "setUp": "먼저 원격 접속에서 서브도메인을 설정하세요",
+    "publish": "게시",
+    "remove": "주소 삭제",
+    "close": "닫기"
   }
 }

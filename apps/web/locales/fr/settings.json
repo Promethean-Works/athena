@@ -428,5 +428,30 @@
     "ai": "IA",
     "label": "Paramètres",
     "users": "Utilisateurs"
+  },
+  "publish": {
+    "title": "Sous-domaines des applications",
+    "description": "Donnez aux applications leur propre adresse sur votre domaine via votre tunnel Cloudflare.",
+    "needsTunnel": "Configurez d'abord ci-dessus un tunnel Cloudflare nommé (désactivez le tunnel rapide).",
+    "domain": "Domaine de base",
+    "token": "Jeton d'API Cloudflare",
+    "tokenSet": "Enregistré. Laissez vide pour le conserver",
+    "tokenHelp": "Autorisez-le à modifier Cloudflare Tunnel, le DNS et les applications et règles Access, et à lire la zone. Ce n'est pas le jeton du tunnel.",
+    "emails": "E-mails autorisés",
+    "emailsHelp": "Qui peut ouvrir les applications protégées, séparés par des virgules.",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "menu": "Adresse publique",
+    "dialogTitle": "Adresse publique de {{name}}",
+    "dialogDescription": "Met cette application sur internet. La connexion d'Athena ne la protège pas.",
+    "subdomain": "Sous-domaine",
+    "protect": "Demander un e-mail autorisé",
+    "protectHelp": "Cloudflare Access vérifie les visiteurs avant qu'ils n'atteignent l'application.",
+    "protected": "Seuls les e-mails autorisés peuvent l'ouvrir.",
+    "open": "Toute personne ayant l'adresse peut l'ouvrir.",
+    "setUp": "Configurez d'abord les sous-domaines dans Accès à distance",
+    "publish": "Publier",
+    "remove": "Supprimer l'adresse",
+    "close": "Fermer"
   }
 }

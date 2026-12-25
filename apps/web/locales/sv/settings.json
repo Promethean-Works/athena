@@ -428,5 +428,30 @@
     "ai": "AI",
     "label": "Inställningar",
     "users": "Användare"
+  },
+  "publish": {
+    "title": "Appsubdomäner",
+    "description": "Ge appar en egen adress på din domän via din Cloudflare-tunnel.",
+    "needsTunnel": "Konfigurera först en namngiven Cloudflare-tunnel ovan (stäng av snabbtunnel).",
+    "domain": "Basdomän",
+    "token": "Cloudflare API-token",
+    "tokenSet": "Sparad. Lämna tomt för att behålla",
+    "tokenHelp": "Låt den redigera Cloudflare Tunnel, DNS samt Access-appar och -policyer och läsa zonen. Det är inte tunnel-token.",
+    "emails": "Tillåtna e-postadresser",
+    "emailsHelp": "Vem som får öppna skyddade appar, separerade med komma.",
+    "save": "Spara",
+    "saved": "Sparat",
+    "menu": "Publik adress",
+    "dialogTitle": "Publik adress för {{name}}",
+    "dialogDescription": "Lägger appen på internet. Athenas inloggning skyddar den inte.",
+    "subdomain": "Subdomän",
+    "protect": "Kräv en tillåten e-postadress",
+    "protectHelp": "Cloudflare Access kontrollerar besökare innan de når appen.",
+    "protected": "Endast tillåtna e-postadresser kan öppna den.",
+    "open": "Alla med adressen kan öppna den.",
+    "setUp": "Konfigurera först subdomäner under Fjärråtkomst",
+    "publish": "Publicera",
+    "remove": "Ta bort adressen",
+    "close": "Stäng"
   }
 }

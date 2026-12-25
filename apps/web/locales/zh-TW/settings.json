@@ -428,5 +428,30 @@
     "ai": "AI",
     "label": "設定",
     "users": "使用者"
+  },
+  "publish": {
+    "title": "應用程式子網域",
+    "description": "透過 Cloudflare 通道為應用程式提供你網域下的專屬位址。",
+    "needsTunnel": "請先在上方設定具名 Cloudflare 通道（關閉快速通道）。",
+    "domain": "主網域",
+    "token": "Cloudflare API 權杖",
+    "tokenSet": "已儲存，留空則保持不變",
+    "tokenHelp": "需要允許編輯 Cloudflare Tunnel、DNS、Access 應用程式與政策，並讀取區域。它不是通道權杖。",
+    "emails": "允許的電子郵件",
+    "emailsHelp": "可以開啟受保護應用程式的人，以逗號分隔。",
+    "save": "儲存",
+    "saved": "已儲存",
+    "menu": "公開位址",
+    "dialogTitle": "{{name}} 的公開位址",
+    "dialogDescription": "將此應用程式發布到網際網路。Athena 的登入不會保護它。",
+    "subdomain": "子網域",
+    "protect": "要求使用允許的電子郵件",
+    "protectHelp": "訪客抵達應用程式前由 Cloudflare Access 驗證。",
+    "protected": "僅允許的電子郵件可以開啟。",
+    "open": "任何知道位址的人都能開啟。",
+    "setUp": "請先在遠端存取中設定子網域",
+    "publish": "發布",
+    "remove": "移除位址",
+    "close": "關閉"
   }
 }

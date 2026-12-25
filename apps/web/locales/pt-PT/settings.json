@@ -428,5 +428,30 @@
     "ai": "IA",
     "label": "Definições",
     "users": "Utilizadores"
+  },
+  "publish": {
+    "title": "Subdomínios das aplicações",
+    "description": "Dê às aplicações um endereço próprio no seu domínio através do seu túnel da Cloudflare.",
+    "needsTunnel": "Primeiro configure acima um túnel nomeado da Cloudflare (desligue o túnel rápido).",
+    "domain": "Domínio base",
+    "token": "Token de API da Cloudflare",
+    "tokenSet": "Guardado. Deixe vazio para manter",
+    "tokenHelp": "Permita que edite o Cloudflare Tunnel, o DNS e as aplicações e políticas do Access, e que leia a zona. Não é o token do túnel.",
+    "emails": "E-mails permitidos",
+    "emailsHelp": "Quem pode abrir as aplicações protegidas, separados por vírgulas.",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "menu": "Endereço público",
+    "dialogTitle": "Endereço público de {{name}}",
+    "dialogDescription": "Coloca esta aplicação na internet. O início de sessão do Athena não a protege.",
+    "subdomain": "Subdomínio",
+    "protect": "Pedir um e-mail permitido",
+    "protectHelp": "O Cloudflare Access verifica os visitantes antes de chegarem à aplicação.",
+    "protected": "Só os e-mails permitidos a podem abrir.",
+    "open": "Qualquer pessoa com o endereço a pode abrir.",
+    "setUp": "Configure primeiro os subdomínios em Acesso remoto",
+    "publish": "Publicar",
+    "remove": "Remover endereço",
+    "close": "Fechar"
   }
 }

@@ -431,5 +431,30 @@
     "ai": "AI",
     "label": "Setări",
     "users": "Utilizatori"
+  },
+  "publish": {
+    "title": "Subdomenii pentru aplicații",
+    "description": "Dă aplicațiilor o adresă proprie pe domeniul tău prin tunelul Cloudflare.",
+    "needsTunnel": "Configurează întâi mai sus un tunel Cloudflare cu nume (oprește tunelul rapid).",
+    "domain": "Domeniu de bază",
+    "token": "Token API Cloudflare",
+    "tokenSet": "Salvat. Lasă gol ca să îl păstrezi",
+    "tokenHelp": "Permite-i să editeze Cloudflare Tunnel, DNS și aplicațiile și politicile Access și să citească zona. Nu este tokenul de tunel.",
+    "emails": "E-mailuri permise",
+    "emailsHelp": "Cine poate deschide aplicațiile protejate, separate prin virgule.",
+    "save": "Salvează",
+    "saved": "Salvat",
+    "menu": "Adresă publică",
+    "dialogTitle": "Adresa publică a {{name}}",
+    "dialogDescription": "Pune aplicația pe internet. Autentificarea Athena nu o protejează.",
+    "subdomain": "Subdomeniu",
+    "protect": "Cere un e-mail permis",
+    "protectHelp": "Cloudflare Access verifică vizitatorii înainte să ajungă la aplicație.",
+    "protected": "Doar e-mailurile permise o pot deschide.",
+    "open": "Oricine are adresa o poate deschide.",
+    "setUp": "Configurează întâi subdomeniile în Acces la distanță",
+    "publish": "Publică",
+    "remove": "Elimină adresa",
+    "close": "Închide"
   }
 }

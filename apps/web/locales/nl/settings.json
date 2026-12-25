@@ -428,5 +428,30 @@
     "ai": "AI",
     "label": "Instellingen",
     "users": "Gebruikers"
+  },
+  "publish": {
+    "title": "App-subdomeinen",
+    "description": "Geef apps via je Cloudflare-tunnel een eigen adres op je domein.",
+    "needsTunnel": "Stel eerst hierboven een benoemde Cloudflare-tunnel in (zet snelle tunnel uit).",
+    "domain": "Basisdomein",
+    "token": "Cloudflare API-token",
+    "tokenSet": "Opgeslagen. Laat leeg om te behouden",
+    "tokenHelp": "Sta toe dat het Cloudflare Tunnel, DNS en Access-apps en -beleid bewerkt en de zone leest. Dit is niet het tunneltoken.",
+    "emails": "Toegestane e-mails",
+    "emailsHelp": "Wie beveiligde apps mag openen, gescheiden door komma's.",
+    "save": "Opslaan",
+    "saved": "Opgeslagen",
+    "menu": "Openbaar adres",
+    "dialogTitle": "Openbaar adres van {{name}}",
+    "dialogDescription": "Zet deze app op internet. De aanmelding van Athena beschermt hem niet.",
+    "subdomain": "Subdomein",
+    "protect": "Vraag om een toegestaan e-mailadres",
+    "protectHelp": "Cloudflare Access controleert bezoekers voordat ze de app bereiken.",
+    "protected": "Alleen toegestane e-mails kunnen hem openen.",
+    "open": "Iedereen met het adres kan hem openen.",
+    "setUp": "Stel eerst subdomeinen in bij Externe toegang",
+    "publish": "Publiceren",
+    "remove": "Adres verwijderen",
+    "close": "Sluiten"
   }
 }

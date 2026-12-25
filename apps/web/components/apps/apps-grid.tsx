@@ -5,6 +5,7 @@ import { Trans, useTranslation } from "react-i18next"
 import Link from "next/link"
 import {
   EllipsisVerticalIcon,
+  GlobeIcon,
   LayoutGridIcon,
   PlayIcon,
   PlusIcon,
@@ -47,18 +48,18 @@ import {
   OpenLinks,
   UpdateBadge,
 } from "@/components/apps/app-bits"
+import { PublicAddressDialog } from "@/components/apps/public-address-dialog"
 import { useAuth } from "@/components/auth-provider"
 import { useAppJobs } from "@/components/apps/use-app-jobs"
 import { useAppsList } from "@/components/apps/use-apps-list"
 import { AppIcon } from "@/components/store/app-icon"
 
-export function AppsGrid(
-  { ref }: { ref?: React.Ref<{ load: () => void }> },
-) {
+export function AppsGrid({ ref }: { ref?: React.Ref<{ load: () => void }> }) {
   const { t } = useTranslation("apps")
   const { user } = useAuth()
   const { apps, error, load } = useAppsList()
   const [removing, setRemoving] = React.useState<string | null>(null)
+  const [publishing, setPublishing] = React.useState<string | null>(null)
 
   const jobs = useAppJobs(() => void load())
 
@@ -159,39 +160,39 @@ export function AppsGrid(
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="min-w-44">
                     {app.status === "external" ? null : (
-                    <DropdownMenuGroup>
-                      {app.status === "running" ? (
-                        <>
+                      <DropdownMenuGroup>
+                        {app.status === "running" ? (
+                          <>
+                            <DropdownMenuItem
+                              onClick={() => jobs.action(app.name, "restart")}
+                            >
+                              <RotateCwIcon />
+                              {t("actions.restart")}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => jobs.action(app.name, "stop")}
+                            >
+                              <SquareIcon />
+                              {t("actions.stop")}
+                            </DropdownMenuItem>
+                          </>
+                        ) : (
                           <DropdownMenuItem
-                            onClick={() => jobs.action(app.name, "restart")}
+                            onClick={() => jobs.action(app.name, "start")}
                           >
-                            <RotateCwIcon />
-                            {t("actions.restart")}
+                            <PlayIcon />
+                            {t("actions.start")}
                           </DropdownMenuItem>
+                        )}
+                        {user.is_admin ? (
                           <DropdownMenuItem
-                            onClick={() => jobs.action(app.name, "stop")}
+                            onClick={() => jobs.action(app.name, "update")}
                           >
-                            <SquareIcon />
-                            {t("actions.stop")}
+                            <RefreshCcwIcon />
+                            {t("actions.updateImages")}
                           </DropdownMenuItem>
-                        </>
-                      ) : (
-                        <DropdownMenuItem
-                          onClick={() => jobs.action(app.name, "start")}
-                        >
-                          <PlayIcon />
-                          {t("actions.start")}
-                        </DropdownMenuItem>
-                      )}
-                      {user.is_admin ? (
-                        <DropdownMenuItem
-                          onClick={() => jobs.action(app.name, "update")}
-                        >
-                          <RefreshCcwIcon />
-                          {t("actions.updateImages")}
-                        </DropdownMenuItem>
-                      ) : null}
-                    </DropdownMenuGroup>
+                        ) : null}
+                      </DropdownMenuGroup>
                     )}
                     {user.is_admin ? (
                       <>
@@ -199,6 +200,12 @@ export function AppsGrid(
                           <DropdownMenuSeparator />
                         )}
                         <DropdownMenuGroup>
+                          <DropdownMenuItem
+                            onClick={() => setPublishing(app.name)}
+                          >
+                            <GlobeIcon />
+                            {t("publish.menu", { ns: "settings" })}
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             variant="destructive"
                             onClick={() => setRemoving(app.name)}
@@ -223,6 +230,10 @@ export function AppsGrid(
           </Card>
         ))}
       </div>
+      <PublicAddressDialog
+        name={publishing}
+        onClose={() => setPublishing(null)}
+      />
       <DeleteAppDialog
         name={removing}
         onCancel={() => setRemoving(null)}

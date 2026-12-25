@@ -428,5 +428,30 @@
     "ai": "AI",
     "label": "Pengaturan",
     "users": "Pengguna"
+  },
+  "publish": {
+    "title": "Subdomain aplikasi",
+    "description": "Beri aplikasi alamat sendiri di domain Anda lewat tunnel Cloudflare.",
+    "needsTunnel": "Siapkan dulu tunnel Cloudflare bernama di atas (matikan tunnel cepat).",
+    "domain": "Domain dasar",
+    "token": "Token API Cloudflare",
+    "tokenSet": "Tersimpan. Kosongkan untuk mempertahankannya",
+    "tokenHelp": "Izinkan mengubah Cloudflare Tunnel, DNS, serta aplikasi dan kebijakan Access, dan membaca zona. Ini bukan token tunnel.",
+    "emails": "Email yang diizinkan",
+    "emailsHelp": "Siapa yang boleh membuka aplikasi terlindungi, pisahkan dengan koma.",
+    "save": "Simpan",
+    "saved": "Tersimpan",
+    "menu": "Alamat publik",
+    "dialogTitle": "Alamat publik {{name}}",
+    "dialogDescription": "Menaruh aplikasi ini di internet. Login Athena tidak melindunginya.",
+    "subdomain": "Subdomain",
+    "protect": "Minta email yang diizinkan",
+    "protectHelp": "Cloudflare Access memeriksa pengunjung sebelum mencapai aplikasi.",
+    "protected": "Hanya email yang diizinkan yang bisa membukanya.",
+    "open": "Siapa pun yang punya alamatnya bisa membukanya.",
+    "setUp": "Siapkan dulu subdomain di Akses jarak jauh",
+    "publish": "Publikasikan",
+    "remove": "Hapus alamat",
+    "close": "Tutup"
   }
 }
