@@ -251,6 +251,18 @@
       "pathPlaceholder": "경로 (예: /home-assistant)",
       "targetPlaceholder": "대상 (예: http://localhost:8123)",
       "add": "경로 추가"
+    },
+    "ports": {
+      "title": "포트 매핑",
+      "description": "Tailscale 주소의 포트를 이 컴퓨터의 포트로 전달합니다.",
+      "public": "공개",
+      "private": "tailnet 전용",
+      "remove": "포트 {{port}} 매핑 삭제",
+      "localPort": "이 컴퓨터의 포트",
+      "makePublic": "인터넷에 공개",
+      "makePublicHelp": "링크를 아는 누구나 접속할 수 있으며 Athena 로그인이 보호하지 않습니다. HTTPS의 8443, 10000 포트만 가능합니다. 끄면 내 Tailscale 기기만 접속합니다.",
+      "port": "Tailscale 주소의 포트",
+      "add": "매핑 추가"
     }
   },
   "https": {

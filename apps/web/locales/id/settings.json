@@ -251,6 +251,18 @@
       "pathPlaceholder": "Jalur (mis. /home-assistant)",
       "targetPlaceholder": "Target (mis. http://localhost:8123)",
       "add": "Tambahkan jalur"
+    },
+    "ports": {
+      "title": "Pemetaan port",
+      "description": "Teruskan port alamat Tailscale Anda ke port di komputer ini.",
+      "public": "Publik",
+      "private": "Hanya tailnet",
+      "remove": "Hapus pemetaan port {{port}}",
+      "localPort": "Port di komputer ini",
+      "makePublic": "Buka ke internet",
+      "makePublicHelp": "Siapa pun yang punya tautan bisa mengaksesnya, dan login Athena tidak melindunginya. Hanya port 8443 dan 10000, lewat HTTPS. Nonaktif: hanya perangkat Tailscale Anda.",
+      "port": "Port di alamat Tailscale",
+      "add": "Tambah pemetaan"
     }
   },
   "https": {

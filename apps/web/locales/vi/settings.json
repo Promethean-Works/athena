@@ -251,6 +251,18 @@
       "pathPlaceholder": "Đường dẫn (ví dụ /home-assistant)",
       "targetPlaceholder": "Mục tiêu (ví dụ http://localhost:8123)",
       "add": "Thêm đường dẫn"
+    },
+    "ports": {
+      "title": "Ánh xạ cổng",
+      "description": "Chuyển tiếp một cổng của địa chỉ Tailscale đến một cổng trên máy này.",
+      "public": "Công khai",
+      "private": "Chỉ tailnet",
+      "remove": "Xóa ánh xạ cổng {{port}}",
+      "localPort": "Cổng trên máy này",
+      "makePublic": "Mở ra internet",
+      "makePublicHelp": "Bất kỳ ai có liên kết đều truy cập được và đăng nhập Athena không bảo vệ nó. Chỉ cổng 8443 và 10000, qua HTTPS. Tắt: chỉ thiết bị Tailscale của bạn.",
+      "port": "Cổng trên địa chỉ Tailscale",
+      "add": "Thêm ánh xạ"
     }
   },
   "https": {

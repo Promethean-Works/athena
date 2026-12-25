@@ -4,16 +4,16 @@ import asyncio
 import logging
 
 from fastapi import APIRouter, HTTPException, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from athena import system_settings
+from athena import audit, system_settings
 from athena.auth.deps import Authed, DbSession, SettingsStore, require_admin, require_user
 from athena.crypto import SecretBox, SecretError
 from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
 from athena.tunnel import autostart as tunnel_autostart
-from athena.tunnel import get_provider
+from athena.tunnel import get_provider, tailscale_ports
 from athena.tunnel.autostart import start_job
 
 log = logging.getLogger(__name__)
@@ -294,3 +294,84 @@ async def configure_tunnel_service(
     )
 
     return TunnelStartResponse(job_id=job.id)
+
+
+class PortMappingOut(BaseModel):
+    port: int
+    public: bool
+    """On the internet (Funnel). False: the tailnet only."""
+    target: str
+    url: str | None
+
+
+class PortMappingIn(BaseModel):
+    port: int = Field(ge=1, le=65535)
+    """On the Tailscale address."""
+    local_port: int = Field(ge=1, le=65535)
+    public: bool = False
+
+
+async def _mappings() -> list[tailscale_ports.Mapping]:
+    try:
+        return await asyncio.to_thread(tailscale_ports.list_mappings)
+    except tailscale_ports.PortMappingError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+
+
+async def _mappings_out() -> list[PortMappingOut]:
+    return [
+        PortMappingOut(port=m.port, public=m.public, target=m.target, url=m.url)
+        for m in await _mappings()
+    ]
+
+
+@router.get("/ports", operation_id="listTunnelPorts", dependencies=[require_admin])
+async def list_tunnel_ports() -> list[PortMappingOut]:
+    """Port mappings on the Tailscale address, without Athena's own (443)."""
+    return await _mappings_out()
+
+
+@router.post("/ports", operation_id="addTunnelPort", dependencies=[require_admin])
+async def add_tunnel_port(
+    body: PortMappingIn,
+    request: Request,
+    settings_file: SettingsStore,
+    user: Authed,
+    db: DbSession,
+) -> list[PortMappingOut]:
+    """Forward a port of the Tailscale address to a port of this computer."""
+    if body.public and body.port not in tailscale_ports.FUNNEL_PORTS:
+        allowed = " or ".join(map(str, tailscale_ports.FUNNEL_PORTS))
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"A public port has to be {allowed}"
+        )
+    https = settings_file.section("https")
+    reserved = {tailscale_ports.ATHENA_PORT, request.app.state.settings.port}
+    if https.mode != "off":
+        reserved.add(https.port)
+    if body.port in reserved:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Athena uses port {body.port}")
+    if any(m.port == body.port for m in await _mappings()):
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Port {body.port} is already mapped")
+    try:
+        await asyncio.to_thread(tailscale_ports.add, body.port, body.local_port, public=body.public)
+    except tailscale_ports.PortMappingError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    reach = "public" if body.public else "tailnet"
+    audit.record(
+        db, user.user.username, "tunnel.port.add", str(body.port), f"{body.local_port}, {reach}"
+    )
+    return await _mappings_out()
+
+
+@router.delete("/ports/{port}", operation_id="removeTunnelPort", dependencies=[require_admin])
+async def remove_tunnel_port(port: int, user: Authed, db: DbSession) -> list[PortMappingOut]:
+    mapping = next((m for m in await _mappings() if m.port == port), None)
+    if mapping is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Port {port} isn't mapped")
+    try:
+        await asyncio.to_thread(tailscale_ports.remove, mapping)
+    except tailscale_ports.PortMappingError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    audit.record(db, user.user.username, "tunnel.port.remove", str(port))
+    return await _mappings_out()

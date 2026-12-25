@@ -253,6 +253,18 @@
       "pathPlaceholder": "Ruta (p. ej. /home-assistant)",
       "targetPlaceholder": "Destino (p. ej. http://localhost:8123)",
       "add": "Agregar ruta"
+    },
+    "ports": {
+      "title": "Redirecciones de puertos",
+      "description": "Redirige un puerto de tu dirección de Tailscale a un puerto de este equipo.",
+      "public": "Público",
+      "private": "Solo tailnet",
+      "remove": "Quitar la redirección del puerto {{port}}",
+      "localPort": "Puerto en este equipo",
+      "makePublic": "Abrir a internet",
+      "makePublicHelp": "Cualquiera con el enlace puede acceder y el inicio de sesión de Athena no lo protege. Solo los puertos 8443 y 10000, por HTTPS. Desactivado: solo tus dispositivos de Tailscale.",
+      "port": "Puerto en la dirección de Tailscale",
+      "add": "Añadir redirección"
     }
   },
   "https": {

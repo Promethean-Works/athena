@@ -251,6 +251,18 @@
       "pathPlaceholder": "Caminho (ex. /home-assistant)",
       "targetPlaceholder": "Destino (ex. http://localhost:8123)",
       "add": "Adicionar caminho"
+    },
+    "ports": {
+      "title": "Mapeamentos de portas",
+      "description": "Encaminhe uma porta do seu endereço Tailscale para uma porta deste computador.",
+      "public": "Público",
+      "private": "Só na tailnet",
+      "remove": "Remover o mapeamento da porta {{port}}",
+      "localPort": "Porta neste computador",
+      "makePublic": "Abrir para a internet",
+      "makePublicHelp": "Qualquer pessoa com o link acessa, e o login do Athena não protege. Só as portas 8443 e 10000, em HTTPS. Desligado: só seus dispositivos Tailscale.",
+      "port": "Porta no endereço Tailscale",
+      "add": "Adicionar mapeamento"
     }
   },
   "https": {

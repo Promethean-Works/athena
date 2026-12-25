@@ -255,6 +255,18 @@
       "pathPlaceholder": "Ścieżka (np. /home-assistant)",
       "targetPlaceholder": "Cel (np. http://localhost:8123)",
       "add": "Dodaj ścieżkę"
+    },
+    "ports": {
+      "title": "Mapowania portów",
+      "description": "Przekazuj port adresu Tailscale do portu na tym komputerze.",
+      "public": "Publiczny",
+      "private": "Tylko tailnet",
+      "remove": "Usuń mapowanie portu {{port}}",
+      "localPort": "Port na tym komputerze",
+      "makePublic": "Udostępnij w internecie",
+      "makePublicHelp": "Dostęp ma każdy, kto zna link, a logowanie Atheny go nie chroni. Tylko porty 8443 i 10000 przez HTTPS. Wyłączone: tylko twoje urządzenia Tailscale.",
+      "port": "Port adresu Tailscale",
+      "add": "Dodaj mapowanie"
     }
   },
   "https": {

@@ -252,7 +252,19 @@
     "start": "Start",
     "startFailed": "Couldn't start the tunnel",
     "saveFirst": "Save your changes first",
-    "refresh": "Refresh status"
+    "refresh": "Refresh status",
+    "ports": {
+      "title": "Port mappings",
+      "description": "Forward a port of your Tailscale address to a port on this computer.",
+      "public": "Public",
+      "private": "Tailnet only",
+      "remove": "Remove the mapping of port {{port}}",
+      "localPort": "Port on this computer",
+      "makePublic": "Open to the internet",
+      "makePublicHelp": "Anyone with the link can reach it, and Athena's sign-in doesn't protect it. Only ports 8443 and 10000, over HTTPS. Off: only your Tailscale devices.",
+      "port": "Port on the Tailscale address",
+      "add": "Add mapping"
+    }
   },
   "caddyMappings": {
     "title": "Caddy routes",

@@ -251,6 +251,18 @@
       "pathPlaceholder": "パス（例: /home-assistant）",
       "targetPlaceholder": "ターゲット（例: http://localhost:8123）",
       "add": "パスを追加"
+    },
+    "ports": {
+      "title": "ポートの転送",
+      "description": "Tailscale アドレスのポートを、このコンピューターのポートに転送します。",
+      "public": "公開",
+      "private": "tailnet のみ",
+      "remove": "ポート {{port}} の転送を削除",
+      "localPort": "このコンピューターのポート",
+      "makePublic": "インターネットに公開",
+      "makePublicHelp": "リンクを知っていれば誰でもアクセスでき、Athena のサインインでは保護されません。HTTPS のポート 8443 と 10000 のみです。オフの場合は自分の Tailscale 端末だけがアクセスできます。",
+      "port": "Tailscale アドレスのポート",
+      "add": "転送を追加"
     }
   },
   "https": {
