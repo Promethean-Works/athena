@@ -428,5 +428,30 @@
     "ai": "AI",
     "label": "Cài đặt",
     "users": "Người dùng"
+  },
+  "publish": {
+    "title": "Tên miền phụ cho ứng dụng",
+    "description": "Cấp cho ứng dụng địa chỉ riêng trên tên miền của bạn qua đường hầm Cloudflare.",
+    "needsTunnel": "Trước tiên hãy thiết lập đường hầm Cloudflare có tên ở trên (tắt đường hầm nhanh).",
+    "domain": "Tên miền gốc",
+    "token": "Token API Cloudflare",
+    "tokenSet": "Đã lưu. Để trống để giữ nguyên",
+    "tokenHelp": "Cho phép sửa Cloudflare Tunnel, DNS, ứng dụng và chính sách Access, và đọc zone. Đây không phải token đường hầm.",
+    "emails": "Email được phép",
+    "emailsHelp": "Ai được mở ứng dụng được bảo vệ, phân cách bằng dấu phẩy.",
+    "save": "Lưu",
+    "saved": "Đã lưu",
+    "menu": "Địa chỉ công khai",
+    "dialogTitle": "Địa chỉ công khai của {{name}}",
+    "dialogDescription": "Đưa ứng dụng này lên internet. Đăng nhập Athena không bảo vệ nó.",
+    "subdomain": "Tên miền phụ",
+    "protect": "Yêu cầu email được phép",
+    "protectHelp": "Cloudflare Access kiểm tra khách trước khi họ đến ứng dụng.",
+    "protected": "Chỉ email được phép mới mở được.",
+    "open": "Ai có địa chỉ đều mở được.",
+    "setUp": "Thiết lập tên miền phụ trong Truy cập từ xa trước",
+    "publish": "Xuất bản",
+    "remove": "Xóa địa chỉ",
+    "close": "Đóng"
   }
 }

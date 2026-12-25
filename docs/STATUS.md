@@ -8,6 +8,7 @@ Finished work is in `docs/HISTORY.md` (read it only when needed). When you finis
 
 ## In progress
 
+- Cloudflare subdomains per app (`docs/specs/cloudflare-subdomains.md`): both parts built, checked against a faked Cloudflare. Not verified: a real account, domain or tunnel.
 - E2E on `main` (`fix/e2e-port`): PR open. Next: read its E2E run; the Windows "Diagnose Windows" step shows why Athena logs nothing there.
 - Container admin (`docs/specs/container-admin.md`): all 6 parts done. Not verified: Podman, Windows.
 - Caddy takes Athena's port (`athena/front.py`): tried on macOS with a real Caddy on a spare port. Not verified: port 80 itself, Linux (systemd capability), Windows, a running tunnel.

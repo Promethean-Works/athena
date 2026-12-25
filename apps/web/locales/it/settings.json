@@ -431,5 +431,30 @@
     "ai": "AI",
     "label": "Impostazioni",
     "users": "Utenti"
+  },
+  "publish": {
+    "title": "Sottodomini delle app",
+    "description": "Dai alle app un indirizzo proprio sul tuo dominio tramite il tunnel Cloudflare.",
+    "needsTunnel": "Configura prima qui sopra un tunnel Cloudflare con nome (disattiva il tunnel rapido).",
+    "domain": "Dominio di base",
+    "token": "Token API di Cloudflare",
+    "tokenSet": "Salvato. Lascia vuoto per mantenerlo",
+    "tokenHelp": "Consentigli di modificare Cloudflare Tunnel, DNS e app e criteri di Access, e di leggere la zona. Non è il token del tunnel.",
+    "emails": "Email consentite",
+    "emailsHelp": "Chi può aprire le app protette, separate da virgole.",
+    "save": "Salva",
+    "saved": "Salvato",
+    "menu": "Indirizzo pubblico",
+    "dialogTitle": "Indirizzo pubblico di {{name}}",
+    "dialogDescription": "Mette questa app su internet. L'accesso di Athena non la protegge.",
+    "subdomain": "Sottodominio",
+    "protect": "Richiedi un'email consentita",
+    "protectHelp": "Cloudflare Access controlla i visitatori prima che raggiungano l'app.",
+    "protected": "Solo le email consentite possono aprirla.",
+    "open": "Chiunque abbia l'indirizzo può aprirla.",
+    "setUp": "Configura prima i sottodomini in Accesso remoto",
+    "publish": "Pubblica",
+    "remove": "Rimuovi indirizzo",
+    "close": "Chiudi"
   }
 }

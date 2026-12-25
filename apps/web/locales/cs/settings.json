@@ -434,5 +434,30 @@
     "ai": "AI",
     "label": "Nastavení",
     "users": "Uživatelé"
+  },
+  "publish": {
+    "title": "Subdomény aplikací",
+    "description": "Dejte aplikacím vlastní adresu na vaší doméně přes tunel Cloudflare.",
+    "needsTunnel": "Nejprve výše nastavte pojmenovaný tunel Cloudflare (vypněte rychlý tunel).",
+    "domain": "Základní doména",
+    "token": "API token Cloudflare",
+    "tokenSet": "Uložen. Ponechte prázdné, chcete-li ho zachovat",
+    "tokenHelp": "Povolte mu upravovat Cloudflare Tunnel, DNS a aplikace a zásady Access a číst zónu. Není to token tunelu.",
+    "emails": "Povolené e-maily",
+    "emailsHelp": "Kdo smí otevřít chráněné aplikace, oddělené čárkami.",
+    "save": "Uložit",
+    "saved": "Uloženo",
+    "menu": "Veřejná adresa",
+    "dialogTitle": "Veřejná adresa aplikace {{name}}",
+    "dialogDescription": "Zpřístupní aplikaci na internetu. Přihlášení Atheny ji nechrání.",
+    "subdomain": "Subdoména",
+    "protect": "Vyžadovat povolený e-mail",
+    "protectHelp": "Cloudflare Access ověří návštěvníky dřív, než se dostanou k aplikaci.",
+    "protected": "Otevřít ji mohou jen povolené e-maily.",
+    "open": "Otevřít ji může kdokoli s adresou.",
+    "setUp": "Nejprve nastavte subdomény v části Vzdálený přístup",
+    "publish": "Publikovat",
+    "remove": "Odebrat adresu",
+    "close": "Zavřít"
   }
 }

@@ -13,6 +13,7 @@ import {
   SquareTerminalIcon,
   SquareIcon,
   Trash2Icon,
+  GlobeIcon,
 } from "lucide-react"
 
 import { api, errorMessage, type Schemas } from "@workspace/api-client"
@@ -61,6 +62,8 @@ import {
   OpenLinks,
   UpdateBadge,
 } from "@/components/apps/app-bits"
+import { PublicAddressDialog } from "@/components/apps/public-address-dialog"
+import { useAuth } from "@/components/auth-provider"
 import { useAppJobs } from "@/components/apps/use-app-jobs"
 import {
   DockerAccessAlert,
@@ -77,6 +80,8 @@ type Container = Schemas["ContainerOut"]
 export function AppDetail({ name }: { name: string }) {
   const { t } = useTranslation("apps")
   const router = useRouter()
+  const { user } = useAuth()
+  const [publishing, setPublishing] = React.useState(false)
   const [app, setApp] = React.useState<AppDetailOut | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState<string | null>(null)
@@ -186,6 +191,16 @@ export function AppDetail({ name }: { name: string }) {
           <AppStatusBadge app={app} />
           <div className="flex flex-wrap gap-2 md:ml-auto">
             <OpenLinks app={app} />
+            {user.is_admin ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPublishing(true)}
+              >
+                <GlobeIcon data-icon="inline-start" />
+                {t("publish.menu", { ns: "settings" })}
+              </Button>
+            ) : null}
             <Button
               variant="destructive"
               size="sm"
@@ -202,6 +217,10 @@ export function AppDetail({ name }: { name: string }) {
             {t("detail.externalEdit")}
           </Link>
         </p>
+        <PublicAddressDialog
+          name={publishing ? name : null}
+          onClose={() => setPublishing(false)}
+        />
         <AlertDialog open={removing} onOpenChange={setRemoving}>
           <AlertDialogContent>
             <AlertDialogHeader>
@@ -245,6 +264,16 @@ export function AppDetail({ name }: { name: string }) {
         <UpdateBadge app={app} />
         <div className="flex flex-wrap gap-2 md:ml-auto">
           <OpenLinks app={app} />
+          {user.is_admin ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPublishing(true)}
+            >
+              <GlobeIcon data-icon="inline-start" />
+              {t("publish.menu", { ns: "settings" })}
+            </Button>
+          ) : null}
           {app.status === "running" ? (
             <>
               <Button
@@ -445,6 +474,10 @@ export function AppDetail({ name }: { name: string }) {
         </TabsContent>
       </Tabs>
 
+      <PublicAddressDialog
+        name={publishing ? name : null}
+        onClose={() => setPublishing(false)}
+      />
       <LogsSheet container={logsFor} onClose={() => setLogsFor(null)} />
       <ShellSheet container={shellFor} onClose={() => setShellFor(null)} />
       <DeleteAppDialog

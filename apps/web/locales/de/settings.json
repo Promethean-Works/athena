@@ -428,5 +428,30 @@
     "ai": "KI",
     "label": "Einstellungen",
     "users": "Benutzer"
+  },
+  "publish": {
+    "title": "App-Subdomains",
+    "description": "Gib Apps über deinen Cloudflare-Tunnel eine eigene Adresse auf deiner Domain.",
+    "needsTunnel": "Richte zuerst oben einen benannten Cloudflare-Tunnel ein (Schnelltunnel ausschalten).",
+    "domain": "Basisdomain",
+    "token": "Cloudflare-API-Token",
+    "tokenSet": "Gespeichert. Leer lassen, um es zu behalten",
+    "tokenHelp": "Es muss Cloudflare Tunnel, DNS sowie Access-Apps und -Richtlinien bearbeiten und die Zone lesen dürfen. Das ist nicht das Tunnel-Token.",
+    "emails": "Erlaubte E-Mails",
+    "emailsHelp": "Wer geschützte Apps öffnen darf, durch Kommas getrennt.",
+    "save": "Speichern",
+    "saved": "Gespeichert",
+    "menu": "Öffentliche Adresse",
+    "dialogTitle": "Öffentliche Adresse von {{name}}",
+    "dialogDescription": "Stellt diese App ins Internet. Die Anmeldung von Athena schützt sie nicht.",
+    "subdomain": "Subdomain",
+    "protect": "Erlaubte E-Mail verlangen",
+    "protectHelp": "Cloudflare Access prüft Besucher, bevor sie die App erreichen.",
+    "protected": "Nur erlaubte E-Mails können sie öffnen.",
+    "open": "Jeder mit der Adresse kann sie öffnen.",
+    "setUp": "Richte zuerst App-Subdomains unter Fernzugriff ein",
+    "publish": "Veröffentlichen",
+    "remove": "Adresse entfernen",
+    "close": "Schließen"
   }
 }

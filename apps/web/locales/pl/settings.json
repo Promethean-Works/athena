@@ -434,5 +434,30 @@
     "ai": "AI",
     "label": "Ustawienia",
     "users": "Użytkownicy"
+  },
+  "publish": {
+    "title": "Subdomeny aplikacji",
+    "description": "Nadaj aplikacjom własne adresy w swojej domenie przez tunel Cloudflare.",
+    "needsTunnel": "Najpierw skonfiguruj powyżej nazwany tunel Cloudflare (wyłącz szybki tunel).",
+    "domain": "Domena bazowa",
+    "token": "Token API Cloudflare",
+    "tokenSet": "Zapisany. Zostaw puste, aby go zachować",
+    "tokenHelp": "Pozwól mu edytować Cloudflare Tunnel, DNS oraz aplikacje i zasady Access i odczytywać strefę. To nie jest token tunelu.",
+    "emails": "Dozwolone e-maile",
+    "emailsHelp": "Kto może otwierać chronione aplikacje, rozdzielone przecinkami.",
+    "save": "Zapisz",
+    "saved": "Zapisano",
+    "menu": "Adres publiczny",
+    "dialogTitle": "Publiczny adres {{name}}",
+    "dialogDescription": "Udostępnia tę aplikację w internecie. Logowanie Atheny jej nie chroni.",
+    "subdomain": "Subdomena",
+    "protect": "Wymagaj dozwolonego e-maila",
+    "protectHelp": "Cloudflare Access sprawdza odwiedzających, zanim dotrą do aplikacji.",
+    "protected": "Otworzyć ją mogą tylko dozwolone e-maile.",
+    "open": "Otworzyć ją może każdy, kto zna adres.",
+    "setUp": "Najpierw skonfiguruj subdomeny w Dostępie zdalnym",
+    "publish": "Opublikuj",
+    "remove": "Usuń adres",
+    "close": "Zamknij"
   }
 }

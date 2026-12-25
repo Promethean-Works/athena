@@ -431,5 +431,30 @@
     "ai": "IA",
     "label": "Ajustes",
     "users": "Usuarios"
+  },
+  "publish": {
+    "title": "Subdominios de apps",
+    "description": "Da a las apps su propia dirección en tu dominio a través de tu túnel de Cloudflare.",
+    "needsTunnel": "Primero configura arriba un túnel con nombre de Cloudflare (desactiva el túnel rápido).",
+    "domain": "Dominio base",
+    "token": "Token de API de Cloudflare",
+    "tokenSet": "Guardado. Déjalo vacío para conservarlo",
+    "tokenHelp": "Permite que edite Cloudflare Tunnel, DNS y las apps y políticas de Access, y que lea la zona. No es el token del túnel.",
+    "emails": "Correos permitidos",
+    "emailsHelp": "Quién puede abrir las apps protegidas, separados por comas.",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "menu": "Dirección pública",
+    "dialogTitle": "Dirección pública de {{name}}",
+    "dialogDescription": "Publica esta app en internet. El inicio de sesión de Athena no la protege.",
+    "subdomain": "Subdominio",
+    "protect": "Pedir un correo permitido",
+    "protectHelp": "Cloudflare Access comprueba a los visitantes antes de que lleguen a la app.",
+    "protected": "Solo los correos permitidos pueden abrirla.",
+    "open": "Cualquiera con la dirección puede abrirla.",
+    "setUp": "Configura primero los subdominios en Acceso remoto",
+    "publish": "Publicar",
+    "remove": "Quitar dirección",
+    "close": "Cerrar"
   }
 }

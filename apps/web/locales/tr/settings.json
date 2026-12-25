@@ -428,5 +428,30 @@
     "ai": "Yapay zekâ",
     "label": "Ayarlar",
     "users": "Kullanıcılar"
+  },
+  "publish": {
+    "title": "Uygulama alt alan adları",
+    "description": "Cloudflare tüneliniz üzerinden uygulamalara alan adınızda kendi adreslerini verin.",
+    "needsTunnel": "Önce yukarıda adlandırılmış bir Cloudflare tüneli kurun (hızlı tüneli kapatın).",
+    "domain": "Temel alan adı",
+    "token": "Cloudflare API belirteci",
+    "tokenSet": "Kayıtlı. Korumak için boş bırakın",
+    "tokenHelp": "Cloudflare Tunnel, DNS ve Access uygulama ve politikalarını düzenlemesine, bölgeyi okumasına izin verin. Bu tünel belirteci değildir.",
+    "emails": "İzin verilen e-postalar",
+    "emailsHelp": "Korunan uygulamaları kimler açabilir, virgülle ayırın.",
+    "save": "Kaydet",
+    "saved": "Kaydedildi",
+    "menu": "Herkese açık adres",
+    "dialogTitle": "{{name}} için herkese açık adres",
+    "dialogDescription": "Bu uygulamayı internete açar. Athena oturumu onu korumaz.",
+    "subdomain": "Alt alan adı",
+    "protect": "İzin verilen e-posta iste",
+    "protectHelp": "Cloudflare Access, ziyaretçileri uygulamaya ulaşmadan denetler.",
+    "protected": "Yalnızca izin verilen e-postalar açabilir.",
+    "open": "Adresi bilen herkes açabilir.",
+    "setUp": "Önce Uzaktan erişim'de alt alan adlarını kurun",
+    "publish": "Yayınla",
+    "remove": "Adresi kaldır",
+    "close": "Kapat"
   }
 }

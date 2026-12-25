@@ -518,5 +518,30 @@
     "ai": "AI",
     "label": "Settings",
     "users": "Users"
+  },
+  "publish": {
+    "title": "App subdomains",
+    "description": "Give apps their own address on your domain through your Cloudflare tunnel.",
+    "needsTunnel": "First set up a named Cloudflare tunnel above (turn Quick tunnel off).",
+    "domain": "Base domain",
+    "token": "Cloudflare API token",
+    "tokenSet": "Stored. Leave empty to keep it",
+    "tokenHelp": "Allow it to edit Cloudflare Tunnel, DNS, and Access apps and policies, and to read the zone. This isn't the tunnel token.",
+    "emails": "Allowed emails",
+    "emailsHelp": "Who may open protected apps, separated by commas.",
+    "save": "Save",
+    "saved": "Saved",
+    "menu": "Public address",
+    "dialogTitle": "Public address of {{name}}",
+    "dialogDescription": "Puts this app on the internet. Athena's sign-in doesn't protect it.",
+    "subdomain": "Subdomain",
+    "protect": "Ask for an allowed email",
+    "protectHelp": "Cloudflare Access checks visitors before they reach the app.",
+    "protected": "Only allowed emails can open it.",
+    "open": "Anyone with the address can open it.",
+    "setUp": "Set up app subdomains in Remote access first",
+    "publish": "Publish",
+    "remove": "Remove address",
+    "close": "Close"
   }
 }
