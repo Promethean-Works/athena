@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-rc.19](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.18...v0.1.0-rc.19) (2026-12-25)
+
+
+### Features
+
+* **caddy:** take Athena's port and serve Athena there ([#487](https://github.com/Promethean-Works/athena/issues/487)) ([2358b0c](https://github.com/Promethean-Works/athena/commit/2358b0c7e402386a5edf7ef6f888a3d28fbcb34f))
+
 ## [0.1.0-rc.18](https://github.com/Promethean-Works/athena/compare/v0.1.0-rc.17...v0.1.0-rc.18) (2026-12-24)
 
 
