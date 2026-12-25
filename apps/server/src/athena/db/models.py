@@ -79,6 +79,19 @@ class App(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=utcnow, sa_type=DateTime(timezone=True))
 
 
+class PublicHostname(SQLModel, table=True):
+    """A Cloudflare subdomain Athena made for an app, with the ids of what it made.
+    No foreign key: the row outlives its app until the address is taken down."""
+
+    __tablename__ = "public_hostnames"
+
+    hostname: str = Field(primary_key=True, max_length=253)
+    app_name: str = Field(max_length=63)
+    protected: bool = True
+    record_id: str | None = Field(default=None, max_length=64)
+    access_id: str | None = Field(default=None, max_length=64)
+
+
 class Catalog(SQLModel, table=True):
     """A remote app catalog, downloaded to <data-dir>/catalogs/<id>/."""
 

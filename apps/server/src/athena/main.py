@@ -35,6 +35,7 @@ from athena.api import users as users_api
 from athena.api import webdav as webdav_api
 from athena.api.assistant_lazy import LazyAssistantRouter
 from athena.api.caddy import router as caddy_router
+from athena.api.publish import router as publish_router
 from athena.auth.deps import require_admin, require_user
 from athena.auth.service import LoginThrottle
 from athena.automation import service as automation_service
@@ -61,6 +62,7 @@ from athena.settings_file import SettingsFile, SettingsFileError
 from athena.terminal import shells
 from athena.tunnel import autostart as tunnel_autostart
 from athena.tunnel import get_all_providers
+from athena.tunnel.publish import Publisher
 from athena.updates import UpdateChecker
 
 if TYPE_CHECKING:
@@ -150,6 +152,7 @@ def create_app(
         # Caddy: Athena and its apps on one address, when it's turned on.
         await app.state.caddy.front.start()
         caddy_task = asyncio.create_task(app.state.caddy.run())
+        app.state.publisher.poke()  # an uninstall may have been cut short
         tunnel_autostart.auto_start(app)
         mounts_task = asyncio.create_task(_restore_mounts(app))
         if settings.durable_execution_database_url:
@@ -234,6 +237,7 @@ def create_app(
     # Wakes the automation scheduler when a trigger is created, enabled or edited.
     app.state.automation_event = asyncio.Event()
     app.state.caddy = CaddyManager(app)
+    app.state.publisher = Publisher(app)
     app.state.https = HttpsManager(app, settings.host, settings.port, settings.data_dir)
     # Public: /api/health, /api/auth/*, /api/public/shares/{token} (a share link's
     # visitor), POST /api/automation/webhook/{token} (the token is the credential) and
@@ -251,6 +255,7 @@ def create_app(
     app.include_router(store_api.router, prefix="/api", dependencies=[require_user])
     app.include_router(settings_api.router, prefix="/api", dependencies=[require_user])
     app.include_router(caddy_router, prefix="/api", dependencies=[require_admin])
+    app.include_router(publish_router, prefix="/api", dependencies=[require_admin])
     app.include_router(packages_api.router, prefix="/api", dependencies=[require_admin])
     app.include_router(
         files_api.router,

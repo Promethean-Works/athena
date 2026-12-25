@@ -61,6 +61,8 @@ ENCRYPTED = "enc:"
 written by an older server."""
 
 _SECRET_SUFFIXES = ("token", "secret", "password", "key")
+PUBLISH_KEYS = ("publish_domain", "access_emails")
+"""Written by `/api/publish` only, so saving the tunnel form can't undo them."""
 
 
 def is_secret(key: str) -> bool:
@@ -87,7 +89,8 @@ def merge_tunnel_config(
     A secret that's missing or empty in `incoming` keeps its stored value (the UI never
     gets it back to send), `null` clears it. Stored plain-text secrets get encrypted.
     """
-    merged = {k: v for k, v in incoming.items() if not is_secret(k)}
+    merged = {k: v for k, v in incoming.items() if not is_secret(k) and k not in PUBLISH_KEYS}
+    merged.update({k: stored[k] for k in PUBLISH_KEYS if k in stored})
     for key in {k for k in (*stored, *incoming) if is_secret(k)}:
         if key in incoming and incoming[key] is None:
             continue

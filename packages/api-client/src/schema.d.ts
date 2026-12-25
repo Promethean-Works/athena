@@ -1635,6 +1635,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Publishing */
+        get: operations["getPublishing"];
+        /** Set Publishing */
+        put: operations["setPublishing"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publish/apps/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Publish App
+         * @description Give an app its own address on the internet.
+         */
+        put: operations["publishApp"];
+        post?: never;
+        /** Unpublish App */
+        delete: operations["unpublishApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/packages": {
         parameters: {
             query?: never;
@@ -6165,6 +6204,54 @@ export interface components {
             /** Expires At */
             expires_at?: string | null;
         };
+        /** PublishIn */
+        PublishIn: {
+            /** Subdomain */
+            subdomain: string;
+            /**
+             * Protect
+             * @default true
+             */
+            protect: boolean;
+        };
+        /** PublishedOut */
+        PublishedOut: {
+            /** App */
+            app: string;
+            /** Hostname */
+            hostname: string;
+            /** Url */
+            url: string;
+            /** Protected */
+            protected: boolean;
+        };
+        /**
+         * PublishingIn
+         * @description Fields left out keep their value.
+         */
+        PublishingIn: {
+            /** Domain */
+            domain?: string | null;
+            /** Emails */
+            emails?: string[] | null;
+            /** Api Token */
+            api_token?: string | null;
+        };
+        /** PublishingOut */
+        PublishingOut: {
+            /** Missing */
+            missing: string[];
+            /** Domain */
+            domain: string;
+            /** Emails */
+            emails: string[];
+            /** Token Set */
+            token_set: boolean;
+            /** Error */
+            error: string | null;
+            /** Apps */
+            apps: components["schemas"]["PublishedOut"][];
+        };
         /** QuestionAnswer */
         QuestionAnswer: {
             /** Header */
@@ -10051,6 +10138,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaddyfileOut"];
+                };
+            };
+        };
+    };
+    getPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+        };
+    };
+    setPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publishApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpublishApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
