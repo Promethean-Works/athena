@@ -41,11 +41,11 @@ USER_AGENT = "athena-update-check"
 """GitHub's API refuses requests without a User-Agent. This one names no version or host."""
 
 INSTALL_SH = (
-    "curl -fsSL https://github.com/Promethean-Works/athena/releases/latest/download/install.sh"
+    "curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.sh"
     " | bash"
 )
 INSTALL_PS1 = (
-    "irm https://github.com/Promethean-Works/athena/releases/latest/download/install.ps1 | iex"
+    "irm https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.ps1 | iex"
 )
 
 Fetch = Callable[[str], dict[str, Any]]

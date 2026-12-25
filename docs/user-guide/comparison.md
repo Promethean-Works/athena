@@ -35,4 +35,4 @@ The comparison reflects each project's public documentation and repository on **
 - **You only use a Mac and want a managed experience.** Udon is built for that.
 - **You want something small on Linux.** CasaOS is lightweight and simple. Its core releases have slowed, with the last one, v0.4.15, in December 2024.
 
-If we've got something wrong, please [open an issue](https://github.com/Promethean-Works/athena/issues) and we'll fix it.
+If we've got something wrong, please [open an issue](https://github.com/PrometheanForgeStudio/athena/issues) and we'll fix it.

@@ -29,8 +29,10 @@ def default_data_dir() -> Path:
     return Path(user_data_dir("Athena", appauthor=False)) / "data"
 
 
-DEFAULT_FEEDBACK_REPO = "https://github.com/Promethean-Works/athena"
-DEFAULT_UPDATE_CHECK_URL = "https://api.github.com/repos/Promethean-Works/athena/releases/latest"
+DEFAULT_FEEDBACK_REPO = "https://github.com/PrometheanForgeStudio/athena"
+DEFAULT_UPDATE_CHECK_URL = (
+    "https://api.github.com/repos/PrometheanForgeStudio/athena/releases/latest"
+)
 SETTINGS_FILE = "athena.json"
 SECTIONS = ("server", "system", "caddy", "https", "ai", "webdav", "backup", "onboarding")
 """The sections of athena.json, in file order (`athena.settings_file.AthenaConfig`)."""

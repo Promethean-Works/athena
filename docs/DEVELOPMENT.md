@@ -16,7 +16,7 @@ How to set up a machine to work on Athena, with or without AI coding agents, and
 ### Steps
 
 ```bash
-git clone https://github.com/Promethean-Works/athena.git
+git clone https://github.com/PrometheanForgeStudio/athena.git
 cd athena
 scripts/bootstrap.sh        # macOS and Linux
 ```

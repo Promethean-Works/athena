@@ -13,7 +13,7 @@
     var c = JSON.parse(sessionStorage.getItem(KEY) || "null")
     if (c && Date.now() - c.t < 600000) return show(c.n)
   } catch (e) {}
-  fetch("https://api.github.com/repos/Promethean-Works/athena", { headers: { Accept: "application/vnd.github+json" } })
+  fetch("https://api.github.com/repos/PrometheanForgeStudio/athena", { headers: { Accept: "application/vnd.github+json" } })
     .then(function (r) { return r.ok ? r.json() : Promise.reject() })
     .then(function (d) {
       if (typeof d.stargazers_count !== "number") return

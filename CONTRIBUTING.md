@@ -6,7 +6,7 @@ Thanks for helping out! This guide covers how changes get into Athena. Set up yo
 
 ```bash
 # 1. Clone and set up (tools, dependencies, git hooks, coding agents)
-git clone https://github.com/Promethean-Works/athena.git
+git clone https://github.com/PrometheanForgeStudio/athena.git
 cd athena
 scripts/bootstrap.sh            # macOS and Linux; Windows steps are in docs/DEVELOPMENT.md
 gh auth login                   # once, for PRs and CI
