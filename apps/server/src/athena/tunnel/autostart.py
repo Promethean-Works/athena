@@ -19,13 +19,21 @@ log = logging.getLogger(__name__)
 
 def local_ports(app: FastAPI, settings: SystemSettings) -> dict[str, int]:
     """What the tunnel exposes: the configured ports, else Caddy when the admin chose to
-    publish the apps too (`caddy.tunnel`), else Athena itself."""
-    if settings.tunnel_ports:
-        return dict(settings.tunnel_ports)
+    publish the apps too (`caddy.tunnel`), else Athena itself.
+
+    Athena's port may be Caddy's, which serves the apps, so Athena alone is its loopback
+    listener: also for a configured port that names Athena's."""
     caddy = app.state.caddy
     settings_now = caddy.settings
-    on = settings_now.enabled and settings_now.tunnel and caddy.process.installed
-    return {"": caddy.port if on else app.state.settings.port}
+    publish = settings_now.enabled and settings_now.tunnel and caddy.process.installed
+    http_port = app.state.settings.port
+    athena = http_port if publish else caddy.front.inside_port or http_port
+    if settings.tunnel_ports:
+        return {
+            name: athena if port == http_port else port
+            for name, port in settings.tunnel_ports.items()
+        }
+    return {"": caddy.port if publish else athena}
 
 
 def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) -> Job:

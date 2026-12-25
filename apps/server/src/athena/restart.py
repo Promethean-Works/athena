@@ -19,6 +19,7 @@ CHILD_ENV = "ATHENA_SERVE_CHILD"
 
 class Stoppable(Protocol):
     should_exit: bool
+    started: bool
 
 
 _server: Stoppable | None = None
@@ -32,6 +33,11 @@ def register(server: Stoppable | None) -> None:
     _server = server
     _requested = False
     _exit_requested = False
+
+
+def server() -> Stoppable | None:
+    """The server `athena serve` runs, or None (tests, `--reload`)."""
+    return _server
 
 
 def available() -> bool:

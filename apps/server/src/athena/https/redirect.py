@@ -28,6 +28,7 @@ from athena.https.settings import valid_hostname
 _PROXY_HEADERS = (b"x-forwarded-for", b"x-forwarded-proto", b"forwarded")
 _SKIP_PREFIXES = ("/api/", "/dav/")
 _SKIP_PATHS = ("/api", "/dav")
+VIA_HEADER = b"x-athena-caddy"  # caddy.routes.VIA_HEADER, as ASGI gives it
 
 
 def _is_page_load(scope: Scope, headers: dict[bytes, bytes]) -> bool:
@@ -74,7 +75,10 @@ def _is_loopback(client: tuple[str, int] | None) -> bool:
 def location(scope: Scope, port: int) -> str | None:
     """Where to send this request, or None to serve it as is."""
     headers = dict(scope.get("headers") or [])
-    if any(h in headers for h in _PROXY_HEADERS) or _is_loopback(scope.get("client")):
+    # Athena's own Caddy adds those headers to everything. A tunnel behind it still says
+    # `https`, which never gets here.
+    proxied = VIA_HEADER not in headers and any(h in headers for h in _PROXY_HEADERS)
+    if proxied or _is_loopback(scope.get("client")):
         return None
     if not _is_page_load(scope, headers):
         return None

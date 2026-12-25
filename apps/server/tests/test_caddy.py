@@ -147,9 +147,10 @@ def test_the_likeliest_web_port_comes_first() -> None:
     assert routes.published_ports(ports) == [9001, 9000, 2222]
 
 
-def test_default_port_is_one_above_athena() -> None:
-    assert listen_port(8420, CaddySettings()) == 8421
-    assert listen_port(8420, CaddySettings(listen_port=9000)) == 9000
+def test_default_port_is_athenas_unless_it_cant_be_given_away() -> None:
+    assert listen_port(8420, CaddySettings(), True) == 8420
+    assert listen_port(8420, CaddySettings(), False) == 8421
+    assert listen_port(8420, CaddySettings(listen_port=9000), True) == 9000
 
 
 def test_an_app_without_a_port_gets_a_message_not_athenas_ui() -> None:
@@ -202,13 +203,14 @@ def test_turning_it_on_starts_it_and_off_stops_it(client: TestClient, fake: Fake
 
 
 def test_a_new_port_restarts_it_and_null_puts_the_default_back(
-    client: TestClient, fake: FakeCaddy
+    client: TestClient, fake: FakeCaddy, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("athena.api.caddy.port_open", lambda *a: False)  # the host's own ports
     client.put("/api/caddy", json={"enabled": True})
     assert client.put("/api/caddy", json={"listen_port": 9555}).json()["port"] == 9555
     assert fake.calls[-1] == "start 9555"
     body = client.put("/api/caddy", json={"listen_port": None}).json()
-    assert body["port"] == body["athena_port"] + 1
+    assert body["port"] == body["athena_port"] + 1, body
 
 
 def test_athenas_own_port_is_refused(client: TestClient, fake: FakeCaddy) -> None:

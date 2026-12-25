@@ -19,7 +19,8 @@ class CaddySettings(BaseModel):
     """Run Caddy."""
 
     listen_port: int | None = Field(default=None, ge=1, le=65535)
-    """Port Caddy listens on. null means Athena's port + 1."""
+    """Port Caddy listens on. null means Athena's own port: Caddy takes it over and serves
+    Athena there."""
 
     tunnel: bool = False
     """Point remote access at Caddy, which puts every served app on the public address.
@@ -53,8 +54,11 @@ def save(config: SettingsFile, settings: CaddySettings) -> None:
     config.save("caddy", settings)
 
 
-def listen_port(http_port: int, settings: CaddySettings) -> int:
-    """The port Caddy listens on: the configured one, else Athena's port + 1."""
+def listen_port(http_port: int, settings: CaddySettings, take_over: bool) -> int:
+    """The port Caddy listens on: the configured one, else Athena's own. `take_over` is
+    False where Athena can't give its port away (`--reload`): then it's the next one."""
     if settings.listen_port is not None:
         return settings.listen_port
+    if take_over:
+        return http_port
     return http_port + 1 if http_port < 65535 else http_port - 1

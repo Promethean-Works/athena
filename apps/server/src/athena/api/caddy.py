@@ -48,7 +48,7 @@ class CaddyOut(BaseModel):
     version: str
     running: bool
     port: int
-    """The port in use: the chosen one, or Athena's plus one."""
+    """The port in use: the chosen one, or Athena's."""
     listen_port: int | None
     athena_port: int
     caddyfile_custom: bool
@@ -100,7 +100,7 @@ async def _apply(request: Request, *, restart: bool = False) -> None:
     can't wait for that (Caddy waits for open requests), so there it happens right after."""
     manager = _manager(request)
     if via_caddy(request):
-        asyncio.get_running_loop().call_later(0.5, manager.poke)
+        asyncio.get_running_loop().call_later(0.5, lambda: manager.poke(restart=restart))
     else:
         await manager.apply(restart=restart)
 
@@ -167,7 +167,7 @@ async def update_caddy(
     settings = caddy_settings.load(store)
     if "listen_port" in body.model_fields_set:
         https = store.section("https")
-        if body.listen_port == manager.http_port:
+        if body.listen_port == manager.http_port and not manager.front.available:
             raise HTTPException(
                 status.HTTP_409_CONFLICT, f"Athena itself is on port {body.listen_port}"
             )
@@ -175,16 +175,21 @@ async def update_caddy(
             raise HTTPException(
                 status.HTTP_409_CONFLICT, f"Athena's HTTPS is on port {body.listen_port}"
             )
-        settings.listen_port = body.listen_port
-        new_port = caddy_settings.listen_port(manager.http_port, settings)
+        # Athena's own port is the default, so it follows a change of Athena's port.
+        chosen = body.listen_port if body.listen_port != manager.http_port else None
+        settings.listen_port = chosen
+        new_port = manager.port_for(settings)
         if new_port != manager.port:
-            if via_caddy(request):
+            # On Athena's port the page keeps its address: Athena or Caddy answers there.
+            if via_caddy(request) and not manager.takes_over:
                 raise HTTPException(
                     status.HTTP_409_CONFLICT,
                     f"This page came through Caddy. Open Athena on port {manager.http_port}",
                 )
             # Checked before the running Caddy is stopped, so a taken port changes nothing.
-            if await asyncio.to_thread(port_open, manager.host or "127.0.0.1", new_port):
+            if new_port != manager.http_port and await asyncio.to_thread(
+                port_open, manager.host or "127.0.0.1", new_port
+            ):
                 raise HTTPException(status.HTTP_409_CONFLICT, f"Port {new_port} is already in use")
     if body.tunnel is not None:
         settings.tunnel = body.tunnel
@@ -224,7 +229,7 @@ async def install_caddy(
 
 @router.post("/restart", operation_id="restartCaddy")
 async def restart_caddy(request: Request, user: Authed, db: DbSession) -> CaddyOut:
-    if via_caddy(request):
+    if via_caddy(request) and not _manager(request).takes_over:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             f"This page came through Caddy. Open Athena on port {_manager(request).http_port}",

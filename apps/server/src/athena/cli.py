@@ -55,6 +55,9 @@ def _serve(args: argparse.Namespace) -> int:
     if args.reload:
         uvicorn.run("athena.main:create_app", reload=True, **options)
         return 0
+    from athena.caddy.process import CaddyProcess
+
+    CaddyProcess(settings.data_dir).kill_leftovers()
     server = uvicorn.Server(uvicorn.Config("athena.main:create_app", **options))
     restart.register(server)
     _stop_with_parent(server)

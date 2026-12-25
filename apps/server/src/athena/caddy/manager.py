@@ -31,11 +31,14 @@ from athena.containers import service as containers
 from athena.containers.runtime import RuntimeUnavailableError, runtime_from
 from athena.db import Database
 from athena.db.models import App
+from athena.front import INSIDE_HOST, Front
+from athena.https.manager import HttpsError
 from athena.settings_file import SettingsFile
 
 log = logging.getLogger(__name__)
 
 CHECK_SECONDS = 60
+LIVENESS_SECONDS = 2
 _EVERY_INTERFACE = ("", "0.0.0.0", "::")
 
 
@@ -75,6 +78,8 @@ class CaddyManager:
         self._app = app
         config = app.state.settings
         self.http_port: int = config.port
+        """Athena's port: Caddy takes it over unless the admin chose another one."""
+        self.front = Front(app, config.host, config.port)
         self.host: str | None = None if config.host in _EVERY_INTERFACE else config.host
         self.process = CaddyProcess(config.data_dir)
         self.error: str | None = None
@@ -83,6 +88,7 @@ class CaddyManager:
         """Held while Caddy or its file changes."""
         self._running_custom = False
         self._wake = asyncio.Event()
+        self._restart = False
         self._running_text: str | None = None
         self._running_port: int | None = None
         # The last ports seen per app: a container engine that's briefly away doesn't
@@ -97,7 +103,23 @@ class CaddyManager:
 
     @property
     def port(self) -> int:
-        return caddy_settings.listen_port(self.http_port, self.settings)
+        return self.port_for(self.settings)
+
+    def port_for(self, settings: caddy_settings.CaddySettings) -> int:
+        return caddy_settings.listen_port(self.http_port, settings, self.front.available)
+
+    @property
+    def takes_over(self) -> bool:
+        """Whether Caddy is to listen on Athena's own port."""
+        return self.port == self.http_port
+
+    @property
+    def athena_address(self) -> str:
+        """Where Caddy reaches Athena."""
+        if self.front.available and self.takes_over:
+            return f"{INSIDE_HOST}:{self.front.inside_port}"
+        host = f"[{self.host}]" if self.host and ":" in self.host else self.host
+        return f"{host or INSIDE_HOST}:{self.http_port}"
 
     @property
     def serving(self) -> bool:
@@ -143,28 +165,38 @@ class CaddyManager:
             for r in await self.app_routes()
             if r.app.caddy_path
         ]
-        host = f"[{self.host}]" if self.host and ":" in self.host else self.host
         return caddyfile(
             routes,
             port=self.port,
-            athena=f"{host or '127.0.0.1'}:{self.http_port}",
+            athena=self.athena_address,
             bind=self.host,
             admin=self.process.admin,
         )
 
     # ------------------------------------------------------------ lifecycle
 
-    def poke(self) -> None:
+    def poke(self, *, restart: bool = False) -> None:
         """Apply soon, without waiting for it."""
+        self._restart = self._restart or restart
         self._wake.set()
 
     async def run(self) -> None:
         """Background loop, from the app's lifespan."""
         while True:
             self._wake.clear()
-            await self.apply()
+            restart, self._restart = self._restart, False
+            await self.apply(restart=restart)
+            await self._sleep()
+
+    async def _sleep(self) -> None:
+        """Until the next check, or sooner when poked, or when a Caddy that has Athena's
+        port dies: nothing answers there until it's started again or the port taken back."""
+        for _ in range(CHECK_SECONDS // LIVENESS_SECONDS):
             with contextlib.suppress(TimeoutError):
-                await asyncio.wait_for(self._wake.wait(), CHECK_SECONDS)
+                await asyncio.wait_for(self._wake.wait(), LIVENESS_SECONDS)
+                return
+            if self.front.released and not self.process.running:
+                return
 
     async def apply(self, *, restart: bool = False) -> None:
         """Start, reload or stop Caddy as needed. Never raises: `error` says what's wrong.
@@ -187,6 +219,7 @@ class CaddyManager:
         settings = self.settings
         if not settings.enabled:
             await self.process.stop()
+            await self._reclaim()
             return
         if not self.process.installed:
             raise CaddyError("Caddy isn't installed")
@@ -195,6 +228,14 @@ class CaddyManager:
         if not text.strip():
             raise CaddyError(f"{self.process.file} is empty")
         port = self.port
+        # A custom file gets Athena's port only if it forwards to where Athena then is.
+        take = (
+            self.front.available
+            and port == self.http_port
+            and (not custom or f":{self.front.inside_port}" in text)
+        )
+        if custom and self.front.available and port == self.http_port and not take:
+            port = caddy_settings.listen_port(self.http_port, settings, False)
         running = self.process.running and self._running_port == port
         if running and text == self._running_text and not restart:
             return
@@ -204,9 +245,29 @@ class CaddyManager:
         # does going back from one.
         custom_involved = custom or self._running_custom
         if not (running and not custom_involved and not restart and await self.process.reload()):
-            await self.process.start(self.host or "127.0.0.1", port, any_port=custom)
+            await self._start(port, take=take, any_port=custom and not take)
         self._running_text, self._running_port = text, port
         self._running_custom = custom
+
+    async def _start(self, port: int, *, take: bool, any_port: bool) -> None:
+        try:
+            if take:
+                await self.front.release()
+            elif self.front.released:
+                await self.process.stop()  # it holds the port
+                await self.front.reclaim()
+            await self.process.start(self.host or "127.0.0.1", port, any_port=any_port)
+        except (CaddyError, HttpsError) as exc:
+            # Athena stays reachable where it was.
+            self._running_text = self._running_port = None
+            await self._reclaim()
+            raise CaddyError(str(exc)) from exc
+
+    async def _reclaim(self) -> None:
+        try:
+            await self.front.reclaim()
+        except HttpsError as exc:
+            raise CaddyError(str(exc)) from exc
 
     async def stop(self) -> None:
         async with self.lock:

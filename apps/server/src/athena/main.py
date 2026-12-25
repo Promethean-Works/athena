@@ -148,6 +148,7 @@ def create_app(
         # HTTPS: a second listener on the HTTPS port when it's turned on (never raises).
         await app.state.https.start()
         # Caddy: Athena and its apps on one address, when it's turned on.
+        await app.state.caddy.front.start()
         caddy_task = asyncio.create_task(app.state.caddy.run())
         tunnel_autostart.auto_start(app)
         mounts_task = asyncio.create_task(_restore_mounts(app))
@@ -167,6 +168,7 @@ def create_app(
         await app.state.https.stop()
         caddy_task.cancel()
         await app.state.caddy.stop()
+        await app.state.caddy.front.stop()
         task.cancel()
         scheduler_task.cancel()
         update_task.cancel()
