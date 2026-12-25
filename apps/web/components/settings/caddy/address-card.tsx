@@ -51,19 +51,23 @@ export function AddressCard({
 }) {
   const { t } = useTranslation("settings")
   const [saving, setSaving] = React.useState(false)
-  const [port, setPort] = React.useState<string | null>(null)
+  const [portDraft, setPort] = React.useState<string | null>(null)
   const [job, setJob] = React.useState<Schemas["JobOut"] | null>(null)
 
-  const portText = port ?? String(caddy.listen_port ?? "")
+  const portText = portDraft ?? String(caddy.listen_port ?? "")
   const portNumber = Number(portText)
   const portValid =
     portText === "" ||
     (/^\d+$/.test(portText) && portNumber >= 1 && portNumber <= 65535)
-  const portDirty = port !== null && portText !== String(caddy.listen_port ?? "")
+  const portDirty = portDraft !== null && portText !== String(caddy.listen_port ?? "")
+  // Caddy on Athena's port: turning it off or on keeps this page's address.
+  const takesOver = caddy.port === caddy.athena_port
+  const cutOff = caddy.via_caddy && !takesOver
   // On a page served by Caddy the visitor's address is the one to show.
+  const port = caddy.port === 80 ? "" : `:${caddy.port}`
   const address = caddy.via_caddy
     ? `${window.location.origin}/`
-    : `http://${window.location.hostname}:${caddy.port}/`
+    : `http://${window.location.hostname}${port}/`
 
   async function update(body: Schemas["CaddyIn"]) {
     setSaving(true)
@@ -144,9 +148,14 @@ export function AddressCard({
                   {t("caddy.enabled")}
                 </FieldLabel>
                 <FieldDescription>
-                  {caddy.via_caddy
-                    ? t("caddy.viaCaddy", { port: caddy.athena_port })
-                    : t("caddy.enabledHelp", { port: caddy.athena_port })}
+                  {t(
+                    takesOver
+                      ? "caddy.takeoverHelp"
+                      : caddy.via_caddy
+                        ? "caddy.viaCaddy"
+                        : "caddy.enabledHelp",
+                    { port: caddy.athena_port }
+                  )}
                 </FieldDescription>
               </FieldContent>
               <Switch
@@ -206,7 +215,7 @@ export function AddressCard({
                   className="w-32"
                   value={portText}
                   placeholder={String(caddy.port)}
-                  disabled={saving || caddy.caddyfile_custom || caddy.via_caddy}
+                  disabled={saving || caddy.caddyfile_custom || cutOff}
                   aria-invalid={!portValid}
                   onChange={(e) => setPort(e.target.value)}
                 />
@@ -217,7 +226,7 @@ export function AddressCard({
                 >
                   {t("caddy.savePort")}
                 </Button>
-                {caddy.enabled && !caddy.via_caddy ? (
+                {caddy.enabled && !cutOff ? (
                   <Button
                     type="button"
                     variant="ghost"
@@ -234,7 +243,9 @@ export function AddressCard({
                 ) : null}
               </form>
               <FieldDescription>
-                {portValid ? t("caddy.portHelp") : t("caddy.portInvalid")}
+                {portValid
+                  ? t("caddy.portHelp", { port: caddy.athena_port })
+                  : t("caddy.portInvalid")}
               </FieldDescription>
             </Field>
           </FieldGroup>

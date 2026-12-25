@@ -6,6 +6,7 @@ too old for the Caddyfile Athena writes, usually with a system service of their 
 """
 
 import asyncio
+import contextlib
 import os
 import platform
 import re
@@ -18,6 +19,8 @@ import tempfile
 import zipfile
 from collections.abc import Awaitable, Callable
 from pathlib import Path
+
+import psutil
 
 from athena.tunnel.process import TunnelProcess
 from athena.tunnel.verify import download_verified
@@ -214,6 +217,16 @@ class CaddyProcess:
     async def stop(self) -> None:
         if self._process is not None:
             await asyncio.to_thread(self._process.stop)
+
+    def kill_leftovers(self) -> None:
+        """Stop a Caddy that outlived a killed Athena. It may hold Athena's own port, so
+        this runs before the server binds it. Only the one running this data dir's file."""
+        ours = {str(self.path), str(self.file)}
+        for process in psutil.process_iter(["cmdline"]):
+            if ours <= set(process.info["cmdline"] or []):
+                with contextlib.suppress(psutil.Error):
+                    process.kill()
+                    process.wait(5)
 
     def _stop_leftover(self) -> None:
         """A Caddy from an Athena that was killed still holds the port and our socket."""
