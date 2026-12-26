@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-rc.22](https://github.com/PrometheanForgeStudio/athena/compare/v0.1.0-rc.21...v0.1.0-rc.22) (2026-12-26)
+
+
+### Bug Fixes
+
+* **tunnel:** say which Cloudflare API token permission is missing ([#505](https://github.com/PrometheanForgeStudio/athena/issues/505)) ([a1e3f62](https://github.com/PrometheanForgeStudio/athena/commit/a1e3f6283f5cacc3e25526178391dd63e29e5188))
+
 ## [0.1.0-rc.21](https://github.com/PrometheanForgeStudio/athena/compare/v0.1.0-rc.20...v0.1.0-rc.21) (2026-12-26)
 
 
