@@ -25,6 +25,7 @@ from athena.caddy.routes import (
     free_path,
     normalize_path,
     published_ports,
+    web_ports,
 )
 from athena.catalog.model import CatalogApp
 from athena.containers import service as containers
@@ -51,6 +52,8 @@ class AppRoute:
     upstream: str | None
     ports: list[int] = field(default_factory=list)
     """Ports to choose from (empty for a custom app)."""
+    web: bool = False
+    """The upstream is known to be a web page, not just some published port."""
 
 
 def via_caddy(request: Request) -> bool:
@@ -94,6 +97,7 @@ class CaddyManager:
         # The last ports seen per app: a container engine that's briefly away doesn't
         # take the routes down with it.
         self._ports: dict[str, list[int]] = {}
+        self._web_ports: dict[str, set[int]] = {}
 
     # ------------------------------------------------------------ state
 
@@ -136,7 +140,7 @@ class CaddyManager:
         entry = catalog_entry(self._app, row)
         if row.target is not None:
             try:
-                return AppRoute(row, entry, check_target(row.target))
+                return AppRoute(row, entry, check_target(row.target), web=True)
             except ValueError:
                 return AppRoute(row, entry, None)
         ports = list(self._ports.get(row.name, []))
@@ -144,7 +148,11 @@ class CaddyManager:
         if declared is not None:
             ports = [declared, *(p for p in ports if p != declared)]
         port = row.caddy_port if row.caddy_port in ports else next(iter(ports), None)
-        return AppRoute(row, entry, f"http://127.0.0.1:{port}" if port else None, ports)
+        web = port is not None and (
+            port in (declared, row.caddy_port) or port in self._web_ports.get(row.name, set())
+        )
+        upstream = f"http://127.0.0.1:{port}" if port else None
+        return AppRoute(row, entry, upstream, ports, web)
 
     async def _refresh_ports(self) -> None:
         try:
@@ -157,6 +165,7 @@ class CaddyManager:
             if container.project:
                 published.setdefault(container.project, []).extend(container.ports)
         self._ports = {name: published_ports(ports) for name, ports in published.items()}
+        self._web_ports = {name: web_ports(ports) for name, ports in published.items()}
 
     async def generated(self) -> str:
         """The Caddyfile Athena would run for the apps as they are now."""

@@ -76,6 +76,7 @@ written by an older server."""
 
 _SECRET_SUFFIXES = ("token", "secret", "password", "key")
 PUBLISH_KEYS = ("publish_domain", "publish_base", "publish_format", "access_emails", "tunnel_ids")
+PUBLISH_KEYS += ("publish_all", "publish_all_open", "publish_excluded")
 """Written by `/api/publish` only, so saving the tunnel form can't undo them."""
 
 

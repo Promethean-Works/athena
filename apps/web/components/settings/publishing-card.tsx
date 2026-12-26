@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import { Checkbox } from "@workspace/ui/components/checkbox"
 import {
   Field,
   FieldContent,
@@ -19,7 +20,9 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
   FieldSeparator,
+  FieldSet,
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 import {
@@ -30,6 +33,7 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select"
 import { Skeleton } from "@workspace/ui/components/skeleton"
+import { Switch } from "@workspace/ui/components/switch"
 import { toast } from "@workspace/ui/components/toast"
 
 import { JobDialog } from "@/components/job-dialog"
@@ -104,6 +108,9 @@ function Form({
   const [format, setFormat] = React.useState<Format>(publishing.format)
   const [emails, setEmails] = React.useState(publishing.emails.join(", "))
   const [token, setToken] = React.useState("")
+  const [publishAll, setPublishAll] = React.useState(publishing.publish_all)
+  const [protectAll, setProtectAll] = React.useState(publishing.protect_all)
+  const [excluded, setExcluded] = React.useState(publishing.excluded)
   const [name, setName] = React.useState(publishing.tunnel_name || "athena")
   const [zones, setZones] = React.useState<string[]>([])
   const [zonesError, setZonesError] = React.useState<string | null>(null)
@@ -124,7 +131,10 @@ function Form({
     domain !== publishing.domain ||
     base !== publishing.base ||
     format !== publishing.format ||
-    emails !== publishing.emails.join(", ")
+    emails !== publishing.emails.join(", ") ||
+    publishAll !== publishing.publish_all ||
+    protectAll !== publishing.protect_all ||
+    excluded.join() !== publishing.excluded.join()
 
   const suffix = domain ? addressSuffix(domain, base, format) : ""
   const examples: { value: Format; label: string }[] = (
@@ -144,6 +154,9 @@ function Form({
         format,
         emails: emails.split(",").filter((email) => email.trim()),
         api_token: token || null,
+        publish_all: publishAll,
+        protect_all: protectAll,
+        excluded,
       },
     })
     setBusy(false)
@@ -157,6 +170,7 @@ function Form({
     setDomain(data.domain)
     setBase(data.base)
     setEmails(data.emails.join(", "))
+    setExcluded(data.excluded)
     onSaved(data)
     toast.add({ type: "success", title: t("publish.saved") })
   }
@@ -286,6 +300,55 @@ function Form({
           />
           <FieldDescription>{t("publish.emailsHelp")}</FieldDescription>
         </Field>
+        <Field orientation="horizontal">
+          <FieldContent>
+            <FieldLabel htmlFor="publish-all">{t("publish.all")}</FieldLabel>
+            <FieldDescription>{t("publish.allHelp")}</FieldDescription>
+          </FieldContent>
+          <Switch
+            id="publish-all"
+            checked={publishAll}
+            onCheckedChange={setPublishAll}
+          />
+        </Field>
+        {publishAll ? (
+          <Field orientation="horizontal">
+            <FieldContent>
+              <FieldLabel htmlFor="publish-all-protect">
+                {t("publish.protect")}
+              </FieldLabel>
+              <FieldDescription>{t("publish.protectHelp")}</FieldDescription>
+            </FieldContent>
+            <Switch
+              id="publish-all-protect"
+              checked={protectAll}
+              onCheckedChange={setProtectAll}
+            />
+          </Field>
+        ) : null}
+        {publishAll && publishing.app_names.length > 0 ? (
+          <FieldSet>
+            <FieldLegend variant="label">{t("publish.apps")}</FieldLegend>
+            <FieldGroup className="gap-3">
+              {publishing.app_names.map((app) => (
+                <Field key={app} orientation="horizontal">
+                  <Checkbox
+                    id={`publish-app-${app}`}
+                    checked={!excluded.includes(app)}
+                    onCheckedChange={(checked) =>
+                      setExcluded(
+                        checked
+                          ? excluded.filter((name) => name !== app)
+                          : [...excluded, app].sort()
+                      )
+                    }
+                  />
+                  <FieldLabel htmlFor={`publish-app-${app}`}>{app}</FieldLabel>
+                </Field>
+              ))}
+            </FieldGroup>
+          </FieldSet>
+        ) : null}
         {error || publishing.error ? (
           <FieldError>{error ?? publishing.error}</FieldError>
         ) : null}

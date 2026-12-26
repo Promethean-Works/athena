@@ -461,6 +461,9 @@
     "tunnelName": "通道名稱",
     "create": "建立通道並啟動",
     "createHelp": "Athena 會在你的 Cloudflare 帳戶中建立通道、新增 DNS 記錄並啟動。",
-    "athenaAt": "Athena 的公開網址"
+    "athenaAt": "Athena 的公開網址",
+    "all": "發布所有應用程式",
+    "allHelp": "每個應用程式執行後即獲得自己的網址。移除某個應用程式的網址即可將其排除。關閉此項會移除由它建立的網址。",
+    "apps": "要發布的應用程式"
   }
 }

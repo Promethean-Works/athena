@@ -1,5 +1,6 @@
 """A Cloudflare subdomain per app, against a faked Cloudflare API."""
 
+import asyncio
 import time
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from athena.api import publish as api_publish
-from athena.db.models import App
+from athena.db.models import App, PublicHostname
 from athena.tunnel import cloudflare_api, get_provider
 from athena.tunnel.cloudflare_api import CloudflareError
 
@@ -92,6 +93,9 @@ def client(tmp_path: Path):
 
 
 def set_up(client: TestClient) -> None:
+    system = client.get("/api/settings/system").json()
+    system["tunnel_enabled"] = True
+    assert client.put("/api/settings/system", json=system).status_code == 200
     config = {"quick_tunnel": False, "tunnel_name": "home", "domain": "athena.example.com"}
     body = {"provider": "cloudflare", "config": config}
     assert client.put("/api/tunnel/config", json=body).status_code == 200
@@ -316,3 +320,149 @@ def test_an_address_can_be_removed_with_remote_access_elsewhere(
     assert publish(client).status_code == 409
     assert client.delete("/api/publish/apps/hermes").status_code == 200
     assert cf.access == {} and list(cf.records) == ["r0"]
+
+
+def switch(client: TestClient, on: bool, **extra):
+    return client.put("/api/publish", json={"publish_all": on, **extra})
+
+
+def add_app(client: TestClient, name: str, port: int = 9121) -> None:
+    body = {"name": name, "target": f"http://localhost:{port}"}
+    assert client.post("/api/apps/custom", json=body).status_code in (200, 201)
+
+
+def published(client: TestClient) -> dict[str, tuple[str, bool]]:
+    apps = client.get("/api/publish").json()["apps"]
+    return {a["app"]: (a["hostname"], a["protected"]) for a in apps}
+
+
+def test_publish_every_app(client: TestClient, cf: FakeCloudflare) -> None:
+    set_up(client)
+    add_app(client, "my_wiki")
+    assert published(client) == {}, "off by default"
+    assert switch(client, True).status_code == 200
+    assert published(client) == {
+        "hermes": ("hermes.example.com", True),
+        "my_wiki": ("my-wiki.example.com", True),
+    }
+
+    # Protection applies to what the switch made.
+    assert switch(client, True, protect_all=False).status_code == 200
+    assert {p for _, p in published(client).values()} == {False}
+    assert cf.access == {}
+
+    # One removed by hand stays out, until it's published by hand again.
+    assert client.delete("/api/publish/apps/hermes").status_code == 200
+    assert switch(client, True).status_code == 200
+    assert list(published(client)) == ["my_wiki"]
+    assert publish(client, protect=False).status_code == 200
+
+    # Off: only what the switch made goes.
+    assert switch(client, False).status_code == 200
+    assert list(published(client)) == ["hermes"]
+    assert cf.hosts() == ["mine.example.com", "hermes.example.com", None]
+
+
+def test_publish_every_app_reports_what_it_could_not(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    cf.records["r1"] = {"id": "r1", "name": "hermes.example.com"}
+    add_app(client, "wiki")
+    error = switch(client, True).json()["error"]
+    assert error.startswith("hermes:") and "didn't make it" in error
+    assert list(published(client)) == ["wiki"]
+
+
+def test_publish_every_app_needs_someone_who_may_sign_in(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    client.put("/api/publish", json={"emails": []})
+    assert switch(client, True).status_code == 409
+    assert switch(client, True, protect_all=False).status_code == 200
+    assert client.put("/api/publish", json={"protect_all": True}).status_code == 409
+
+
+def test_setting_up_the_tunnel_publishes_the_apps_at_once(
+    client: TestClient, cf: FakeCloudflare, cloudflared: list
+) -> None:
+    set_up_from_athena(client, emails=["me@x.io"])
+    system = client.get("/api/settings/system").json()
+    system["tunnel_enabled"] = True
+    assert client.put("/api/settings/system", json=system).status_code == 200
+    assert switch(client, True).status_code == 200
+    assert published(client) == {}, "no tunnel yet"
+    assert create_tunnel(client)["status"] == "succeeded"
+    assert list(published(client)) == ["hermes"]
+
+
+def test_apps_left_out_beforehand_are_never_published(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    add_app(client, "wiki")
+    assert switch(client, True, excluded=["hermes"]).status_code == 200
+    assert list(published(client)) == ["wiki"]
+    assert not any("hermes" in str(w) for w in cf.records.values())
+
+
+def test_an_email_update_that_fails_does_not_keep_apps_public(
+    client: TestClient, cf: FakeCloudflare, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_up(client)
+    assert switch(client, True).status_code == 200
+    publisher = client.app.state.publisher
+
+    async def broken() -> None:
+        raise CloudflareError("Cloudflare: gone")
+
+    monkeypatch.setattr(publisher, "set_emails", broken)
+    assert switch(client, False, emails=["other@x.io"]).status_code == 502
+    assert published(client) == {}
+
+
+def test_a_removal_that_fails_is_retried_and_does_not_stop_the_others(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    add_app(client, "wiki")
+    assert switch(client, True, protect_all=False).status_code == 200
+    stuck = next(r for r in cf.records.values() if r["name"] == "hermes.example.com")
+    real = cf.call
+
+    def call(token, method, path, body=None, **query):
+        if method == "DELETE" and path.endswith(stuck["id"]):
+            raise CloudflareError("Cloudflare: busy")
+        return real(token, method, path, body, **query)
+
+    cf_patch = pytest.MonkeyPatch()
+    cf_patch.setattr(cloudflare_api, "call", call)
+    res = switch(client, False)
+    assert "busy" in res.json()["error"]
+    assert list(published(client)) == ["hermes"], "the other one is down"
+    assert asyncio.run(client.app.state.publisher.needs_sync())
+    cf_patch.undo()
+    asyncio.run(client.app.state.publisher.sync())
+    assert published(client) == {}
+
+
+def test_a_half_made_address_is_never_routed(client: TestClient, cf: FakeCloudflare) -> None:
+    set_up(client)
+    with Session(client.app.state.db.engine) as session:
+        session.add(PublicHostname(hostname="hermes.example.com", app_name="hermes"))
+        session.commit()
+    asyncio.run(client.app.state.publisher.sync())
+    assert cf.hosts() == ["mine.example.com", None]
+    assert published(client) == {}
+
+
+def test_nothing_is_published_with_remote_access_off(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    system = client.get("/api/settings/system").json()
+    system["tunnel_enabled"] = False
+    assert client.put("/api/settings/system", json=system).status_code == 200
+    assert switch(client, True).status_code == 200
+    assert published(client) == {}

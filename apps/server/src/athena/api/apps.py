@@ -454,6 +454,7 @@ async def create_custom_app(
     db.commit()
     audit.record(db, user.user.username, "app.create_custom", body.name, detail=target)
     _caddy(request).poke()
+    request.app.state.publisher.poke()
     return _summarize(request, db_app, [])
 
 

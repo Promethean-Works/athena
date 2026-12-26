@@ -16858,6 +16858,43 @@
               }
             ],
             "title": "Api Token"
+          },
+          "publish_all": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publish All"
+          },
+          "protect_all": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protect All"
+          },
+          "excluded": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Excluded"
           }
         },
         "type": "object",
@@ -16918,6 +16955,28 @@
             "type": "array",
             "title": "Emails"
           },
+          "publish_all": {
+            "type": "boolean",
+            "title": "Publish All"
+          },
+          "protect_all": {
+            "type": "boolean",
+            "title": "Protect All"
+          },
+          "excluded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Excluded"
+          },
+          "app_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "App Names"
+          },
           "token_set": {
             "type": "boolean",
             "title": "Token Set"
@@ -16951,6 +17010,10 @@
           "old_athena_urls",
           "tunnel_name",
           "emails",
+          "publish_all",
+          "protect_all",
+          "excluded",
+          "app_names",
           "token_set",
           "error",
           "apps"

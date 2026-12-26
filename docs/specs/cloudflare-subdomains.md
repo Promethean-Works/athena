@@ -87,5 +87,5 @@ subdomains, and "Athena's own subdomain is added by hand".
 - **Every app** (part 4): one switch, off by default, with a per-app opt-out. Protected by
   Access like a hand-published app; needs allowed emails unless protection is turned off.
 
-Parts: 3. base domain, zone list, tunnel setup, Athena's address, Cloudflare-only UI.
+Parts: 3. base domain, zone list, tunnel setup, Athena's address, Cloudflare-only UI (#503).
 4. publish every app.

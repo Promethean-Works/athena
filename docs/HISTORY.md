@@ -344,3 +344,4 @@ When you finish something, add one short bullet to the end of this file (what, t
 - Tailscale port mappings under Settings → Remote access (#493). Not verified: a real serve/funnel mapping, Linux (operator rights), Windows.
 - Cloudflare named tunnel: the field is now labelled "Tunnel token" (it was "API token", which doesn't work).
 - Cloudflare setup from Athena: tunnel creation, domain picker, base domain in two formats, `athena.<base>`, Cloudflare-only settings (`docs/specs/cloudflare-subdomains.md` part 3).
+- "Publish every app": each app gets its Cloudflare address by itself (`docs/specs/cloudflare-subdomains.md` part 4).

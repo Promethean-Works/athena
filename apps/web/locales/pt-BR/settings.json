@@ -461,6 +461,9 @@
     "tunnelName": "Nome do túnel",
     "create": "Criar túnel e iniciar",
     "createHelp": "O Athena cria o túnel na sua conta da Cloudflare, adiciona o registro DNS e o inicia.",
-    "athenaAt": "Endereço público do Athena"
+    "athenaAt": "Endereço público do Athena",
+    "all": "Publicar todos os apps",
+    "allHelp": "Cada app recebe seu próprio endereço assim que estiver em execução. Remova o endereço de um app para deixá-lo de fora. Desativar remove os endereços criados por esta opção.",
+    "apps": "Apps a publicar"
   }
 }
