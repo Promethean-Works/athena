@@ -79,6 +79,10 @@ class TunnelProvider(ABC):
         """Download and install the tunnel binary."""
         pass
 
+    def service_installed(self) -> bool:
+        """Whether an auto-start service Athena can safely remove is there."""
+        return False
+
     @abstractmethod
     async def configure_service(
         self,

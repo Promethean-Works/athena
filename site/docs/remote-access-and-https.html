@@ -24,10 +24,16 @@
 <h1>Remote access and HTTPS</h1>
 <p>By default Athena listens on your local network (port 8420, plain HTTP). Don't forward that port to the internet. Use one of the options below.</p>
 <h2 id="remote-access-with-a-tunnel"><a class="anchor" href="#remote-access-with-a-tunnel">Remote access with a tunnel</a></h2>
-<p>A tunnel makes Athena reachable from outside without opening a port on your router. Turn on <strong>Remote access</strong> in <strong>Settings → System</strong> and pick a provider:</p>
-<ul><li><strong>Cloudflare Tunnel:</strong> a quick tunnel gives you a temporary <code>trycloudflare.com</code> address with no account. A named tunnel uses your Cloudflare account and domain.</li><li><strong>Tailscale Funnel:</strong> uses your tailnet. The host must be logged in with <code>tailscale up</code>, and Funnel must be allowed in the Tailscale admin console.</li><li><strong>ngrok:</strong> needs an auth token. The free plan has limits.</li></ul>
+<p>A tunnel makes Athena reachable from outside without opening a port on your router. Turn on <strong>Remote access</strong> in <strong>Settings → Remote access</strong> and pick a provider:</p>
+<ul><li><strong>Cloudflare Tunnel:</strong> see <a href="#cloudflare">Cloudflare</a> below.</li><li><strong>Tailscale Funnel:</strong> uses your tailnet. The host must be logged in with <code>tailscale up</code>, and Funnel must be allowed in the Tailscale admin console.</li><li><strong>ngrok:</strong> needs an auth token. The free plan has limits.</li></ul>
+<p>Turning remote access off, or switching provider, stops the tunnel. You can't switch provider while you're connected through the tunnel; turning it off is allowed and disconnects you.</p>
 <p>Tunnels are off by default, admin-only, and their tokens are stored encrypted. Putting Athena on the internet means your sign-in page is public: use a long password.</p>
 <blockquote><p>A Cloudflare quick tunnel was tested for real. Named tunnels, ngrok, Tailscale and Windows were not.</p></blockquote>
+<h3 id="cloudflare"><a class="anchor" href="#cloudflare">Cloudflare</a></h3>
+<p>Choose the kind of address:</p>
+<ul><li><strong>Quick tunnel:</strong> a temporary <code>trycloudflare.com</code> address, no account needed. It changes every time the tunnel starts.</li><li><strong>Your own domain:</strong> fixed addresses on a domain in your Cloudflare account. Two cards appear:</li></ul>
+<p>1. <strong>Your domain:</strong> save an API token (Cloudflare Tunnel, DNS and Access edit, Zone read), pick the domain and choose <strong>Create tunnel and start</strong>. Athena gets <code>athena.&lt;your domain&gt;</code>. A base domain such as <code>macos</code> puts it at <code>athena.macos.example.com</code> (needs Cloudflare's paid Advanced Certificate Manager) or <code>athena-macos.example.com</code> (free). 2. <strong>App subdomains:</strong> the apps on the internet, with links to open or remove each. <strong>Publish every app</strong> gives each app its own address; it asks for your allowed emails unless you turn that off. <strong>Custom mapping</strong> gives any local address its own name (for example <code>hermes</code> for <code>http://localhost:9119</code>). If something fails, <strong>Try again</strong> retries it.</p>
+<p>Taking an email off the list removes its access; if Cloudflare can't be reached, Athena keeps trying. Start on boot never changes a <code>cloudflared</code> service you installed yourself.</p>
 <h2 id="https"><a class="anchor" href="#https">HTTPS</a></h2>
 <figure><img src="../assets/settings-https.png" alt="HTTPS settings" loading="lazy"></figure>
 <p>In <strong>Settings → HTTPS</strong> choose a mode. Changes apply right away without a restart.</p>
@@ -38,7 +44,7 @@
 <nav class="pn"><a href="backups.html"><span>Previous</span>Backups</a><a class="r" href="settings.html"><span>Next</span>Settings</a></nav>
 <p class="edit"><a href="https://github.com/PrometheanForgeStudio/athena/edit/main/docs/user-guide/remote-access-and-https.md">Edit this page on GitHub</a></p>
 </main>
-  <aside class="toc"><h4>On this page</h4><a class="l2" href="#remote-access-with-a-tunnel">Remote access with a tunnel</a><a class="l2" href="#https">HTTPS</a></aside>
+  <aside class="toc"><h4>On this page</h4><a class="l2" href="#remote-access-with-a-tunnel">Remote access with a tunnel</a><a class="l3" href="#cloudflare">Cloudflare</a><a class="l2" href="#https">HTTPS</a></aside>
 </div>
 <script>if (matchMedia("(max-width:900px)").matches) document.getElementById("side").open = false</script>
 <script src="../copy.js" defer></script>

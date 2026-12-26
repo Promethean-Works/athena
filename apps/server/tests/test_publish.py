@@ -11,8 +11,11 @@ from sqlmodel import Session
 
 from athena.api import publish as api_publish
 from athena.db.models import App, PublicHostname
+from athena.tunnel import autostart as tunnel_autostart
 from athena.tunnel import cloudflare_api, get_provider
+from athena.tunnel.base import TunnelStatus
 from athena.tunnel.cloudflare_api import CloudflareError
+from athena.tunnel.publish import default_label
 
 
 class FakeCloudflare:
@@ -119,6 +122,7 @@ def test_publish_then_remove(client: TestClient, cf: FakeCloudflare) -> None:
             "hostname": "hermes.example.com",
             "url": "https://hermes.example.com",
             "protected": True,
+            "target": None,
         }
     ]
     assert cf.writes == ["POST access/apps", "PUT configurations", "POST dns_records"]
@@ -466,3 +470,216 @@ def test_nothing_is_published_with_remote_access_off(
     assert client.put("/api/settings/system", json=system).status_code == 200
     assert switch(client, True).status_code == 200
     assert published(client) == {}
+
+
+def access_emails(cf: FakeCloudflare) -> list[list[str]]:
+    return [
+        [i["email"]["email"] for i in app["policies"][0]["include"]] for app in cf.access.values()
+    ]
+
+
+def test_an_email_taken_off_loses_access_even_if_cloudflare_was_down(
+    client: TestClient, cf: FakeCloudflare, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_up(client)
+    assert publish(client).status_code == 200
+    real = cf.call
+
+    def down(token, method, path, body=None, **query):
+        if method == "PUT" and "access/apps" in path:
+            raise CloudflareError("Cloudflare: busy")
+        return real(token, method, path, body, **query)
+
+    monkeypatch.setattr(cloudflare_api, "call", down)
+    assert client.put("/api/publish", json={"emails": ["new@x.io"]}).status_code == 502
+    assert access_emails(cf) == [["me@x.io"]]
+    publisher = client.app.state.publisher
+    assert asyncio.run(publisher.needs_sync())
+
+    monkeypatch.setattr(cloudflare_api, "call", real)
+    asyncio.run(publisher.sync())
+    assert access_emails(cf) == [["new@x.io"]]
+    assert not asyncio.run(publisher.needs_sync())
+
+
+def test_emails_reach_the_apps_with_another_provider_selected(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    assert publish(client).status_code == 200
+    client.put("/api/tunnel/config", json={"provider": "tailscale"})
+    assert client.put("/api/publish", json={"emails": ["new@x.io"]}).status_code == 200
+    assert access_emails(cf) == [["new@x.io"]]
+
+
+def test_the_last_email_cannot_be_removed_while_apps_are_protected(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    assert publish(client).status_code == 200
+    assert client.put("/api/publish", json={"emails": []}).status_code == 409
+    assert client.get("/api/publish").json()["emails"] == ["me@x.io"]
+
+
+def test_what_cloudflare_made_but_never_answered_is_taken_down(
+    client: TestClient, cf: FakeCloudflare, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_up(client)
+    real = cf.call
+
+    def lose_the_answer(token, method, path, body=None, **query):
+        made = real(token, method, path, body, **query)
+        if method == "POST" and "dns_records" in path:
+            raise CloudflareError("Couldn't reach Cloudflare: timed out")
+        return made
+
+    monkeypatch.setattr(cloudflare_api, "call", lose_the_answer)
+    assert publish(client).status_code == 502
+    assert list(cf.records) == ["r0"] and cf.access == {}
+    assert cf.hosts() == ["mine.example.com", None]
+
+
+def test_a_wildcard_rule_does_not_swallow_the_app(client: TestClient, cf: FakeCloudflare) -> None:
+    set_up(client)
+    cf.config["ingress"].insert(1, {"hostname": "*.example.com", "service": "http://localhost:6"})
+    assert publish(client).status_code == 200
+    assert cf.hosts() == ["mine.example.com", "hermes.example.com", "*.example.com", None]
+
+
+def test_try_again_publishes_what_failed(client: TestClient, cf: FakeCloudflare) -> None:
+    set_up(client)
+    cf.records["r1"] = {"id": "r1", "name": "hermes.example.com"}
+    assert switch(client, True).json()["error"]
+    del cf.records["r1"]
+    assert not asyncio.run(client.app.state.publisher.needs_sync()), "not on its own"
+    out = client.post("/api/publish/sync").json()
+    assert out["error"] is None and [a["app"] for a in out["apps"]] == ["hermes"]
+
+
+@pytest.mark.parametrize(
+    ("name", "label"), [("my_wiki", "my-wiki"), ("web_", "web"), ("athena", "athena-app")]
+)
+def test_automatic_subdomains_are_valid(name: str, label: str) -> None:
+    assert default_label(name) == label
+
+
+@pytest.fixture
+def running(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """A cloudflared Athena runs: what was done to it."""
+    done: list[str] = []
+    provider = get_provider("tunnel.cloudflare")
+
+    async def stop(job) -> None:
+        done.append("stop")
+
+    def status() -> TunnelStatus:
+        return TunnelStatus(running=True, public_url="https://athena.example.com")
+
+    monkeypatch.setattr(provider, "stop", stop)
+    monkeypatch.setattr(provider, "status", status)
+    monkeypatch.setattr(provider, "service_installed", lambda: False)
+    return done
+
+
+def finished(done: list[str]) -> list[str]:
+    deadline = time.monotonic() + 2
+    while not done and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return done
+
+
+def turn_off(client: TestClient):
+    system = client.get("/api/settings/system").json()
+    system["tunnel_enabled"] = False
+    return client.put("/api/settings/system", json=system)
+
+
+def test_turning_remote_access_off_stops_the_tunnel(
+    client: TestClient, cf: FakeCloudflare, running: list[str]
+) -> None:
+    set_up(client)
+    assert turn_off(client).status_code == 200
+    assert finished(running) == ["stop"]
+
+
+def test_another_provider_stops_the_tunnel(
+    client: TestClient, cf: FakeCloudflare, running: list[str]
+) -> None:
+    set_up(client)
+    assert client.put("/api/tunnel/config", json={"provider": "ngrok"}).status_code == 200
+    assert finished(running) == ["stop"]
+
+
+def test_the_tunnel_in_use_cannot_be_swapped_from_inside(
+    client: TestClient, cf: FakeCloudflare, running: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    set_up(client)
+    monkeypatch.setattr(tunnel_autostart, "carries", lambda provider, host: True)
+    res = client.put("/api/tunnel/config", json={"provider": "ngrok"})
+    assert res.status_code == 409 and running == []
+
+
+def test_the_tunnel_stops_even_if_its_service_cannot_be_removed(
+    client: TestClient, cf: FakeCloudflare, running: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def refused(job, enabled, **kw) -> None:
+        raise RuntimeError("Access is denied")
+
+    provider = get_provider("tunnel.cloudflare")
+    monkeypatch.setattr(provider, "service_installed", lambda: True)
+    monkeypatch.setattr(provider, "configure_service", refused)
+    set_up(client)
+    assert turn_off(client).status_code == 200
+    assert finished(running) == ["stop"]
+
+
+def test_athenas_own_address_cannot_swap_its_tunnel(client: TestClient, cf: FakeCloudflare) -> None:
+    """Also with a service running it, when Athena has no process to ask."""
+    set_up(client)
+    res = client.put(
+        "/api/tunnel/config",
+        json={"provider": "ngrok"},
+        headers={"host": "athena.example.com"},
+    )
+    assert res.status_code == 409, res.text
+
+
+def add_mapping(client: TestClient, subdomain: str = "gateway", **extra):
+    body = {"subdomain": subdomain, "target": "http://localhost:8642", **extra}
+    return client.post("/api/publish/mappings", json=body)
+
+
+def test_a_custom_mapping(client: TestClient, cf: FakeCloudflare) -> None:
+    set_up(client)
+    assert publish(client).status_code == 200
+    res = add_mapping(client)
+    assert res.status_code == 200, res.text
+    assert add_mapping(client, "second").status_code == 200, "more than one"
+    mapped = next(a for a in res.json()["apps"] if a["hostname"] == "gateway.example.com")
+    assert (mapped["app"], mapped["target"], mapped["protected"]) == (
+        "",
+        "http://localhost:8642",
+        True,
+    )
+    rule = next(r for r in cf.config["ingress"] if r.get("hostname") == "gateway.example.com")
+    assert rule["service"] == "http://localhost:8642"
+
+    asyncio.run(client.app.state.publisher.sync())
+    assert len(published_hosts(client)) == 3, "not an app, but it stays"
+    assert client.delete("/api/publish/mappings/hermes.example.com").status_code == 404
+    for name in ("gateway", "second"):
+        assert client.delete(f"/api/publish/mappings/{name}.example.com").status_code == 200
+    assert cf.hosts() == ["mine.example.com", "hermes.example.com", None]
+    assert len(cf.access) == 1
+
+
+def test_a_mapping_is_refused(client: TestClient, cf: FakeCloudflare) -> None:
+    set_up(client)
+    assert add_mapping(client, target="file:///etc/passwd").status_code == 422
+    for name in ("taken", "mine", "athena"):
+        assert add_mapping(client, name).status_code == 409, name
+    assert cf.writes == []
+
+
+def published_hosts(client: TestClient) -> list[str]:
+    return [a["hostname"] for a in client.get("/api/publish").json()["apps"]]

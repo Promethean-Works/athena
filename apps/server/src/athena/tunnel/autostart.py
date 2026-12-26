@@ -4,7 +4,9 @@ The tunnel exposes one local port on a public address. Caddy (path-based routing
 its own settings and lifecycle (`athena.caddy`); the tunnel only points at it.
 """
 
+import asyncio
 import logging
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 
@@ -44,10 +46,46 @@ def start_job(app: FastAPI, provider: TunnelProvider, settings: SystemSettings) 
 
     async def body(job: Job) -> None:
         url = await provider.start(job, config)
+        # Coming up takes a while: remote access may have been turned off meanwhile.
+        if replaced(settings, system_settings.load(app.state.settings_file)) is provider:
+            await provider.stop(job)
+            await job.log("Remote access was changed while the tunnel started; stopped it")
+            return
         await job.log(f"Tunnel started: {url}")
         await job.log(f"RESULT: {url}")
 
     return app.state.jobs.start(f"Start {provider.label} tunnel", body)
+
+
+def carries(provider: TunnelProvider, hostname: str | None) -> bool:
+    """Whether `hostname` is one the running tunnel serves: the caller came through it."""
+    status = provider.status()
+    urls = [status.public_url, *(status.public_urls or {}).values()]
+    return any(url and urlsplit(url).hostname == hostname for url in urls)
+
+
+def replaced(before: SystemSettings, after: SystemSettings) -> TunnelProvider | None:
+    """The provider that must stop: remote access went off, or another one took over."""
+    if not before.tunnel_enabled or not before.tunnel_provider:
+        return None
+    if after.tunnel_enabled and after.tunnel_provider == before.tunnel_provider:
+        return None
+    return get_provider(f"tunnel.{before.tunnel_provider}")
+
+
+def stop_replaced(app: FastAPI, provider: TunnelProvider) -> None:
+    """Stop `provider`'s tunnel and its auto-start service, as a job: once its settings
+    are gone from the page, nothing else would."""
+
+    async def body(job: Job) -> None:
+        # Athena's own process first: removing a service can fail (no root, say).
+        if (await asyncio.to_thread(provider.status)).running:
+            await provider.stop(job)
+            await job.log("Tunnel stopped")
+        if await asyncio.to_thread(provider.service_installed):
+            await provider.configure_service(job, False)
+
+    app.state.jobs.start(f"Stop {provider.label} tunnel", body)
 
 
 def auto_start(app: FastAPI) -> Job | None:

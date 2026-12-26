@@ -9,6 +9,7 @@ from athena.config import Settings
 from athena.main import create_app
 from athena.platform.detect import detect
 from athena.platform.store import CapabilityStore
+from athena.tunnel import get_provider
 
 
 @pytest.fixture(autouse=True)
@@ -49,3 +50,9 @@ def signed_in(client: TestClient) -> TestClient:
     assert res.status_code == 201, res.text
     client.headers["X-CSRF-Token"] = res.json()["csrf_token"]
     return client
+
+
+@pytest.fixture(autouse=True)
+def no_installed_tunnel_service(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Turning remote access off removes the auto-start service: never the real one."""
+    monkeypatch.setattr(get_provider("tunnel.cloudflare"), "service_installed", lambda: False)

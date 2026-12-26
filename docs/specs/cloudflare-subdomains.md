@@ -89,3 +89,8 @@ subdomains, and "Athena's own subdomain is added by hand".
 
 Parts: 3. base domain, zone list, tunnel setup, Athena's address, Cloudflare-only UI (#503).
 4. publish every app.
+
+## Round 3: custom mappings (asked for 2026-12-26)
+
+A subdomain for any local `http(s)://host:port`, not only an app's (a second port, a service
+Athena doesn't run). Same Access protection, record and cleanup; kept until removed.

@@ -1653,6 +1653,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publish/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Publishing
+         * @description Try again what failed: bring Cloudflare in line with the apps and settings.
+         */
+        post: operations["syncPublishing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publish/zones": {
         parameters: {
             query?: never;
@@ -1708,6 +1728,43 @@ export interface paths {
          * @description Take down an earlier address of Athena's.
          */
         delete: operations["removeAthenaAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publish/mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Mapping
+         * @description Give a local address, an app's or not, its own name on the internet.
+         */
+        post: operations["addPublicMapping"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publish/mappings/{hostname}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Mapping */
+        delete: operations["removePublicMapping"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5476,6 +5533,18 @@ export interface components {
              */
             has_logo: boolean;
         };
+        /** MappingIn */
+        MappingIn: {
+            /** Subdomain */
+            subdomain: string;
+            /** Target */
+            target: string;
+            /**
+             * Protect
+             * @default true
+             */
+            protect: boolean;
+        };
         /**
          * McpHttp
          * @description An MCP server reached over streamable HTTP.
@@ -6284,6 +6353,8 @@ export interface components {
             url: string;
             /** Protected */
             protected: boolean;
+            /** Target */
+            target?: string | null;
         };
         /**
          * PublishingIn
@@ -10291,6 +10362,26 @@ export interface operations {
             };
         };
     };
+    syncPublishing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+        };
+    };
     listPublishingZones: {
         parameters: {
             query?: never;
@@ -10345,6 +10436,70 @@ export interface operations {
         };
     };
     removeAthenaAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    addPublicMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removePublicMapping: {
         parameters: {
             query?: never;
             header?: never;

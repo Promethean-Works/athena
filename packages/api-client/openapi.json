@@ -3823,6 +3823,28 @@
         }
       }
     },
+    "/api/publish/sync": {
+      "post": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Sync Publishing",
+        "description": "Try again what failed: bring Cloudflare in line with the apps and settings.",
+        "operationId": "syncPublishing",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/publish/zones": {
       "get": {
         "tags": [
@@ -3899,6 +3921,90 @@
         "summary": "Remove Athena Address",
         "description": "Take down an earlier address of Athena's.",
         "operationId": "removeAthenaAddress",
+        "parameters": [
+          {
+            "name": "hostname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Hostname"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publish/mappings": {
+      "post": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Add Mapping",
+        "description": "Give a local address, an app's or not, its own name on the internet.",
+        "operationId": "addPublicMapping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publish/mappings/{hostname}": {
+      "delete": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Remove Mapping",
+        "operationId": "removePublicMapping",
         "parameters": [
           {
             "name": "hostname",
@@ -14736,6 +14842,33 @@
         ],
         "title": "ManagerOut"
       },
+      "MappingIn": {
+        "properties": {
+          "subdomain": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Subdomain"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Target"
+          },
+          "protect": {
+            "type": "boolean",
+            "title": "Protect",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "subdomain",
+          "target"
+        ],
+        "title": "MappingIn"
+      },
       "McpHttp": {
         "properties": {
           "type": {
@@ -16780,6 +16913,17 @@
           "protected": {
             "type": "boolean",
             "title": "Protected"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
           }
         },
         "type": "object",

@@ -44,15 +44,28 @@ def host(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     real_run = subprocess.run
     test_thread = threading.get_ident()
 
+    failing: set[str] = set()
+
     def fake_run(cmd: list[str], **kw: Any) -> Any:
-        if threading.get_ident() != test_thread:
+        if threading.get_ident() != test_thread and cmd[0] not in ("systemctl", "schtasks"):
             return real_run(cmd, **kw)
         calls.append(cmd)
-        return None
+        code = 1 if cmd[1] in failing else 0
+        return subprocess.CompletedProcess(cmd, code, "", "Access is denied" if code else "")
+
+    unit = tmp_path / "cloudflared.service"
+    monkeypatch.setattr(cloudflare, "_SYSTEMD_UNIT", unit)
 
     monkeypatch.setattr(ngrok.subprocess, "run", fake_run)
     monkeypatch.setattr(cloudflare.subprocess, "run", fake_run)
-    return {"secrets": secrets, "home": tmp_path, "calls": calls, "mp": monkeypatch}
+    return {
+        "secrets": secrets,
+        "home": tmp_path,
+        "calls": calls,
+        "mp": monkeypatch,
+        "failing": failing,
+        "unit": unit,
+    }
 
 
 def test_fake_host_ignores_other_threads(host: dict[str, Any]) -> None:
@@ -182,7 +195,53 @@ def test_cloudflared_systemd_unit_has_no_missing_config(
     monkeypatch.setattr(Path, "write_text", lambda self, text, **kw: written.update({self: text}))
     config = {"quick_tunnel": False, "tunnel_name": "home", "api_token": SECRET}
     asyncio.run(CloudflareTunnelProvider().configure_service(_Job(), True, {"": 8420}, config))
-    unit = written[Path("/etc/systemd/system/cloudflared.service")]
+    unit = written[host["unit"]]
     assert "/etc/cloudflared" not in unit
     assert SECRET not in unit
     assert "run --token-file" in unit
+
+
+NAMED = {"quick_tunnel": False, "tunnel_name": "home", "api_token": SECRET}
+
+
+def _service(enabled: bool, job: _Job | None = None) -> _Job:
+    job = job or _Job()
+    config = NAMED if enabled else {}
+    asyncio.run(CloudflareTunnelProvider().configure_service(job, enabled, {}, config))
+    return job
+
+
+@pytest.mark.parametrize(("system", "verb"), [("Windows", "/Create"), ("Linux", "enable")])
+def test_cloudflared_service_that_fails_says_so(
+    host: dict[str, Any], system: str, verb: str
+) -> None:
+    _system(host, system)
+    host["failing"].add(verb)
+    job = _Job()
+    with pytest.raises(RuntimeError, match="Access is denied"):
+        _service(True, job)
+    assert not any("Enabled" in line for line in job.lines)
+
+
+def test_cloudflared_leaves_someone_elses_unit_alone(host: dict[str, Any]) -> None:
+    _system(host, "Linux")
+    host["unit"].write_text("ExecStart=/usr/bin/cloudflared tunnel run --token abc")
+    job = _service(False)
+    assert "isn't Athena's" in job.lines[0]
+    with pytest.raises(RuntimeError, match="didn't make it"):
+        _service(True)
+    assert host["unit"].read_text().endswith("--token abc") and host["calls"] == []
+
+
+def test_cloudflared_disable_without_a_service_does_nothing(host: dict[str, Any]) -> None:
+    _system(host, "Darwin")
+    host["mp"].setattr(cloudflare.sys, "platform", "darwin")
+    assert "no auto-start service" in _service(False).lines[0]
+    assert host["calls"] == []
+
+
+def test_cloudflared_windows_disable_ends_the_running_task(host: dict[str, Any]) -> None:
+    _system(host, "Windows")
+    host["mp"].setattr(cloudflare.sys, "platform", "win32")
+    _service(False)
+    assert [c[1] for c in host["calls"]] == ["/Query", "/End", "/Delete"]
