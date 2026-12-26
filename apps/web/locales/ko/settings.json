@@ -461,6 +461,9 @@
     "tunnelName": "터널 이름",
     "create": "터널 만들고 시작",
     "createHelp": "Athena가 Cloudflare 계정에 터널을 만들고 DNS 레코드를 추가한 뒤 시작합니다.",
-    "athenaAt": "Athena의 공개 주소"
+    "athenaAt": "Athena의 공개 주소",
+    "all": "모든 앱 게시",
+    "allHelp": "각 앱은 실행되는 즉시 고유한 주소를 받습니다. 제외하려면 해당 앱의 주소를 삭제하세요. 끄면 이 설정으로 만든 주소가 삭제됩니다.",
+    "apps": "게시할 앱"
   }
 }

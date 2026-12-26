@@ -551,6 +551,9 @@
     "tunnelName": "Tunnel name",
     "create": "Create tunnel and start",
     "createHelp": "Athena creates the tunnel in your Cloudflare account, adds its DNS record and starts it.",
-    "athenaAt": "Athena's public address"
+    "athenaAt": "Athena's public address",
+    "all": "Publish every app",
+    "allHelp": "Each app gets its own address as soon as it runs. Remove one app's address to leave it out. Turning this off removes the addresses it made.",
+    "apps": "Apps to publish"
   }
 }

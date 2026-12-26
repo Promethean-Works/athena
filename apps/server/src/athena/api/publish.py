@@ -44,6 +44,11 @@ class PublishingOut(BaseModel):
     """Earlier addresses of Athena's, which work until the admin removes them."""
     tunnel_name: str
     emails: list[str]
+    publish_all: bool
+    protect_all: bool
+    excluded: list[str]
+    """Apps `publish_all` leaves alone."""
+    app_names: list[str]
     token_set: bool
     error: str | None
     """Why the last background update of the addresses failed."""
@@ -58,6 +63,11 @@ class PublishingIn(BaseModel):
     format: Literal["dot", "dash"] | None = None
     emails: list[str] | None = Field(default=None, max_length=50)
     api_token: str | None = Field(default=None, max_length=512)
+    publish_all: bool | None = None
+    """Give every app with a web page an address."""
+    protect_all: bool | None = None
+    """Those addresses ask for an allowed email (Cloudflare Access)."""
+    excluded: list[str] | None = Field(default=None, max_length=500)
 
 
 class TunnelSetupIn(BaseModel):
@@ -90,6 +100,10 @@ def _out(request: Request) -> PublishingOut:
         old_athena_urls=[f"https://{h}" for h in mine if h != settings.athena_host],
         tunnel_name=settings.tunnel_name,
         emails=settings.emails,
+        publish_all=settings.publish_all,
+        protect_all=settings.protect_all,
+        excluded=sorted(settings.excluded),
+        app_names=_publisher(request).app_names(),
         token_set=bool(settings.token),
         error=_publisher(request).error,
         apps=[
@@ -158,6 +172,18 @@ async def set_publishing(
         plain["access_emails"] = ",".join(emails)
     if body.api_token:
         plain[publish.TOKEN_KEY] = body.api_token.strip()
+    before_all = publish.settings_of(request.app)
+    if body.excluded is not None:
+        plain["publish_excluded"] = ",".join(sorted(set(body.excluded)))
+    if body.publish_all is not None:
+        plain["publish_all"] = body.publish_all
+    if body.protect_all is not None:
+        plain["publish_all_open"] = not body.protect_all
+    emails_after = plain.get("access_emails")
+    if plain.get("publish_all") and not plain.get("publish_all_open") and not emails_after:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Add the emails that may sign in, or turn protection off"
+        )
     merged = system_settings.merge_tunnel_config(
         settings.tunnel_config, plain, request.app.state.secret_box
     )
@@ -165,7 +191,14 @@ async def set_publishing(
     settings.tunnel_config = {**merged, **owned}
     system_settings.save(store, settings)
     audit.record(db, user.user.username, "publish.settings", "cloudflare")
-    if body.emails is not None:
+    after_all = publish.settings_of(request.app)
+    if before_all.publish_all != after_all.publish_all:
+        state = "on" if after_all.publish_all else "off"
+        audit.record(db, user.user.username, "publish.all", state)
+    # First what to take down or publish, so an email update that fails can't stop it.
+    if (body.publish_all, body.protect_all, body.excluded) != (None, None, None):
+        await _publisher(request).sync()
+    if body.emails is not None and after_all.emails != before_all.emails:
         try:
             await _publisher(request).set_emails()
         except (CloudflareError, publish.PublishError) as exc:
@@ -200,6 +233,7 @@ async def set_up_tunnel(
 
     async def run(job: Job) -> None:
         url = await _publisher(request).setup_tunnel(body.name, job.log)
+        await _publisher(request).sync()  # "publish every app" has a tunnel now
         with Session(app.state.db.engine) as session:
             audit.record(session, by, "publish.add", "athena", url)
         if provider.status().running:

@@ -6300,6 +6300,12 @@ export interface components {
             emails?: string[] | null;
             /** Api Token */
             api_token?: string | null;
+            /** Publish All */
+            publish_all?: boolean | null;
+            /** Protect All */
+            protect_all?: boolean | null;
+            /** Excluded */
+            excluded?: string[] | null;
         };
         /** PublishingOut */
         PublishingOut: {
@@ -6322,6 +6328,14 @@ export interface components {
             tunnel_name: string;
             /** Emails */
             emails: string[];
+            /** Publish All */
+            publish_all: boolean;
+            /** Protect All */
+            protect_all: boolean;
+            /** Excluded */
+            excluded: string[];
+            /** App Names */
+            app_names: string[];
             /** Token Set */
             token_set: boolean;
             /** Error */

@@ -464,6 +464,9 @@
     "tunnelName": "Numele tunelului",
     "create": "Creează tunelul și pornește",
     "createHelp": "Athena creează tunelul în contul dvs. Cloudflare, adaugă înregistrarea DNS și îl pornește.",
-    "athenaAt": "Adresa publică Athena"
+    "athenaAt": "Adresa publică Athena",
+    "all": "Publică toate aplicațiile",
+    "allHelp": "Fiecare aplicație primește propria adresă imediat ce rulează. Eliminați adresa unei aplicații pentru a o exclude. Dezactivarea elimină adresele create astfel.",
+    "apps": "Aplicații de publicat"
   }
 }

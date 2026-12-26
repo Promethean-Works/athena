@@ -461,6 +461,9 @@
     "tunnelName": "Tên đường hầm",
     "create": "Tạo đường hầm và khởi động",
     "createHelp": "Athena tạo đường hầm trong tài khoản Cloudflare của bạn, thêm bản ghi DNS và khởi động.",
-    "athenaAt": "Địa chỉ công khai của Athena"
+    "athenaAt": "Địa chỉ công khai của Athena",
+    "all": "Xuất bản mọi ứng dụng",
+    "allHelp": "Mỗi ứng dụng nhận địa chỉ riêng ngay khi chạy. Xóa địa chỉ của một ứng dụng để loại nó ra. Tắt tùy chọn này sẽ xóa các địa chỉ đã tạo.",
+    "apps": "Ứng dụng sẽ xuất bản"
   }
 }

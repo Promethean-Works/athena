@@ -461,6 +461,9 @@
     "tunnelName": "隧道名称",
     "create": "创建隧道并启动",
     "createHelp": "Athena 会在你的 Cloudflare 账户中创建隧道、添加 DNS 记录并启动。",
-    "athenaAt": "Athena 的公开地址"
+    "athenaAt": "Athena 的公开地址",
+    "all": "发布所有应用",
+    "allHelp": "每个应用运行后即获得自己的地址。移除某个应用的地址即可将其排除。关闭此项会移除由它创建的地址。",
+    "apps": "要发布的应用"
   }
 }

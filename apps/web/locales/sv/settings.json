@@ -461,6 +461,9 @@
     "tunnelName": "Tunnelns namn",
     "create": "Skapa tunnel och starta",
     "createHelp": "Athena skapar tunneln i ditt Cloudflare-konto, lägger till DNS-posten och startar den.",
-    "athenaAt": "Athenas publika adress"
+    "athenaAt": "Athenas publika adress",
+    "all": "Publicera alla appar",
+    "allHelp": "Varje app får en egen adress så snart den körs. Ta bort en apps adress för att utelämna den. Om du stänger av tas adresserna som skapats så bort.",
+    "apps": "Appar att publicera"
   }
 }

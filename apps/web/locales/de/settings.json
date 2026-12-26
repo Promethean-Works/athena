@@ -461,6 +461,9 @@
     "tunnelName": "Tunnelname",
     "create": "Tunnel erstellen und starten",
     "createHelp": "Athena erstellt den Tunnel in deinem Cloudflare-Konto, legt den DNS-Eintrag an und startet ihn.",
-    "athenaAt": "Öffentliche Adresse von Athena"
+    "athenaAt": "Öffentliche Adresse von Athena",
+    "all": "Jede App veröffentlichen",
+    "allHelp": "Jede App erhält eine eigene Adresse, sobald sie läuft. Entferne die Adresse einer App, um sie auszulassen. Beim Ausschalten werden die so erstellten Adressen entfernt.",
+    "apps": "Zu veröffentlichende Apps"
   }
 }

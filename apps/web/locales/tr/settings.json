@@ -461,6 +461,9 @@
     "tunnelName": "Tünel adı",
     "create": "Tüneli oluştur ve başlat",
     "createHelp": "Athena tüneli Cloudflare hesabınızda oluşturur, DNS kaydını ekler ve başlatır.",
-    "athenaAt": "Athena'nın herkese açık adresi"
+    "athenaAt": "Athena'nın herkese açık adresi",
+    "all": "Her uygulamayı yayınla",
+    "allHelp": "Her uygulama çalışır çalışmaz kendi adresini alır. Bir uygulamayı dışarıda bırakmak için adresini kaldırın. Kapatmak, bu ayarın oluşturduğu adresleri kaldırır.",
+    "apps": "Yayınlanacak uygulamalar"
   }
 }

@@ -88,6 +88,8 @@ class PublicHostname(SQLModel, table=True):
     hostname: str = Field(primary_key=True, max_length=253)
     app_name: str = Field(max_length=63)
     protected: bool = True
+    auto: bool = False
+    """Made by the "publish every app" switch, so turning it off takes it down."""
     record_id: str | None = Field(default=None, max_length=64)
     access_id: str | None = Field(default=None, max_length=64)
 

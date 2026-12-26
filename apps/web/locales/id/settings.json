@@ -461,6 +461,9 @@
     "tunnelName": "Nama tunnel",
     "create": "Buat tunnel dan jalankan",
     "createHelp": "Athena membuat tunnel di akun Cloudflare Anda, menambahkan data DNS-nya, lalu menjalankannya.",
-    "athenaAt": "Alamat publik Athena"
+    "athenaAt": "Alamat publik Athena",
+    "all": "Publikasikan semua aplikasi",
+    "allHelp": "Setiap aplikasi mendapat alamat sendiri begitu berjalan. Hapus alamat suatu aplikasi untuk mengecualikannya. Mematikan opsi ini menghapus alamat yang dibuatnya.",
+    "apps": "Aplikasi yang dipublikasikan"
   }
 }

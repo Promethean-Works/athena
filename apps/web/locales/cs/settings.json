@@ -467,6 +467,9 @@
     "tunnelName": "Název tunelu",
     "create": "Vytvořit tunel a spustit",
     "createHelp": "Athena vytvoří tunel ve vašem účtu Cloudflare, přidá jeho DNS záznam a spustí ho.",
-    "athenaAt": "Veřejná adresa Atheny"
+    "athenaAt": "Veřejná adresa Atheny",
+    "all": "Publikovat každou aplikaci",
+    "allHelp": "Každá aplikace dostane vlastní adresu, jakmile se spustí. Chcete-li některou vynechat, odeberte její adresu. Vypnutím odeberete adresy, které tato volba vytvořila.",
+    "apps": "Aplikace k publikování"
   }
 }

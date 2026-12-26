@@ -109,6 +109,22 @@ def published_ports(ports: Iterable[str]) -> list[int]:
     return sorted(found, key=lambda p: found[p])
 
 
+def web_ports(ports: Iterable[str]) -> set[int]:
+    """The published host ports that lead to a usual web port inside the container."""
+    found: set[int] = set()
+    for text in ports:
+        host, _, inner = text.partition("→")
+        private, _, protocol = inner.partition("/")
+        if (
+            protocol == "tcp"
+            and host.isdigit()
+            and private.isdigit()
+            and int(private) in _WEB_PORTS
+        ):
+            found.add(int(host))
+    return found
+
+
 def _app_block(route: Route) -> list[str]:
     path = route.path
     if route.upstream is None:

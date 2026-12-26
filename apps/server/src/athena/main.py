@@ -153,6 +153,7 @@ def create_app(
         await app.state.caddy.front.start()
         caddy_task = asyncio.create_task(app.state.caddy.run())
         app.state.publisher.poke()  # an uninstall may have been cut short
+        publisher_task = asyncio.create_task(app.state.publisher.run())
         tunnel_autostart.auto_start(app)
         mounts_task = asyncio.create_task(_restore_mounts(app))
         if settings.durable_execution_database_url:
@@ -170,6 +171,7 @@ def create_app(
         yield
         await app.state.https.stop()
         caddy_task.cancel()
+        publisher_task.cancel()
         await app.state.caddy.stop()
         await app.state.caddy.front.stop()
         task.cancel()

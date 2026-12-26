@@ -461,6 +461,9 @@
     "tunnelName": "Tunnelnaam",
     "create": "Tunnel maken en starten",
     "createHelp": "Athena maakt de tunnel in je Cloudflare-account, voegt het DNS-record toe en start hem.",
-    "athenaAt": "Openbaar adres van Athena"
+    "athenaAt": "Openbaar adres van Athena",
+    "all": "Elke app publiceren",
+    "allHelp": "Elke app krijgt een eigen adres zodra hij draait. Verwijder het adres van een app om die over te slaan. Uitschakelen verwijdert de zo gemaakte adressen.",
+    "apps": "Te publiceren apps"
   }
 }
