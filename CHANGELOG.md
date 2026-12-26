@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.0-rc.20](https://github.com/PrometheanForgeStudio/athena/compare/v0.1.0-rc.19...v0.1.0-rc.20) (2026-12-26)
+
+
+### Features
+
+* **tunnel:** map ports of the Tailscale address to local ports ([#493](https://github.com/PrometheanForgeStudio/athena/issues/493)) ([0bc612f](https://github.com/PrometheanForgeStudio/athena/commit/0bc612f52e9cd2db089d6a2e57bb5bb1ec74d425))
+* **tunnel:** publish apps on Cloudflare subdomains (server) ([#497](https://github.com/PrometheanForgeStudio/athena/issues/497)) ([fcbb43b](https://github.com/PrometheanForgeStudio/athena/commit/fcbb43b1d764e9f5cf036f1a8893972abc0236a2))
+* **tunnel:** set up and publish Cloudflare subdomains in the UI ([#498](https://github.com/PrometheanForgeStudio/athena/issues/498)) ([839f994](https://github.com/PrometheanForgeStudio/athena/commit/839f99489bf05b3007c0604f6a14249200cefd03))
+
+
+### Bug Fixes
+
+* **tunnel:** ask for the Cloudflare tunnel token, not an API token ([#495](https://github.com/PrometheanForgeStudio/athena/issues/495)) ([f3a42ef](https://github.com/PrometheanForgeStudio/athena/commit/f3a42efe61c31f187ed0c8615f9e76fdad2b524f))
+
 ## [0.1.0-rc.19](https://github.com/PrometheanForgeStudio/athena/compare/v0.1.0-rc.18...v0.1.0-rc.19) (2026-12-25)
 
 
