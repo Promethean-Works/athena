@@ -10,11 +10,13 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from athena import audit, system_settings
 from athena.api.terminal import close_all as close_terminals
+from athena.api.tunnel import check_replaced
 from athena.assistant import settings as ai_settings
 from athena.assistant.settings import AiSettings
 from athena.auth.deps import Authed, DbSession, SettingsStore, require_admin
 from athena.db.models import AiProvider
 from athena.system_settings import SystemSettings
+from athena.tunnel import autostart as tunnel_autostart
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/settings", tags=["settings"])
@@ -127,7 +129,10 @@ async def set_system(
     body.tunnel_config = system_settings.merge_tunnel_config(
         before.tunnel_config, body.tunnel_config, request.app.state.secret_box
     )
+    old_tunnel = await asyncio.to_thread(check_replaced, request, before, body)
     await asyncio.to_thread(system_settings.save, settings_file, body)
+    if old_tunnel:
+        tunnel_autostart.stop_replaced(request.app, old_tunnel)
     if before.update_check != body.update_check:
         audit.record(
             db, user.user.username, "settings.update_check", "on" if body.update_check else "off"

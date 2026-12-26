@@ -33,6 +33,10 @@ TOKEN_KEY = "management_token"
 ATHENA = "@athena"
 """`app_name` of the row for Athena's own address. No app can have it."""
 ATHENA_LABEL = "athena"
+MAPPING = "@mapping"
+"""`app_name` of a name the admin pointed at a local address themselves (`target`)."""
+EMAILS_PENDING = "publish_emails_pending"
+"""In `tunnel_config`: the protected apps don't have the current emails yet."""
 
 
 class PublishError(Exception):
@@ -62,6 +66,7 @@ class Settings:
     """Those addresses ask for an allowed email."""
     excluded: frozenset[str] = frozenset()
     """Apps left out of `publish_all`: their address was removed by hand."""
+    emails_pending: bool = False
 
     def host(self, label: str) -> str:
         """The address `label` gets."""
@@ -95,6 +100,7 @@ def settings_of(app: FastAPI) -> Settings:
         publish_all=bool(config.get("publish_all")),
         protect_all=not config.get("publish_all_open"),
         excluded=frozenset(n for n in str(config.get("publish_excluded") or "").split(",") if n),
+        emails_pending=bool(config.get(EMAILS_PENDING)),
         tunnel_ids=tuple(i for i in str(config.get("tunnel_ids") or "").split(",") if i),
     )
 
@@ -152,14 +158,25 @@ class Account:
         """Route `hostname` to `service`, or drop its rule. Other rules are kept."""
         config, rules = self.rules()
         old = [r for r in rules if r.get("hostname") == hostname]
-        if (service is None and not old) or (len(old) == 1 and old[0].get("service") == service):
+        if service is None and not old:
+            return
+        unchanged = len(old) == 1 and old[0].get("service") == service
+        if unchanged and not any(_covers(r, hostname) for r in rules[: rules.index(old[0])]):
             return
         rest = [r for r in rules if r.get("hostname") != hostname]
         last = rest.pop() if rest and not rest[-1].get("hostname") else CATCH_ALL
         if service is not None:
-            rest.append({"hostname": hostname, "service": service})
+            # Rules match top-down, so a wildcard above it would take its visitors.
+            at = next((i for i, r in enumerate(rest) if _covers(r, hostname)), len(rest))
+            rest.insert(at, {"hostname": hostname, "service": service})
         path = f"/accounts/{self.account}/cfd_tunnel/{self.tunnel}/configurations"
         self.call("PUT", path, {"config": {**config, "ingress": [*rest, last]}})
+
+
+def _covers(rule: dict, hostname: str) -> bool:
+    """Whether `rule` is a wildcard that would match `hostname`."""
+    pattern = str(rule.get("hostname") or "")
+    return pattern.startswith("*.") and hostname.endswith(pattern[1:])
 
 
 def zones(token: str) -> list[dict]:
@@ -200,9 +217,13 @@ def connect(settings: Settings, *, cleanup: bool = False) -> Account:
     return Account(settings.token, zone, account, tunnel, settings.domain)
 
 
+def _access_name(hostname: str) -> str:
+    return f"Athena: {hostname}"
+
+
 def _access_body(hostname: str, emails: list[str]) -> dict:
     return {
-        "name": f"Athena: {hostname}",
+        "name": _access_name(hostname),
         "type": "self_hosted",
         "domain": hostname,
         "policies": [
@@ -213,6 +234,13 @@ def _access_body(hostname: str, emails: list[str]) -> dict:
             }
         ],
     }
+
+
+def default_label(name: str) -> str:
+    """The subdomain `publish_all` gives an app."""
+    label = name.replace("_", "-").strip("-")[:63].rstrip("-")
+    # Athena's own name is taken.
+    return f"{label}-app" if label == ATHENA_LABEL else label
 
 
 class Publisher:
@@ -254,8 +282,31 @@ class Publisher:
             self._failed.pop(name, None)
             return row
 
+    async def add_mapping(self, subdomain: str, target: str, *, protect: bool) -> PublicHostname:
+        """Publish a local address that needn't be an app."""
+        async with self.lock:
+            return await self._publish(MAPPING, subdomain, protect=protect, target=target)
+
+    async def remove_mapping(self, hostname: str) -> bool:
+        async with self.lock:
+            settings = settings_of(self._app)
+            row = next(
+                (r for r in self.rows() if r.app_name == MAPPING and r.hostname == hostname), None
+            )
+            if row is None:
+                return False
+            account = await asyncio.to_thread(connect, settings, cleanup=True)
+            await asyncio.to_thread(self._remove, account, row)
+            return True
+
     async def _publish(
-        self, name: str, subdomain: str, *, protect: bool, auto: bool = False
+        self,
+        name: str,
+        subdomain: str,
+        *,
+        protect: bool,
+        auto: bool = False,
+        target: str | None = None,
     ) -> PublicHostname:
         settings = settings_of(self._app)
         label = subdomain.strip().lower()
@@ -271,14 +322,16 @@ class Publisher:
         rows = self.rows()
         if any(r.hostname == hostname for r in rows):
             raise PublishError(f"{hostname} is already in use")
-        if any(r.app_name == name for r in rows):
+        if target is None and any(r.app_name == name for r in rows):
             raise PublishError(f"{name} already has a public address. Remove it first")
-        upstream = await self._upstream(name)
+        upstream = target or await self._upstream(name)
         if upstream is None:
             raise PublishError(f"{name} isn't running, or has no web port")
         account = await asyncio.to_thread(connect, settings)
         await asyncio.to_thread(self._check_free, account, hostname)
-        row = PublicHostname(hostname=hostname, app_name=name, protected=protect, auto=auto)
+        row = PublicHostname(
+            hostname=hostname, app_name=name, protected=protect, auto=auto, target=target
+        )
         self._save(row)  # before anything is made, so a failure can be undone
         try:
             await asyncio.to_thread(self._create, account, row, upstream, settings.emails)
@@ -448,15 +501,36 @@ class Publisher:
 
     def _remove(self, account: Account, row: PublicHostname) -> None:
         """Take it down: the name, then the route, and the protection last."""
-        if row.record_id and any(r["id"] == row.record_id for r in account.records(row.hostname)):
-            zone = account.zone_of(row.hostname)
-            account.call("DELETE", f"/zones/{zone}/dns_records/{row.record_id}")
+        zone = account.zone_of(row.hostname)
+        for record in account.records(row.hostname):
+            # Without an id, Cloudflare may still have made it and the answer got lost.
+            # The name was free before, so a record pointing at this tunnel is ours.
+            ours = (
+                record["id"] == row.record_id
+                if row.record_id
+                else record.get("content") == account.target
+            )
+            if ours:
+                account.call("DELETE", f"/zones/{zone}/dns_records/{record['id']}")
         account.set_rule(row.hostname, None)
-        if row.access_id:
-            path = f"/accounts/{account.account}/access/apps"
-            if any(a["id"] == row.access_id for a in account.call("GET", path) or []):
-                account.call("DELETE", f"{path}/{row.access_id}")
+        if row.protected:
+            self._remove_access(account, row)
         self._delete(row.hostname)
+
+    def _remove_access(self, account: Account, row: PublicHostname) -> None:
+        path = f"/accounts/{account.account}/access/apps"
+        try:
+            found = account.call("GET", path) or []
+        except CloudflareError:
+            if row.access_id:
+                raise
+            # Looking for a lost one only: a token that can't list them made none.
+            log.warning("Couldn't check Cloudflare Access for %s", row.hostname, exc_info=True)
+            return
+        for app in found:
+            lost = not row.access_id and app.get("name") == _access_name(row.hostname)
+            if app["id"] == row.access_id or lost:
+                account.call("DELETE", f"{path}/{app['id']}")
 
     async def unpublish(self, name: str) -> bool:
         async with self.lock:
@@ -511,7 +585,7 @@ class Publisher:
             if not settings.publish_all or name in settings.excluded:
                 continue
             try:
-                label = name.replace("_", "-")
+                label = default_label(name)
                 row = await self._publish(name, label, protect=settings.protect_all, auto=True)
                 how = "protected" if row.protected else "open"
                 self._audit("publish.add", name, f"{row.hostname}, {how}")
@@ -540,6 +614,8 @@ class Publisher:
         settings = settings_of(self._app)
         if not settings.token or not settings.domain:
             return False
+        if settings.emails_pending:
+            return True
         if any(self._unwanted(r, settings) for r in self.rows()):
             return True
         return bool(set(await self.pending()) - set(self._failed))
@@ -555,20 +631,51 @@ class Publisher:
                 log.exception("Couldn't update the public addresses")
 
     async def set_emails(self) -> None:
-        """Give the protected apps the emails as they are now."""
+        """Give the protected apps the emails as they are now. Until every one has them,
+        `sync` keeps trying: someone taken off the list must not keep their access."""
         settings = settings_of(self._app)
-        rows = [r for r in self.rows() if r.access_id]
-        if not rows or not settings.emails or settings.missing:
+        if not any(r.access_id for r in self.rows()):
+            self._emails_pending(False)
             return
+        self._emails_pending(True)
         async with self.lock:
-            account = await asyncio.to_thread(connect, settings)
-            for row in rows:
+            self._emails_pending(True)  # a sync that held the lock may have cleared it
+            # Another provider may be selected: the addresses are protected all the same.
+            account = await asyncio.to_thread(connect, settings, cleanup=True)
+            await self._apply_emails(account)
+
+    async def _apply_emails(self, account: Account) -> None:
+        settings = settings_of(self._app)
+        if not settings.emails:
+            return
+        failed: Exception | None = None
+        for row in [r for r in self.rows() if r.access_id]:
+            try:
                 await asyncio.to_thread(
                     account.call,
                     "PUT",
                     f"/accounts/{account.account}/access/apps/{row.access_id}",
                     _access_body(row.hostname, settings.emails),
                 )
+            except (CloudflareError, PublishError) as exc:
+                failed = exc
+        if failed:
+            raise failed
+        if settings_of(self._app).emails == settings.emails:  # else they changed meanwhile
+            self._emails_pending(False)
+
+    def _emails_pending(self, pending: bool) -> None:
+        if settings_of(self._app).emails_pending == pending:
+            return
+        store = self._app.state.settings_file
+        system = system_settings.load(store)
+        system.tunnel_config = {**system.tunnel_config, EMAILS_PENDING: pending}
+        system_settings.save(store, system)
+
+    async def retry(self) -> None:
+        """Sync now, also trying again what `publish_all` gave up on until a change."""
+        self._failed.clear()
+        await self.sync()
 
     async def sync(self) -> None:
         """Bring Cloudflare in line with the apps and settings: take down the addresses
@@ -577,6 +684,7 @@ class Publisher:
         try:
             settings = settings_of(self._app)
             if not self.rows() and not settings.publish_all:
+                self._emails_pending(False)  # no one left to tell
                 self.error = None
                 return
             errors: dict[str, str] = {}
@@ -585,6 +693,11 @@ class Publisher:
                 routes = {r.app.name: r.upstream for r in await self._app.state.caddy.app_routes()}
                 if rows := self.rows():
                     account = await asyncio.to_thread(connect, settings, cleanup=True)
+                    if settings.emails_pending:
+                        try:
+                            await self._apply_emails(account)
+                        except (CloudflareError, PublishError) as exc:
+                            errors["allowed emails"] = str(exc)
                     for row in rows:
                         # One that fails mustn't keep the others up.
                         try:
@@ -610,10 +723,10 @@ class Publisher:
     ) -> None:
         if row.app_name == ATHENA:
             await asyncio.to_thread(self._follow, account, row, self._athena_url())
-        elif row.app_name not in routes or self._unwanted(row, settings):
+        elif self._unwanted(row, settings) or (not row.target and row.app_name not in routes):
             await asyncio.to_thread(self._remove, account, row)
             self._audit("publish.remove", row.app_name, row.hostname)
-        elif upstream := routes[row.app_name]:
+        elif upstream := row.target or routes[row.app_name]:
             await asyncio.to_thread(self._follow, account, row, upstream)
 
     def poke(self) -> None:

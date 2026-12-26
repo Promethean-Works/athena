@@ -112,7 +112,7 @@ export function RemoteAccessCard() {
       icon={GlobeIcon}
       title={t("remote.title")}
       description={t("remote.description")}
-      href="/settings/system/"
+      href="/settings/tunnel/"
       linkLabel={t("remote.settings")}
     >
       <RemoteBody />

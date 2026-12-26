@@ -177,7 +177,11 @@
       "tunnelName": "Tunnel name",
       "tunnelNameHelp": "The named tunnel in your Cloudflare account.",
       "domainHelp": "Needs a DNS record pointing at the tunnel.",
-      "byHand": "Set up by hand"
+      "byHand": "Set up by hand",
+      "mode": "Address",
+      "own": "Your own domain",
+      "ownHelp": "Athena and your apps get addresses that stay the same, on a domain in your Cloudflare account.",
+      "createFirst": "Create the tunnel below first"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -554,6 +558,19 @@
     "athenaAt": "Athena's public address",
     "all": "Publish every app",
     "allHelp": "Each app gets its own address as soon as it runs. Remove one app's address to leave it out. Turning this off removes the addresses it made.",
-    "apps": "Apps to publish"
+    "apps": "Apps to publish",
+    "domainTitle": "Your domain",
+    "domainDescription": "Connect your Cloudflare account, choose a domain and create the tunnel.",
+    "tokenFirst": "Save the API token to list your domains.",
+    "needDomain": "Set up your domain and its tunnel first. The apps you choose here are published once it's ready.",
+    "noApps": "Nothing has a public address yet. Add a mapping, use an app's menu, or publish every app.",
+    "retry": "Try again",
+    "visit": "Open {{name}}",
+    "removeApp": "Remove the address of {{name}}",
+    "quickMode": "These addresses work only with your own domain selected above.",
+    "mapping": "Custom mapping",
+    "mappingHelp": "Give any local address its own name, for example a second port of an app, or a service Athena doesn't run.",
+    "target": "Local address",
+    "addMapping": "Add mapping"
   }
 }

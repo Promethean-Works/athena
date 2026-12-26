@@ -11,6 +11,7 @@ from sqlmodel import Session, select
 from athena import audit, system_settings
 from athena.api.apps import AppName
 from athena.auth.deps import Authed, DbSession, SettingsStore
+from athena.caddy.routes import check_target
 from athena.crypto import SecretError
 from athena.db.models import App
 from athena.jobs import Job, JobOut
@@ -30,6 +31,8 @@ class PublishedOut(BaseModel):
     hostname: str
     url: str
     protected: bool
+    target: str | None = None
+    """Set for a mapping the admin made (`app` is then empty)."""
 
 
 class PublishingOut(BaseModel):
@@ -80,6 +83,13 @@ class PublishIn(BaseModel):
     """Ask for an allowed email first (Cloudflare Access)."""
 
 
+class MappingIn(BaseModel):
+    subdomain: str = Field(min_length=1, max_length=63)
+    target: str = Field(min_length=1, max_length=300)
+    """A local address, such as `http://localhost:9119`."""
+    protect: bool = True
+
+
 def _publisher(request: Request) -> publish.Publisher:
     return request.app.state.publisher
 
@@ -108,7 +118,8 @@ def _out(request: Request) -> PublishingOut:
         error=_publisher(request).error,
         apps=[
             PublishedOut(
-                app=r.app_name,
+                app="" if r.app_name == publish.MAPPING else r.app_name,
+                target=r.target,
                 hostname=r.hostname,
                 url=f"https://{r.hostname}",
                 protected=r.protected,
@@ -139,7 +150,8 @@ async def set_publishing(
 ) -> PublishingOut:
     settings = system_settings.load(store)
     plain = {k: v for k, v in settings.tunnel_config.items() if not system_settings.is_secret(k)}
-    published = any(r.app_name != publish.ATHENA for r in _publisher(request).rows())
+    rows = _publisher(request).rows()
+    published = any(r.app_name != publish.ATHENA for r in rows)
     before = [plain.get(k) or "" for k in ("publish_domain", "publish_base")]
     before.append(plain.get("publish_format") or "dot")
     if body.domain is not None:
@@ -169,6 +181,14 @@ async def set_publishing(
         emails = [e.strip().lower() for e in body.emails if e.strip()]
         if any(not re.match(_EMAIL, e) for e in emails):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Enter valid emails")
+        protected = any(r.protected and r.app_name != publish.ATHENA for r in rows)
+        if not emails and protected:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Protected addresses need an allowed email. Remove them first",
+            )
+        if protected and ",".join(emails) != (plain.get("access_emails") or ""):
+            plain[publish.EMAILS_PENDING] = True  # saved with them, so no restart loses it
         plain["access_emails"] = ",".join(emails)
     if body.api_token:
         plain[publish.TOKEN_KEY] = body.api_token.strip()
@@ -203,6 +223,13 @@ async def set_publishing(
             await _publisher(request).set_emails()
         except (CloudflareError, publish.PublishError) as exc:
             raise _failed(exc) from exc
+    return _out(request)
+
+
+@router.post("/sync", operation_id="syncPublishing")
+async def sync_publishing(request: Request) -> PublishingOut:
+    """Try again what failed: bring Cloudflare in line with the apps and settings."""
+    await _publisher(request).retry()
     return _out(request)
 
 
@@ -269,6 +296,38 @@ async def remove_athena_address(
     if not removed:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Athena doesn't have {hostname}")
     audit.record(db, user.user.username, "publish.remove", "athena", hostname)
+    return _out(request)
+
+
+@router.post("/mappings", operation_id="addPublicMapping")
+async def add_mapping(
+    body: MappingIn, request: Request, user: Authed, db: DbSession
+) -> PublishingOut:
+    """Give a local address, an app's or not, its own name on the internet."""
+    try:
+        target = check_target(body.target)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    try:
+        row = await _publisher(request).add_mapping(body.subdomain, target, protect=body.protect)
+    except (CloudflareError, publish.PublishError, SecretError) as exc:
+        raise _failed(exc) from exc
+    how = "protected" if row.protected else "open"
+    audit.record(db, user.user.username, "publish.add", target, f"{row.hostname}, {how}")
+    return _out(request)
+
+
+@router.delete("/mappings/{hostname}", operation_id="removePublicMapping")
+async def remove_mapping(
+    hostname: str, request: Request, user: Authed, db: DbSession
+) -> PublishingOut:
+    try:
+        removed = await _publisher(request).remove_mapping(hostname)
+    except (CloudflareError, publish.PublishError, SecretError) as exc:
+        raise _failed(exc) from exc
+    if not removed:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"No mapping for {hostname}")
+    audit.record(db, user.user.username, "publish.remove", hostname)
     return _out(request)
 
 

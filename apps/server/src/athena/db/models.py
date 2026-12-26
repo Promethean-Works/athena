@@ -90,6 +90,8 @@ class PublicHostname(SQLModel, table=True):
     protected: bool = True
     auto: bool = False
     """Made by the "publish every app" switch, so turning it off takes it down."""
+    target: str | None = Field(default=None, max_length=300)
+    """The local address of a mapping the admin made; None for an app's."""
     record_id: str | None = Field(default=None, max_length=64)
     access_id: str | None = Field(default=None, max_length=64)
 

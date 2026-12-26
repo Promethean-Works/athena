@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import {
   CpuIcon,
+  GlobeIcon,
   LockIcon,
   PaletteIcon,
   ServerIcon,
@@ -45,7 +46,7 @@ const SECTIONS: {
   {
     key: "tunnel",
     url: "/settings/tunnel/",
-    icon: LockIcon,
+    icon: GlobeIcon,
     adminOnly: true,
   },
   { key: "https", url: "/settings/https/", icon: LockIcon, adminOnly: true },

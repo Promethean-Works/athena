@@ -53,6 +53,32 @@ _QUICK_URL = re.compile(r"https://[a-z0-9-]+\.trycloudflare\.com")
 _CONNECTED = re.compile(r"Registered tunnel connection")
 _START_TIMEOUT = 60.0
 
+_SYSTEMD_UNIT = Path("/etc/systemd/system/cloudflared.service")
+"""`cloudflared service install` uses this name too: only one with Athena's token file
+in it is Athena's."""
+_TOKEN_FILE = "cloudflared.token"
+_WINDOWS_TASK = "Athena Cloudflare Tunnel"
+
+
+def _run(argv: list[str]) -> None:
+    """Run a service manager command. Raises `RuntimeError` with what it said."""
+    result = subprocess.run(argv, capture_output=True, text=True)
+    if result.returncode != 0:
+        said = (result.stderr or result.stdout or "").strip()
+        raise RuntimeError(f"`{' '.join(argv[:2])}` failed: {said or result.returncode}")
+
+
+def _plist_path() -> Path:
+    return Path.home() / "Library" / "LaunchAgents" / "com.athena.tunnel.cloudflare.plist"
+
+
+def _foreign_unit() -> bool:
+    """Whether there's a cloudflared unit that Athena didn't write."""
+    try:
+        return _SYSTEMD_UNIT.exists() and _TOKEN_FILE not in _SYSTEMD_UNIT.read_text()
+    except OSError:
+        return True
+
 
 def _cloudflared_running() -> bool:
     """Whether any `cloudflared tunnel` process runs (e.g. from the auto-start service)."""
@@ -289,6 +315,14 @@ class CloudflareTunnelProvider(TunnelProvider):
 
             await job.log(f"Installed cloudflared to {dest}")
 
+    def service_installed(self) -> bool:
+        if sys.platform == "win32":
+            query = ["schtasks", "/Query", "/TN", _WINDOWS_TASK]
+            return subprocess.run(query, capture_output=True).returncode == 0
+        if sys.platform == "darwin":
+            return _plist_path().exists()
+        return _SYSTEMD_UNIT.exists() and not _foreign_unit()
+
     async def configure_service(
         self,
         job: Any,
@@ -301,12 +335,20 @@ class CloudflareTunnelProvider(TunnelProvider):
         Only a named tunnel can run as a service (a quick tunnel's URL changes on each
         start). The service runs `cloudflared tunnel run --token-file <file>`; the file
         holds the tunnel token and is readable by its owner only. The tunnel's routes
-        (hostname -> local port) come from the Cloudflare dashboard, so `ports` is
-        accepted for signature compatibility but not used in the service command."""
+        (hostname -> local port) come from Cloudflare, so `ports` is accepted for
+        signature compatibility but not used in the service command. Turning it off
+        when Athena has no service here does nothing."""
         import platform
 
         system = platform.system().lower()
-        token_path = servicefiles.private_dir() / "cloudflared.token"
+        if system == "linux" and _foreign_unit():
+            if not enabled:
+                await job.log(f"{_SYSTEMD_UNIT} isn't Athena's; left as it is")
+                return
+            raise RuntimeError(
+                f"{_SYSTEMD_UNIT} already exists and Athena didn't make it. Remove it "
+                "(`cloudflared service uninstall`) or keep using it instead"
+            )
         if enabled:
             config = provider_config or {}
             token = config.get("api_token")
@@ -317,8 +359,12 @@ class CloudflareTunnelProvider(TunnelProvider):
             binary = find_binary("cloudflared")
             if binary is None:
                 raise RuntimeError("cloudflared isn't installed")
+            token_path = servicefiles.private_dir() / _TOKEN_FILE
             servicefiles.write_private(token_path, token)
             argv = [binary, "tunnel", "--no-autoupdate", "run", "--token-file", str(token_path)]
+        elif not await asyncio.to_thread(self.service_installed):
+            await job.log("There's no auto-start service to remove")
+            return
         else:
             argv = []
 
@@ -329,7 +375,7 @@ class CloudflareTunnelProvider(TunnelProvider):
         elif system == "windows":
             await self._configure_windows_task(job, enabled, argv)
         if not enabled:
-            servicefiles.remove_private(token_path)
+            servicefiles.remove_private(servicefiles.private_dir() / _TOKEN_FILE)
 
     async def _configure_systemd(self, job: Any, enabled: bool, argv: list[str]) -> None:
         """Configure systemd service."""
@@ -346,19 +392,17 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 """
-        service_path = Path("/etc/systemd/system/cloudflared.service")
         if enabled:
-            service_path.write_text(service_content)
-            subprocess.run(["systemctl", "daemon-reload"], check=False)
-            subprocess.run(["systemctl", "enable", "cloudflared"], check=False)
-            subprocess.run(["systemctl", "start", "cloudflared"], check=False)
+            _SYSTEMD_UNIT.write_text(service_content)
+            _run(["systemctl", "daemon-reload"])
+            _run(["systemctl", "enable", "cloudflared"])
+            _run(["systemctl", "restart", "cloudflared"])  # it may hold an old token
             await job.log("Enabled cloudflared systemd service")
         else:
-            subprocess.run(["systemctl", "stop", "cloudflared"], check=False)
-            subprocess.run(["systemctl", "disable", "cloudflared"], check=False)
-            if service_path.exists():
-                service_path.unlink()
-            subprocess.run(["systemctl", "daemon-reload"], check=False)
+            _run(["systemctl", "stop", "cloudflared"])
+            _run(["systemctl", "disable", "cloudflared"])
+            _SYSTEMD_UNIT.unlink(missing_ok=True)
+            _run(["systemctl", "daemon-reload"])
             await job.log("Disabled cloudflared systemd service")
 
     async def _configure_launchd(self, job: Any, enabled: bool, argv: list[str]) -> None:
@@ -381,11 +425,13 @@ WantedBy=multi-user.target
 </dict>
 </plist>
 """
-        plist_path = Path.home() / "Library" / "LaunchAgents" / "com.athena.tunnel.cloudflare.plist"
+        plist_path = _plist_path()
         if enabled:
             plist_path.parent.mkdir(parents=True, exist_ok=True)
+            if plist_path.exists():  # loading again wouldn't pick up a new token
+                subprocess.run(["launchctl", "unload", str(plist_path)], check=False)
             plist_path.write_text(plist_content)
-            subprocess.run(["launchctl", "load", str(plist_path)], check=False)
+            _run(["launchctl", "load", str(plist_path)])
             await job.log("Enabled cloudflared launchd agent")
         else:
             subprocess.run(["launchctl", "unload", str(plist_path)], check=False)
@@ -400,7 +446,7 @@ WantedBy=multi-user.target
                 "schtasks",
                 "/Create",
                 "/TN",
-                "Athena Cloudflare Tunnel",
+                _WINDOWS_TASK,
                 "/TR",
                 servicefiles.windows_command(argv),
                 "/SC",
@@ -409,11 +455,10 @@ WantedBy=multi-user.target
                 "HIGHEST",
                 "/F",
             ]
-            subprocess.run(cmd, check=False)
+            _run(cmd)
             await job.log("Enabled cloudflared Windows scheduled task")
         else:
-            subprocess.run(
-                ["schtasks", "/Delete", "/TN", "Athena Cloudflare Tunnel", "/F"],
-                check=False,
-            )
+            # Deleting a task leaves its running copy; /End fails when there's none.
+            subprocess.run(["schtasks", "/End", "/TN", _WINDOWS_TASK], capture_output=True)
+            _run(["schtasks", "/Delete", "/TN", _WINDOWS_TASK, "/F"])
             await job.log("Disabled cloudflared Windows scheduled task")

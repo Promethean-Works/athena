@@ -40,9 +40,15 @@ import {
   FieldDescription,
   FieldGroup,
   FieldLabel,
+  FieldLegend,
   FieldSeparator,
+  FieldSet,
 } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "@workspace/ui/components/radio-group"
 import {
   InputGroup,
   InputGroupAddon,
@@ -66,7 +72,7 @@ import {
   useCapability,
 } from "@/components/capabilities-provider"
 import { JobDialog } from "@/components/job-dialog"
-import { PublishingCard } from "@/components/settings/publishing-card"
+import { CloudflareSettings } from "@/components/settings/cloudflare-settings"
 import { patchSystemSettings } from "@/components/settings/system-settings"
 import { CopyField } from "@/components/settings/copy-field"
 import { TunnelQr } from "@/components/tunnel/tunnel-qr"
@@ -166,6 +172,7 @@ function ProviderConfigForm({
   config,
   secretsSet,
   onChange,
+  onMode,
   disabled,
 }: {
   provider: TunnelProvider
@@ -173,6 +180,8 @@ function ProviderConfigForm({
   /** Secret keys with a stored value. The server never sends secrets back. */
   secretsSet: string[]
   onChange: (config: Config) => void
+  /** Cloudflare's temporary or fixed address: saved at once. */
+  onMode: (quick: boolean) => void
   disabled: boolean
 }) {
   const { t } = useTranslation("settings")
@@ -186,22 +195,38 @@ function ProviderConfigForm({
     const quickTunnel = (config.quick_tunnel as boolean | undefined) ?? true
     return (
       <>
-        <Field orientation="horizontal">
-          <FieldContent>
-            <FieldLabel htmlFor="cf-quick">
-              {t("tunnel.cloudflare.quick")}
-            </FieldLabel>
-            <FieldDescription>
-              {t("tunnel.cloudflare.quickHelp")}
-            </FieldDescription>
-          </FieldContent>
-          <Switch
-            id="cf-quick"
-            checked={quickTunnel}
+        <FieldSet>
+          <FieldLegend variant="label">
+            {t("tunnel.cloudflare.mode")}
+          </FieldLegend>
+          <RadioGroup
+            value={quickTunnel ? "quick" : "domain"}
+            onValueChange={(value) => onMode(value === "quick")}
             disabled={disabled}
-            onCheckedChange={set("quick_tunnel")}
-          />
-        </Field>
+          >
+            {(["quick", "domain"] as const).map((mode) => (
+              <Field key={mode} orientation="horizontal">
+                <RadioGroupItem id={`cf-mode-${mode}`} value={mode} />
+                <FieldContent>
+                  <FieldLabel htmlFor={`cf-mode-${mode}`}>
+                    {t(
+                      mode === "quick"
+                        ? "tunnel.cloudflare.quick"
+                        : "tunnel.cloudflare.own"
+                    )}
+                  </FieldLabel>
+                  <FieldDescription>
+                    {t(
+                      mode === "quick"
+                        ? "tunnel.cloudflare.quickHelp"
+                        : "tunnel.cloudflare.ownHelp"
+                    )}
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
+            ))}
+          </RadioGroup>
+        </FieldSet>
         {!quickTunnel && (
           <Collapsible>
             <CollapsibleTrigger
@@ -443,6 +468,31 @@ export function TunnelCard() {
     )
   }
 
+  const quick = (settings?.tunnel_config?.quick_tunnel as boolean) ?? true
+  // A fixed address can't start before its tunnel is made (or typed in).
+  const needsTunnel =
+    provider === "cloudflare" &&
+    !quick &&
+    !(
+      settings?.tunnel_config?.tunnel_name &&
+      settings.tunnel_secrets_set?.includes("api_token")
+    )
+
+  async function changeMode(next: boolean) {
+    const data = await save(
+      {
+        tunnel_provider: provider,
+        tunnel_config: {
+          ...settings?.tunnel_config,
+          quick_tunnel: next,
+        },
+      },
+      t("tunnel.saved")
+    )
+    // Only the choice is saved: fields typed by hand stay a draft.
+    if (data) setConfig((draft) => ({ ...draft, quick_tunnel: next }))
+  }
+
   const running = status?.running ?? false
   const capabilityStatus = status?.capability_status ?? "missing"
   const needsInstall =
@@ -505,7 +555,10 @@ export function TunnelCard() {
                         ns="settings"
                         components={{
                           terminal: (
-                            <a className="underline" href="#terminal-enabled" />
+                            <a
+                              className="underline"
+                              href="/settings/system/#terminal-enabled"
+                            />
                           ),
                           assistant: (
                             <a className="underline" href="/settings/ai/" />
@@ -567,7 +620,8 @@ export function TunnelCard() {
                     config={config}
                     secretsSet={settings.tunnel_secrets_set ?? []}
                     onChange={setConfig}
-                    disabled={!user.is_admin}
+                    onMode={(next) => void changeMode(next)}
+                    disabled={!canEdit}
                   />
 
                   {dirty && (
@@ -676,8 +730,14 @@ export function TunnelCard() {
               </Button>
             ) : (
               <Button
-                disabled={!canEdit || dirty}
-                title={dirty ? t("tunnel.saveFirst") : undefined}
+                disabled={!canEdit || dirty || needsTunnel}
+                title={
+                  dirty
+                    ? t("tunnel.saveFirst")
+                    : needsTunnel
+                      ? t("tunnel.cloudflare.createFirst")
+                      : undefined
+                }
                 onClick={() =>
                   void runJob(
                     api.POST("/api/tunnel/start"),
@@ -711,7 +771,10 @@ export function TunnelCard() {
         settings?.tunnel_enabled &&
         provider === "cloudflare" &&
         !needsInstall && (
-          <PublishingCard onTunnelChanged={() => void reload()} />
+          <CloudflareSettings
+            quick={quick}
+            onTunnelChanged={() => void reload()}
+          />
         )}
     </>
   )

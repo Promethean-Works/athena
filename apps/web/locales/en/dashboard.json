@@ -228,7 +228,7 @@
     "description": "Reach Athena from outside your network.",
     "settings": "Settings",
     "loadError": "Couldn't load remote access: {{error}}",
-    "off": "Off. Turn it on in Settings → System to reach Athena from outside your network.",
+    "off": "Off. Turn it on in Settings → Remote access to reach Athena from outside your network.",
     "running": "Running",
     "notRunning": "Not running",
     "noProvider": "No provider",

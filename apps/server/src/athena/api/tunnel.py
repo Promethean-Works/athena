@@ -13,8 +13,9 @@ from athena.jobs import Job, JobManager
 from athena.platform.store import CapabilityStore
 from athena.system_settings import SystemSettings, load, save
 from athena.tunnel import autostart as tunnel_autostart
-from athena.tunnel import get_provider, tailscale_ports
+from athena.tunnel import get_provider, publish, tailscale_ports
 from athena.tunnel.autostart import start_job
+from athena.tunnel.base import TunnelProvider
 
 log = logging.getLogger(__name__)
 
@@ -27,6 +28,34 @@ def _jobs(request: Request) -> JobManager:
 
 def _box(request: Request) -> SecretBox:
     return request.app.state.secret_box
+
+
+def _known_hosts(request: Request, settings: SystemSettings) -> set[str]:
+    """Athena's addresses on the configured tunnel. They work with no process of
+    Athena's own (a service runs it), so its status doesn't name them."""
+    hosts = {str(settings.tunnel_config.get("domain") or "").lower()}
+    if settings.tunnel_provider == "cloudflare":  # earlier addresses work too
+        rows = request.app.state.publisher.rows()
+        hosts |= {r.hostname for r in rows if r.app_name == publish.ATHENA}
+    return hosts - {""}
+
+
+def check_replaced(
+    request: Request, before: SystemSettings, after: SystemSettings
+) -> TunnelProvider | None:
+    """The provider to stop once `after` is saved. Refuses to swap the tunnel the admin
+    is connected through; turning remote access off is their call. Blocking."""
+    provider = tunnel_autostart.replaced(before, after)
+    switching = provider is not None and after.tunnel_enabled
+    if switching and (
+        tunnel_autostart.carries(provider, request.url.hostname)
+        or request.url.hostname in _known_hosts(request, before)
+    ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "You're connected through this tunnel. Open Athena on your network to change it",
+        )
+    return provider
 
 
 class TunnelStatusResponse(BaseModel):
@@ -90,8 +119,7 @@ async def get_tunnel_status(request: Request, settings_file: SettingsStore) -> T
     capability_id = f"tunnel.{settings.tunnel_provider}"
     cap = caps.get(capability_id)
 
-    # Get provider status
-    tunnel_status = provider.status()
+    tunnel_status = await asyncio.to_thread(provider.status)  # runs a program
 
     # Determine capability_status based on binary availability and tunnel running state
     if cap and cap.status == "missing":
@@ -188,6 +216,7 @@ async def update_tunnel_config(
 
     Secrets left empty or out of `config` keep their stored value; `null` clears one."""
     settings = load(settings_file)
+    before = settings.model_copy()
 
     if body.provider is not None:
         settings.tunnel_provider = body.provider
@@ -200,7 +229,10 @@ async def update_tunnel_config(
     if body.ports is not None:
         settings.tunnel_ports = body.ports
 
+    old_tunnel = await asyncio.to_thread(check_replaced, request, before, settings)
     await asyncio.to_thread(save, settings_file, settings)
+    if old_tunnel:
+        tunnel_autostart.stop_replaced(request.app, old_tunnel)
 
     return TunnelConfigResponse(ok=True, settings=system_settings.public(settings))
 

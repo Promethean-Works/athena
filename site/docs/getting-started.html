@@ -30,8 +30,8 @@
 <p><strong>Windows</strong> (PowerShell)</p>
 <pre><code class="lang-powershell">irm https://github.com/PrometheanForgeStudio/athena/releases/latest/download/install.ps1 | iex</code></pre>
 <p><strong>Until 0.1.0 ships</strong> only release candidates are published, and GitHub's <code>releases/latest</code> skips them, so the commands above answer 404. The installer also re-queries <code>releases/latest</code> at runtime, so you must pin the candidate with <code>--version</code> (it otherwise falls back to an older published rc):</p>
-<pre><code class="lang-bash">curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/download/v0.1.0-rc.19/install.sh | bash -s -- --version 0.1.0-rc.10 # x-release-please-version</code></pre>
-<pre><code class="lang-powershell">irm https://github.com/PrometheanForgeStudio/athena/releases/download/v0.1.0-rc.19/install.ps1 | iex -Version 0.1.0-rc.10 # x-release-please-version</code></pre>
+<pre><code class="lang-bash">curl -fsSL https://github.com/PrometheanForgeStudio/athena/releases/download/v0.1.0-rc.21/install.sh | bash -s -- --version 0.1.0-rc.10 # x-release-please-version</code></pre>
+<pre><code class="lang-powershell">irm https://github.com/PrometheanForgeStudio/athena/releases/download/v0.1.0-rc.21/install.ps1 | iex -Version 0.1.0-rc.10 # x-release-please-version</code></pre>
 <p>The installer checks the download against the release's <code>SHA256SUMS</code> before installing it, then registers Athena to start automatically. Run the script with <code>--help</code> (<code>-Help</code> on Windows) to see every option: a specific version, a dry run, skipping the container runtime (<code>--no-runtime</code>), and uninstall.</p>
 <h2 id="first-sign-in"><a class="anchor" href="#first-sign-in">First sign-in</a></h2>
 <p>Open <code>http://&lt;your-server-ip&gt;:8420</code> in a browser. On the machine itself, that is <code>http://localhost:8420</code>.</p>
