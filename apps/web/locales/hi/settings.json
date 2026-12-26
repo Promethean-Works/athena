@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "इस टनल के लिए Cloudflare जो टोकन दिखाता है (API टोकन नहीं)",
       "tunnelName": "टनल का नाम",
       "tunnelNameHelp": "आपके Cloudflare खाते में नामित टनल।",
-      "domainHelp": "टनल की ओर इशारा करने वाला DNS रिकॉर्ड चाहिए।"
+      "domainHelp": "टनल की ओर इशारा करने वाला DNS रिकॉर्ड चाहिए।",
+      "byHand": "हाथ से सेट करें"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "ऐप सबडोमेन",
     "description": "अपने Cloudflare टनल के ज़रिए ऐप्स को अपने डोमेन पर अलग पता दें।",
-    "needsTunnel": "पहले ऊपर एक नामित Cloudflare टनल सेट करें (क्विक टनल बंद करें)।",
-    "domain": "मूल डोमेन",
+    "domain": "डोमेन",
     "token": "Cloudflare API टोकन",
     "tokenSet": "सहेजा गया है। रखने के लिए खाली छोड़ें",
     "tokenHelp": "इसे Cloudflare Tunnel, DNS और Access ऐप्स व नीतियाँ बदलने और ज़ोन पढ़ने की अनुमति दें। यह टनल टोकन नहीं है।",
@@ -452,6 +452,15 @@
     "setUp": "पहले रिमोट एक्सेस में ऐप सबडोमेन सेट करें",
     "publish": "प्रकाशित करें",
     "remove": "पता हटाएँ",
-    "close": "बंद करें"
+    "close": "बंद करें",
+    "pickDomain": "डोमेन चुनें",
+    "base": "बेस डोमेन",
+    "baseHelp": "Athena को {{athena}} और ऐप्स को {{app}} मिलता है।",
+    "format": "पते का प्रारूप",
+    "dotWarning": "इस प्रारूप के लिए Cloudflare का सशुल्क Advanced Certificate Manager चाहिए। इसके बिना ब्राउज़र प्रमाणपत्र त्रुटि दिखाते हैं।",
+    "tunnelName": "टनल का नाम",
+    "create": "टनल बनाएँ और शुरू करें",
+    "createHelp": "Athena आपके Cloudflare खाते में टनल बनाता है, उसका DNS रिकॉर्ड जोड़ता है और उसे शुरू करता है।",
+    "athenaAt": "Athena का सार्वजनिक पता"
   }
 }

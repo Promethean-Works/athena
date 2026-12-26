@@ -1653,6 +1653,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/publish/zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Zones
+         * @description The domains the saved API token can see.
+         */
+        get: operations["listPublishingZones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publish/tunnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Up Tunnel
+         * @description Create the Cloudflare tunnel, give Athena its address and start it, as a job.
+         */
+        post: operations["setUpTunnel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/publish/athena/{hostname}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Athena Address
+         * @description Take down an earlier address of Athena's.
+         */
+        delete: operations["removeAthenaAddress"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/publish/apps/{name}": {
         parameters: {
             query?: never;
@@ -6232,6 +6292,10 @@ export interface components {
         PublishingIn: {
             /** Domain */
             domain?: string | null;
+            /** Base */
+            base?: string | null;
+            /** Format */
+            format?: ("dot" | "dash") | null;
             /** Emails */
             emails?: string[] | null;
             /** Api Token */
@@ -6243,6 +6307,19 @@ export interface components {
             missing: string[];
             /** Domain */
             domain: string;
+            /** Base */
+            base: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "dot" | "dash";
+            /** Athena Url */
+            athena_url: string | null;
+            /** Old Athena Urls */
+            old_athena_urls: string[];
+            /** Tunnel Name */
+            tunnel_name: string;
             /** Emails */
             emails: string[];
             /** Token Set */
@@ -7000,6 +7077,11 @@ export interface components {
         TunnelInstallRequest: {
             /** Provider */
             provider: string;
+        };
+        /** TunnelSetupIn */
+        TunnelSetupIn: {
+            /** Name */
+            name: string;
         };
         /** TunnelStartResponse */
         TunnelStartResponse: {
@@ -10174,6 +10256,90 @@ export interface operations {
                 "application/json": components["schemas"]["PublishingIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listPublishingZones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    setUpTunnel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TunnelSetupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    removeAthenaAddress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hostname: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

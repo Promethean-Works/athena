@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "The token Cloudflare shows for this tunnel (not an API token)",
       "tunnelName": "Tunnel name",
       "tunnelNameHelp": "The named tunnel in your Cloudflare account.",
-      "domainHelp": "Needs a DNS record pointing at the tunnel."
+      "domainHelp": "Needs a DNS record pointing at the tunnel.",
+      "byHand": "Set up by hand"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -522,8 +523,7 @@
   "publish": {
     "title": "App subdomains",
     "description": "Give apps their own address on your domain through your Cloudflare tunnel.",
-    "needsTunnel": "First set up a named Cloudflare tunnel above (turn Quick tunnel off).",
-    "domain": "Base domain",
+    "domain": "Domain",
     "token": "Cloudflare API token",
     "tokenSet": "Stored. Leave empty to keep it",
     "tokenHelp": "Allow it to edit Cloudflare Tunnel, DNS, and Access apps and policies, and to read the zone. This isn't the tunnel token.",
@@ -542,6 +542,15 @@
     "setUp": "Set up app subdomains in Remote access first",
     "publish": "Publish",
     "remove": "Remove address",
-    "close": "Close"
+    "close": "Close",
+    "pickDomain": "Choose a domain",
+    "base": "Base domain",
+    "baseHelp": "Athena gets {{athena}}, apps get {{app}}.",
+    "format": "Address format",
+    "dotWarning": "This format needs Cloudflare's paid Advanced Certificate Manager. Without it, browsers show a certificate error.",
+    "tunnelName": "Tunnel name",
+    "create": "Create tunnel and start",
+    "createHelp": "Athena creates the tunnel in your Cloudflare account, adds its DNS record and starts it.",
+    "athenaAt": "Athena's public address"
   }
 }

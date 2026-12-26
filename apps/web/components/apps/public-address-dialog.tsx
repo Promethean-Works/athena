@@ -31,6 +31,8 @@ import {
 import { Skeleton } from "@workspace/ui/components/skeleton"
 import { Switch } from "@workspace/ui/components/switch"
 
+import { addressSuffix } from "@/lib/publish-address"
+
 type Publishing = Schemas["PublishingOut"]
 
 /** One app's Cloudflare subdomain. Open while `name` is set. */
@@ -130,7 +132,13 @@ function Body({ name, onClose }: { name: string; onClose: () => void }) {
                   required
                 />
                 <InputGroupAddon align="inline-end">
-                  <InputGroupText>.{publishing.domain}</InputGroupText>
+                  <InputGroupText>
+                    {addressSuffix(
+                      publishing.domain,
+                      publishing.base,
+                      publishing.format
+                    )}
+                  </InputGroupText>
                 </InputGroupAddon>
               </InputGroup>
             </Field>

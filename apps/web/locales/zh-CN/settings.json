@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Cloudflare 为该隧道显示的令牌（不是 API 令牌）",
       "tunnelName": "隧道名称",
       "tunnelNameHelp": "你的 Cloudflare 账户中的命名隧道。",
-      "domainHelp": "需要一条指向该隧道的 DNS 记录。"
+      "domainHelp": "需要一条指向该隧道的 DNS 记录。",
+      "byHand": "手动设置"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "应用子域名",
     "description": "通过 Cloudflare 隧道为应用提供你域名下的专属地址。",
-    "needsTunnel": "请先在上方设置命名 Cloudflare 隧道（关闭快速隧道）。",
-    "domain": "主域名",
+    "domain": "域名",
     "token": "Cloudflare API 令牌",
     "tokenSet": "已保存，留空则保持不变",
     "tokenHelp": "需要允许编辑 Cloudflare Tunnel、DNS、Access 应用和策略，并读取区域。它不是隧道令牌。",
@@ -452,6 +452,15 @@
     "setUp": "请先在远程访问中设置应用子域名",
     "publish": "发布",
     "remove": "删除地址",
-    "close": "关闭"
+    "close": "关闭",
+    "pickDomain": "选择域名",
+    "base": "基础域名",
+    "baseHelp": "Athena 使用 {{athena}}，应用使用 {{app}}。",
+    "format": "地址格式",
+    "dotWarning": "此格式需要 Cloudflare 的付费服务 Advanced Certificate Manager，否则浏览器会显示证书错误。",
+    "tunnelName": "隧道名称",
+    "create": "创建隧道并启动",
+    "createHelp": "Athena 会在你的 Cloudflare 账户中创建隧道、添加 DNS 记录并启动。",
+    "athenaAt": "Athena 的公开地址"
   }
 }

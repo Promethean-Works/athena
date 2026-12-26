@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Le jeton que Cloudflare affiche pour ce tunnel (pas un jeton d'API)",
       "tunnelName": "Nom du tunnel",
       "tunnelNameHelp": "Le tunnel nommé de votre compte Cloudflare.",
-      "domainHelp": "Nécessite un enregistrement DNS pointant vers le tunnel."
+      "domainHelp": "Nécessite un enregistrement DNS pointant vers le tunnel.",
+      "byHand": "Configurer manuellement"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "Sous-domaines des applications",
     "description": "Donnez aux applications leur propre adresse sur votre domaine via votre tunnel Cloudflare.",
-    "needsTunnel": "Configurez d'abord ci-dessus un tunnel Cloudflare nommé (désactivez le tunnel rapide).",
-    "domain": "Domaine de base",
+    "domain": "Domaine",
     "token": "Jeton d'API Cloudflare",
     "tokenSet": "Enregistré. Laissez vide pour le conserver",
     "tokenHelp": "Autorisez-le à modifier Cloudflare Tunnel, le DNS et les applications et règles Access, et à lire la zone. Ce n'est pas le jeton du tunnel.",
@@ -452,6 +452,15 @@
     "setUp": "Configurez d'abord les sous-domaines dans Accès à distance",
     "publish": "Publier",
     "remove": "Supprimer l'adresse",
-    "close": "Fermer"
+    "close": "Fermer",
+    "pickDomain": "Choisir un domaine",
+    "base": "Domaine de base",
+    "baseHelp": "Athena reçoit {{athena}}, les applications {{app}}.",
+    "format": "Format d’adresse",
+    "dotWarning": "Ce format nécessite Advanced Certificate Manager, une option payante de Cloudflare. Sans elle, les navigateurs affichent une erreur de certificat.",
+    "tunnelName": "Nom du tunnel",
+    "create": "Créer le tunnel et démarrer",
+    "createHelp": "Athena crée le tunnel dans votre compte Cloudflare, ajoute son enregistrement DNS et le démarre.",
+    "athenaAt": "Adresse publique d’Athena"
   }
 }

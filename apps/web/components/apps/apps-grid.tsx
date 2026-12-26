@@ -53,6 +53,7 @@ import { useAuth } from "@/components/auth-provider"
 import { useAppJobs } from "@/components/apps/use-app-jobs"
 import { useAppsList } from "@/components/apps/use-apps-list"
 import { AppIcon } from "@/components/store/app-icon"
+import { useCanPublish } from "@/hooks/use-cloudflare-selected"
 
 export function AppsGrid({ ref }: { ref?: React.Ref<{ load: () => void }> }) {
   const { t } = useTranslation("apps")
@@ -60,6 +61,7 @@ export function AppsGrid({ ref }: { ref?: React.Ref<{ load: () => void }> }) {
   const { apps, error, load } = useAppsList()
   const [removing, setRemoving] = React.useState<string | null>(null)
   const [publishing, setPublishing] = React.useState<string | null>(null)
+  const canPublish = useCanPublish(user.is_admin)
 
   const jobs = useAppJobs(() => void load())
 
@@ -200,12 +202,14 @@ export function AppsGrid({ ref }: { ref?: React.Ref<{ load: () => void }> }) {
                           <DropdownMenuSeparator />
                         )}
                         <DropdownMenuGroup>
-                          <DropdownMenuItem
-                            onClick={() => setPublishing(app.name)}
-                          >
-                            <GlobeIcon />
-                            {t("publish.menu", { ns: "settings" })}
-                          </DropdownMenuItem>
+                          {canPublish(app.name) ? (
+                            <DropdownMenuItem
+                              onClick={() => setPublishing(app.name)}
+                            >
+                              <GlobeIcon />
+                              {t("publish.menu", { ns: "settings" })}
+                            </DropdownMenuItem>
+                          ) : null}
                           <DropdownMenuItem
                             variant="destructive"
                             onClick={() => setRemoving(app.name)}

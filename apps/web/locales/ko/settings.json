@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Cloudflare가 이 터널에 표시하는 토큰 (API 토큰 아님)",
       "tunnelName": "터널 이름",
       "tunnelNameHelp": "Cloudflare 계정에 있는 이름이 지정된 터널이에요.",
-      "domainHelp": "터널을 가리키는 DNS 레코드가 필요해요."
+      "domainHelp": "터널을 가리키는 DNS 레코드가 필요해요.",
+      "byHand": "직접 설정"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "앱 서브도메인",
     "description": "Cloudflare 터널을 통해 앱에 내 도메인의 전용 주소를 부여합니다.",
-    "needsTunnel": "먼저 위에서 이름 있는 Cloudflare 터널을 설정하세요(빠른 터널 끄기).",
-    "domain": "기본 도메인",
+    "domain": "도메인",
     "token": "Cloudflare API 토큰",
     "tokenSet": "저장됨. 유지하려면 비워 두세요",
     "tokenHelp": "Cloudflare Tunnel, DNS, Access 앱과 정책 편집 및 영역 읽기를 허용하세요. 터널 토큰이 아닙니다.",
@@ -452,6 +452,15 @@
     "setUp": "먼저 원격 접속에서 서브도메인을 설정하세요",
     "publish": "게시",
     "remove": "주소 삭제",
-    "close": "닫기"
+    "close": "닫기",
+    "pickDomain": "도메인 선택",
+    "base": "기본 도메인",
+    "baseHelp": "Athena는 {{athena}}, 앱은 {{app}} 주소를 받습니다.",
+    "format": "주소 형식",
+    "dotWarning": "이 형식에는 Cloudflare의 유료 Advanced Certificate Manager가 필요합니다. 없으면 브라우저에 인증서 오류가 표시됩니다.",
+    "tunnelName": "터널 이름",
+    "create": "터널 만들고 시작",
+    "createHelp": "Athena가 Cloudflare 계정에 터널을 만들고 DNS 레코드를 추가한 뒤 시작합니다.",
+    "athenaAt": "Athena의 공개 주소"
   }
 }

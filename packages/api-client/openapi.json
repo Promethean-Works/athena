@@ -3823,6 +3823,117 @@
         }
       }
     },
+    "/api/publish/zones": {
+      "get": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "List Zones",
+        "description": "The domains the saved API token can see.",
+        "operationId": "listPublishingZones",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Listpublishingzones"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publish/tunnel": {
+      "post": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Set Up Tunnel",
+        "description": "Create the Cloudflare tunnel, give Athena its address and start it, as a job.",
+        "operationId": "setUpTunnel",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TunnelSetupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/publish/athena/{hostname}": {
+      "delete": {
+        "tags": [
+          "publish"
+        ],
+        "summary": "Remove Athena Address",
+        "description": "Take down an earlier address of Athena's.",
+        "operationId": "removeAthenaAddress",
+        "parameters": [
+          {
+            "name": "hostname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Hostname"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/publish/apps/{name}": {
       "put": {
         "tags": [
@@ -16694,6 +16805,33 @@
             ],
             "title": "Domain"
           },
+          "base": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 63
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dot",
+                  "dash"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format"
+          },
           "emails": {
             "anyOf": [
               {
@@ -16739,6 +16877,40 @@
             "type": "string",
             "title": "Domain"
           },
+          "base": {
+            "type": "string",
+            "title": "Base"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "dot",
+              "dash"
+            ],
+            "title": "Format"
+          },
+          "athena_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Athena Url"
+          },
+          "old_athena_urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Old Athena Urls"
+          },
+          "tunnel_name": {
+            "type": "string",
+            "title": "Tunnel Name"
+          },
           "emails": {
             "items": {
               "type": "string"
@@ -16773,6 +16945,11 @@
         "required": [
           "missing",
           "domain",
+          "base",
+          "format",
+          "athena_url",
+          "old_athena_urls",
+          "tunnel_name",
           "emails",
           "token_set",
           "error",
@@ -18877,6 +19054,22 @@
           "provider"
         ],
         "title": "TunnelInstallRequest"
+      },
+      "TunnelSetupIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9 _.-]*$",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TunnelSetupIn"
       },
       "TunnelStartResponse": {
         "properties": {

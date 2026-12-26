@@ -73,6 +73,7 @@ import { LogsSheet } from "@/components/containers/logs-sheet"
 import { ShellSheet } from "@/components/terminal/shell-sheet"
 import { useTerminalAccess } from "@/components/terminal/use-terminal-access"
 import i18n from "@/lib/i18n"
+import { useCanPublish } from "@/hooks/use-cloudflare-selected"
 
 type AppDetailOut = Schemas["AppDetail"]
 type Container = Schemas["ContainerOut"]
@@ -82,6 +83,7 @@ export function AppDetail({ name }: { name: string }) {
   const router = useRouter()
   const { user } = useAuth()
   const [publishing, setPublishing] = React.useState(false)
+  const canPublish = useCanPublish(user.is_admin)
   const [app, setApp] = React.useState<AppDetailOut | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [draft, setDraft] = React.useState<string | null>(null)
@@ -191,7 +193,7 @@ export function AppDetail({ name }: { name: string }) {
           <AppStatusBadge app={app} />
           <div className="flex flex-wrap gap-2 md:ml-auto">
             <OpenLinks app={app} />
-            {user.is_admin ? (
+            {canPublish(name) ? (
               <Button
                 variant="outline"
                 size="sm"
@@ -264,7 +266,7 @@ export function AppDetail({ name }: { name: string }) {
         <UpdateBadge app={app} />
         <div className="flex flex-wrap gap-2 md:ml-auto">
           <OpenLinks app={app} />
-          {user.is_admin ? (
+          {canPublish(name) ? (
             <Button
               variant="outline"
               size="sm"

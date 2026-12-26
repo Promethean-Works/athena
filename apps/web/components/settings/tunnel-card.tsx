@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   AlertTriangleIcon,
+  ChevronRightIcon,
   DownloadIcon,
   EyeIcon,
   EyeOffIcon,
@@ -28,6 +29,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@workspace/ui/components/card"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@workspace/ui/components/collapsible"
 import {
   Field,
   FieldContent,
@@ -60,6 +66,7 @@ import {
   useCapability,
 } from "@/components/capabilities-provider"
 import { JobDialog } from "@/components/job-dialog"
+import { PublishingCard } from "@/components/settings/publishing-card"
 import { patchSystemSettings } from "@/components/settings/system-settings"
 import { CopyField } from "@/components/settings/copy-field"
 import { TunnelQr } from "@/components/tunnel/tunnel-qr"
@@ -196,37 +203,47 @@ function ProviderConfigForm({
           />
         </Field>
         {!quickTunnel && (
-          <>
-            <SecretInput
-              id="cf-api-token"
-              label={t("tunnel.cloudflare.apiToken")}
-              value={str("api_token")}
-              onChange={set("api_token")}
-              disabled={disabled}
-              placeholder={secretPlaceholder(
-                "api_token",
-                t("tunnel.cloudflare.apiTokenPlaceholder")
-              )}
-            />
-            <TextField
-              id="cf-tunnel-name"
-              label={t("tunnel.cloudflare.tunnelName")}
-              value={str("tunnel_name")}
-              onChange={set("tunnel_name")}
-              disabled={disabled}
-              placeholder="my-tunnel"
-              description={t("tunnel.cloudflare.tunnelNameHelp")}
-            />
-            <TextField
-              id="cf-domain"
-              label={t("tunnel.customDomain")}
-              value={str("domain")}
-              onChange={set("domain")}
-              disabled={disabled}
-              placeholder="athena.example.com"
-              description={t("tunnel.cloudflare.domainHelp")}
-            />
-          </>
+          <Collapsible>
+            <CollapsibleTrigger
+              render={<Button variant="ghost" className="self-start" />}
+            >
+              <ChevronRightIcon data-icon="inline-start" />
+              {t("tunnel.cloudflare.byHand")}
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <FieldGroup className="pt-4">
+                <SecretInput
+                  id="cf-api-token"
+                  label={t("tunnel.cloudflare.apiToken")}
+                  value={str("api_token")}
+                  onChange={set("api_token")}
+                  disabled={disabled}
+                  placeholder={secretPlaceholder(
+                    "api_token",
+                    t("tunnel.cloudflare.apiTokenPlaceholder")
+                  )}
+                />
+                <TextField
+                  id="cf-tunnel-name"
+                  label={t("tunnel.cloudflare.tunnelName")}
+                  value={str("tunnel_name")}
+                  onChange={set("tunnel_name")}
+                  disabled={disabled}
+                  placeholder="my-tunnel"
+                  description={t("tunnel.cloudflare.tunnelNameHelp")}
+                />
+                <TextField
+                  id="cf-domain"
+                  label={t("tunnel.customDomain")}
+                  value={str("domain")}
+                  onChange={set("domain")}
+                  disabled={disabled}
+                  placeholder="athena.example.com"
+                  description={t("tunnel.cloudflare.domainHelp")}
+                />
+              </FieldGroup>
+            </CollapsibleContent>
+          </Collapsible>
         )}
       </>
     )
@@ -348,7 +365,6 @@ export function TunnelCard() {
     // clobber unsaved drafts. Paths reload on mount and after a successful save.
   }, [])
 
-
   React.useEffect(() => {
     void api.GET("/api/settings/system").then(({ data }) => {
       if (!data) return
@@ -432,245 +448,271 @@ export function TunnelCard() {
   const needsInstall =
     capabilityStatus === "missing" || capabilityStatus === "not_installed"
 
+  // Setting up the tunnel from the card below changes these settings.
+  async function reload() {
+    const { data } = await api.GET("/api/settings/system")
+    if (data) {
+      setSettings(data)
+      loadDraft(data)
+    }
+    void refreshStatus()
+  }
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("tunnel.title")}</CardTitle>
-        <CardDescription>{t("tunnel.description")}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {settings === null ? (
-          <Skeleton className="h-12 w-full" />
-        ) : (
-          <FieldGroup>
-            <Field orientation="horizontal">
-              <FieldContent>
-                <FieldLabel htmlFor="tunnel-enabled">
-                  {t("tunnel.label")}
-                </FieldLabel>
-                <FieldDescription>
-                  {t("tunnel.help")}
-                  {!user.is_admin && ` ${t("tunnel.adminOnly")}`}
-                </FieldDescription>
-              </FieldContent>
-              <Switch
-                id="tunnel-enabled"
-                checked={settings.tunnel_enabled}
-                disabled={!canEdit}
-                onCheckedChange={(checked) =>
-                  void save(
-                    { tunnel_enabled: checked },
-                    checked ? t("tunnel.on") : t("tunnel.off")
-                  )
-                }
-              />
-            </Field>
-
-            {settings.tunnel_enabled && (
-              <>
-                <Alert variant="destructive">
-                  <AlertTriangleIcon />
-                  <AlertTitle>{t("tunnel.exposed.title")}</AlertTitle>
-                  <AlertDescription>
-                    <Trans
-                      i18nKey="tunnel.exposed.description"
-                      ns="settings"
-                      components={{
-                        terminal: (
-                          <a className="underline" href="#terminal-enabled" />
-                        ),
-                        assistant: (
-                          <a className="underline" href="/settings/ai/" />
-                        ),
-                      }}
-                    />
-                  </AlertDescription>
-                </Alert>
-                <FieldSeparator />
-                <Field orientation="horizontal">
-                  <FieldContent>
-                    <FieldLabel htmlFor="tunnel-provider">
-                      {t("tunnel.provider")}
-                    </FieldLabel>
-                  </FieldContent>
-                  <Select
-                    items={[
-                      { value: "cloudflare", label: PROVIDER_LABELS.cloudflare },
-                      { value: "tailscale", label: PROVIDER_LABELS.tailscale },
-                      { value: "ngrok", label: PROVIDER_LABELS.ngrok },
-                    ]}
-                    value={provider}
-                    onValueChange={(value) =>
-                      value &&
-                      void save(
-                        { tunnel_provider: value },
-                        t("tunnel.using", {
-                          name: PROVIDER_LABELS[value as TunnelProvider],
-                        })
-                      )
-                    }
-                    disabled={!canEdit}
-                  >
-                    <SelectTrigger id="tunnel-provider" className="w-48">
-                      <SelectValue>
-                        {(value: TunnelProvider) => PROVIDER_LABELS[value]}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(Object.keys(PROVIDER_LABELS) as TunnelProvider[]).map(
-                        (p) => (
-                          <SelectItem key={p} value={p}>
-                            {PROVIDER_LABELS[p]}
-                          </SelectItem>
-                        )
-                      )}
-                    </SelectContent>
-                  </Select>
-                </Field>
-
-                <ProviderConfigForm
-                  provider={provider}
-                  config={config}
-                  secretsSet={settings.tunnel_secrets_set ?? []}
-                  onChange={setConfig}
-                  disabled={!user.is_admin}
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("tunnel.title")}</CardTitle>
+          <CardDescription>{t("tunnel.description")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {settings === null ? (
+            <Skeleton className="h-12 w-full" />
+          ) : (
+            <FieldGroup>
+              <Field orientation="horizontal">
+                <FieldContent>
+                  <FieldLabel htmlFor="tunnel-enabled">
+                    {t("tunnel.label")}
+                  </FieldLabel>
+                  <FieldDescription>
+                    {t("tunnel.help")}
+                    {!user.is_admin && ` ${t("tunnel.adminOnly")}`}
+                  </FieldDescription>
+                </FieldContent>
+                <Switch
+                  id="tunnel-enabled"
+                  checked={settings.tunnel_enabled}
+                  disabled={!canEdit}
+                  onCheckedChange={(checked) =>
+                    void save(
+                      // The provider shown is the one in use, before anyone picks it.
+                      { tunnel_enabled: checked, tunnel_provider: provider },
+                      checked ? t("tunnel.on") : t("tunnel.off")
+                    )
+                  }
                 />
+              </Field>
 
-
-                {dirty && (
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={() => loadDraft(settings)}
-                    >
-                      {t("tunnel.discard")}
-                    </Button>
-                    <Button
-                      onClick={() => void saveDraft()}
+              {settings.tunnel_enabled && (
+                <>
+                  <Alert variant="destructive">
+                    <AlertTriangleIcon />
+                    <AlertTitle>{t("tunnel.exposed.title")}</AlertTitle>
+                    <AlertDescription>
+                      <Trans
+                        i18nKey="tunnel.exposed.description"
+                        ns="settings"
+                        components={{
+                          terminal: (
+                            <a className="underline" href="#terminal-enabled" />
+                          ),
+                          assistant: (
+                            <a className="underline" href="/settings/ai/" />
+                          ),
+                        }}
+                      />
+                    </AlertDescription>
+                  </Alert>
+                  <FieldSeparator />
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldLabel htmlFor="tunnel-provider">
+                        {t("tunnel.provider")}
+                      </FieldLabel>
+                    </FieldContent>
+                    <Select
+                      items={[
+                        {
+                          value: "cloudflare",
+                          label: PROVIDER_LABELS.cloudflare,
+                        },
+                        {
+                          value: "tailscale",
+                          label: PROVIDER_LABELS.tailscale,
+                        },
+                        { value: "ngrok", label: PROVIDER_LABELS.ngrok },
+                      ]}
+                      value={provider}
+                      onValueChange={(value) =>
+                        value &&
+                        void save(
+                          { tunnel_provider: value },
+                          t("tunnel.using", {
+                            name: PROVIDER_LABELS[value as TunnelProvider],
+                          })
+                        )
+                      }
                       disabled={!canEdit}
                     >
-                      {t("tunnel.saveChanges")}
-                    </Button>
-                  </div>
-                )}
+                      <SelectTrigger id="tunnel-provider" className="w-48">
+                        <SelectValue>
+                          {(value: TunnelProvider) => PROVIDER_LABELS[value]}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(Object.keys(PROVIDER_LABELS) as TunnelProvider[]).map(
+                          (p) => (
+                            <SelectItem key={p} value={p}>
+                              {PROVIDER_LABELS[p]}
+                            </SelectItem>
+                          )
+                        )}
+                      </SelectContent>
+                    </Select>
+                  </Field>
 
-                <Field orientation="horizontal">
-                  <FieldContent>
-                    <FieldLabel htmlFor="tunnel-auto-start">
-                      {t("tunnel.autoStart.label")}
-                    </FieldLabel>
-                    <FieldDescription>
-                      {needsInstall
-                        ? t("tunnel.autoStart.installFirst", {
-                            name: PROVIDER_LABELS[provider],
-                          })
-                        : t("tunnel.autoStart.help")}
-                    </FieldDescription>
-                  </FieldContent>
-                  <Switch
-                    id="tunnel-auto-start"
-                    // Nothing can start on boot before the tool is installed.
-                    checked={
-                      !needsInstall && (settings.tunnel_auto_start ?? true)
-                    }
-                    disabled={!canEdit || needsInstall}
-                    onCheckedChange={(checked) => void changeAutoStart(checked)}
+                  <ProviderConfigForm
+                    provider={provider}
+                    config={config}
+                    secretsSet={settings.tunnel_secrets_set ?? []}
+                    onChange={setConfig}
+                    disabled={!user.is_admin}
                   />
-                </Field>
 
-                <FieldSeparator />
+                  {dirty && (
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        onClick={() => loadDraft(settings)}
+                      >
+                        {t("tunnel.discard")}
+                      </Button>
+                      <Button
+                        onClick={() => void saveDraft()}
+                        disabled={!canEdit}
+                      >
+                        {t("tunnel.saveChanges")}
+                      </Button>
+                    </div>
+                  )}
 
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="text-muted-foreground">
-                      {t("tunnel.status.label")}
-                    </span>
-                    <StatusBadge status={status} />
+                  <Field orientation="horizontal">
+                    <FieldContent>
+                      <FieldLabel htmlFor="tunnel-auto-start">
+                        {t("tunnel.autoStart.label")}
+                      </FieldLabel>
+                      <FieldDescription>
+                        {needsInstall
+                          ? t("tunnel.autoStart.installFirst", {
+                              name: PROVIDER_LABELS[provider],
+                            })
+                          : t("tunnel.autoStart.help")}
+                      </FieldDescription>
+                    </FieldContent>
+                    <Switch
+                      id="tunnel-auto-start"
+                      // Nothing can start on boot before the tool is installed.
+                      checked={
+                        !needsInstall && (settings.tunnel_auto_start ?? true)
+                      }
+                      disabled={!canEdit || needsInstall}
+                      onCheckedChange={(checked) =>
+                        void changeAutoStart(checked)
+                      }
+                    />
+                  </Field>
+
+                  <FieldSeparator />
+
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-muted-foreground">
+                        {t("tunnel.status.label")}
+                      </span>
+                      <StatusBadge status={status} />
+                    </div>
+                    {status?.public_url && (
+                      <>
+                        <CopyField
+                          id="tunnel-url"
+                          label={t("tunnel.publicAddress")}
+                          value={status.public_url}
+                        />
+                        <TunnelQr value={status.public_url} />
+                      </>
+                    )}
+                    {status?.detail && (
+                      <p className="text-sm text-muted-foreground">
+                        {status.detail}
+                      </p>
+                    )}
                   </div>
-                  {status?.public_url && (
-                    <>
-                      <CopyField
-                        id="tunnel-url"
-                        label={t("tunnel.publicAddress")}
-                        value={status.public_url}
-                      />
-                      <TunnelQr value={status.public_url} />
-                    </>
-                  )}
-                  {status?.detail && (
-                    <p className="text-sm text-muted-foreground">
-                      {status.detail}
-                    </p>
-                  )}
-                </div>
-              </>
-            )}
-          </FieldGroup>
-        )}
-      </CardContent>
-      {settings?.tunnel_enabled && (
-        <CardFooter className="flex flex-wrap gap-2">
-          {needsInstall ? (
-            <Button
-              variant="outline"
-              disabled={!canEdit}
-              onClick={() => {
-                installing.current = true
-                void runJob(
-                  api.POST("/api/tunnel/install", { body: { provider } }),
-                  t("tunnel.installFailed")
-                )
-              }}
-            >
-              <DownloadIcon data-icon="inline-start" />
-              {t("tunnel.install", { name: PROVIDER_LABELS[provider] })}
-            </Button>
-          ) : running ? (
-            <Button
-              variant="destructive"
-              disabled={!canEdit}
-              onClick={() =>
-                void runJob(
-                  api.POST("/api/tunnel/stop"),
-                  t("tunnel.stopFailed")
-                )
-              }
-            >
-              <SquareIcon data-icon="inline-start" />
-              {t("tunnel.stop")}
-            </Button>
-          ) : (
-            <Button
-              disabled={!canEdit || dirty}
-              title={dirty ? t("tunnel.saveFirst") : undefined}
-              onClick={() =>
-                void runJob(
-                  api.POST("/api/tunnel/start"),
-                  t("tunnel.startFailed")
-                )
-              }
-            >
-              <PlayIcon data-icon="inline-start" />
-              {t("tunnel.start")}
-            </Button>
+                </>
+              )}
+            </FieldGroup>
           )}
-          <Button variant="ghost" onClick={() => void refreshStatus()}>
-            <RotateCcwIcon data-icon="inline-start" />
-            {t("tunnel.refresh")}
-          </Button>
-        </CardFooter>
-      )}
-      <JobDialog
-        job={job}
-        onClose={() => setJob(null)}
-        onFinished={() => {
-          if (installing.current) {
-            installing.current = false
-            void refreshCapabilities()
-          }
-          void refreshStatus()
-        }}
-      />
-    </Card>
+        </CardContent>
+        {settings?.tunnel_enabled && (
+          <CardFooter className="flex flex-wrap gap-2">
+            {needsInstall ? (
+              <Button
+                variant="outline"
+                disabled={!canEdit}
+                onClick={() => {
+                  installing.current = true
+                  void runJob(
+                    api.POST("/api/tunnel/install", { body: { provider } }),
+                    t("tunnel.installFailed")
+                  )
+                }}
+              >
+                <DownloadIcon data-icon="inline-start" />
+                {t("tunnel.install", { name: PROVIDER_LABELS[provider] })}
+              </Button>
+            ) : running ? (
+              <Button
+                variant="destructive"
+                disabled={!canEdit}
+                onClick={() =>
+                  void runJob(
+                    api.POST("/api/tunnel/stop"),
+                    t("tunnel.stopFailed")
+                  )
+                }
+              >
+                <SquareIcon data-icon="inline-start" />
+                {t("tunnel.stop")}
+              </Button>
+            ) : (
+              <Button
+                disabled={!canEdit || dirty}
+                title={dirty ? t("tunnel.saveFirst") : undefined}
+                onClick={() =>
+                  void runJob(
+                    api.POST("/api/tunnel/start"),
+                    t("tunnel.startFailed")
+                  )
+                }
+              >
+                <PlayIcon data-icon="inline-start" />
+                {t("tunnel.start")}
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => void refreshStatus()}>
+              <RotateCcwIcon data-icon="inline-start" />
+              {t("tunnel.refresh")}
+            </Button>
+          </CardFooter>
+        )}
+        <JobDialog
+          job={job}
+          onClose={() => setJob(null)}
+          onFinished={() => {
+            if (installing.current) {
+              installing.current = false
+              void refreshCapabilities()
+            }
+            void refreshStatus()
+          }}
+        />
+      </Card>
+      {user.is_admin &&
+        settings?.tunnel_enabled &&
+        provider === "cloudflare" &&
+        !needsInstall && (
+          <PublishingCard onTunnelChanged={() => void reload()} />
+        )}
+    </>
   )
 }
