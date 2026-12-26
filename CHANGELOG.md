@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.0-rc.21](https://github.com/PrometheanForgeStudio/athena/compare/v0.1.0-rc.20...v0.1.0-rc.21) (2026-12-26)
+
+
+### Features
+
+* **tunnel:** publish every app on its own Cloudflare subdomain ([#504](https://github.com/PrometheanForgeStudio/athena/issues/504)) ([22f9fee](https://github.com/PrometheanForgeStudio/athena/commit/22f9feee7298a5852fe1d9327c67547ef06a784f))
+* **tunnel:** set up the Cloudflare tunnel from Athena, with a base domain ([#503](https://github.com/PrometheanForgeStudio/athena/issues/503)) ([4f1c9db](https://github.com/PrometheanForgeStudio/athena/commit/4f1c9db6e6a11a9f0218da26201d7e659612c35c))
+
+
+### Bug Fixes
+
+* point the site at prometheusshadcn.prometheanforge.dev ([#500](https://github.com/PrometheanForgeStudio/athena/issues/500)) ([0a63bba](https://github.com/PrometheanForgeStudio/athena/commit/0a63bbab2ad95857619c0db1735bd4277f537a90))
+* **settings:** start with path routing's retired system keys in athena.json ([#502](https://github.com/PrometheanForgeStudio/athena/issues/502)) ([7926df7](https://github.com/PrometheanForgeStudio/athena/commit/7926df7d1882282abf82f1d53dfad793126c7983))
+
 ## [0.1.0-rc.20](https://github.com/PrometheanForgeStudio/athena/compare/v0.1.0-rc.19...v0.1.0-rc.20) (2026-12-26)
 
 
