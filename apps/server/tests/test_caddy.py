@@ -21,6 +21,7 @@ from athena.caddy.process import CaddyError, CaddyProcess, release_asset
 from athena.caddy.routes import Route, caddyfile
 from athena.caddy.settings import CaddySettings, listen_port
 from athena.db.models import App
+from athena.settings_file import SettingsFile
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -585,3 +586,12 @@ def test_real_caddy(tmp_path: Path) -> None:
         for server in servers.values():
             server.shutdown()
             server.server_close()
+
+
+def test_retired_system_settings_dont_stop_athena(tmp_path: Path) -> None:
+    """Path routing's settings were under `system` until 0.1.0-rc.12. `athena serve`
+    checks the file strictly before starting."""
+    old = {"athena_path": "", "tunnel_proxy_port": None, "tunnel_paths": {}}
+    path = tmp_path / "athena.json"
+    path.write_text(json.dumps({"system": old}), encoding="utf-8")
+    assert SettingsFile(tmp_path).read().system.tunnel_enabled is False

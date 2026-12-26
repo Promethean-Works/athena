@@ -5,7 +5,7 @@
 import logging
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 from athena.crypto import SecretBox
 
@@ -13,6 +13,10 @@ if TYPE_CHECKING:
     from athena.settings_file import SettingsFile
 
 log = logging.getLogger(__name__)
+
+
+_RETIRED = ("athena_path", "tunnel_proxy_port", "tunnel_paths", "caddyfile_custom")
+"""Path routing's settings, up to 0.1.0-rc.12: it moved to the `caddy` section (#461)."""
 
 
 class SystemSettings(BaseModel):
@@ -44,6 +48,16 @@ class SystemSettings(BaseModel):
 
     tunnel_secrets_set: list[str] = []
     """Which secret keys of `tunnel_config` have a stored value. Read only: ignored on save."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_retired(cls, data: Any) -> Any:
+        """A file that still has them must not stop Athena from starting."""
+        if not isinstance(data, dict):
+            return data
+        if retired := [k for k in _RETIRED if data.get(k)]:
+            log.warning("Ignoring settings Athena no longer has: %s", ", ".join(retired))
+        return {k: v for k, v in data.items() if k not in _RETIRED}
 
 
 def load(config: "SettingsFile") -> SystemSettings:
