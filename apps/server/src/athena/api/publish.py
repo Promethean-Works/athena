@@ -1,18 +1,24 @@
 """Settings for public addresses, and publishing one app. Admins only (see main.py)."""
 
+import asyncio
 import re
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel, Field
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from athena import audit, system_settings
 from athena.api.apps import AppName
 from athena.auth.deps import Authed, DbSession, SettingsStore
 from athena.crypto import SecretError
 from athena.db.models import App
-from athena.tunnel import publish
+from athena.jobs import Job, JobOut
+from athena.tunnel import get_provider, publish
+from athena.tunnel.autostart import local_ports
+from athena.tunnel.base import TunnelConfig
 from athena.tunnel.cloudflare_api import CloudflareError
+from athena.tunnel.process import find_binary
 
 router = APIRouter(prefix="/publish", tags=["publish"])
 
@@ -30,6 +36,13 @@ class PublishingOut(BaseModel):
     missing: list[str]
     """What's still needed before an app can be published: "tunnel", "domain", "token"."""
     domain: str
+    base: str
+    format: Literal["dot", "dash"]
+    athena_url: str | None
+    """Athena's own public address, when Athena made it."""
+    old_athena_urls: list[str]
+    """Earlier addresses of Athena's, which work until the admin removes them."""
+    tunnel_name: str
     emails: list[str]
     token_set: bool
     error: str | None
@@ -41,8 +54,14 @@ class PublishingIn(BaseModel):
     """Fields left out keep their value."""
 
     domain: str | None = Field(default=None, max_length=253)
+    base: str | None = Field(default=None, max_length=63)
+    format: Literal["dot", "dash"] | None = None
     emails: list[str] | None = Field(default=None, max_length=50)
     api_token: str | None = Field(default=None, max_length=512)
+
+
+class TunnelSetupIn(BaseModel):
+    name: str = Field(min_length=1, max_length=63, pattern=r"^[A-Za-z0-9][A-Za-z0-9 _.-]*$")
 
 
 class PublishIn(BaseModel):
@@ -60,9 +79,16 @@ def _out(request: Request) -> PublishingOut:
         settings = publish.settings_of(request.app)
     except SecretError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    rows = _publisher(request).rows()
+    mine = [r.hostname for r in rows if r.app_name == publish.ATHENA]
     return PublishingOut(
         missing=settings.missing,
         domain=settings.domain,
+        base=settings.base,
+        format="dash" if settings.format == "dash" else "dot",
+        athena_url=f"https://{settings.athena_host}" if settings.athena_host in mine else None,
+        old_athena_urls=[f"https://{h}" for h in mine if h != settings.athena_host],
+        tunnel_name=settings.tunnel_name,
         emails=settings.emails,
         token_set=bool(settings.token),
         error=_publisher(request).error,
@@ -73,7 +99,8 @@ def _out(request: Request) -> PublishingOut:
                 url=f"https://{r.hostname}",
                 protected=r.protected,
             )
-            for r in _publisher(request).rows()
+            for r in rows
+            if r.app_name != publish.ATHENA
         ],
     )
 
@@ -98,17 +125,32 @@ async def set_publishing(
 ) -> PublishingOut:
     settings = system_settings.load(store)
     plain = {k: v for k, v in settings.tunnel_config.items() if not system_settings.is_secret(k)}
+    published = any(r.app_name != publish.ATHENA for r in _publisher(request).rows())
+    before = [plain.get(k) or "" for k in ("publish_domain", "publish_base")]
+    before.append(plain.get("publish_format") or "dot")
     if body.domain is not None:
         domain = body.domain.strip().lower().strip(".")
         if domain and not publish.DOMAIN.fullmatch(domain):
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "Enter a domain such as example.com"
             )
-        if domain != plain.get("publish_domain", "") and _publisher(request).rows():
-            raise HTTPException(
-                status.HTTP_409_CONFLICT, "Remove the public addresses before changing the domain"
-            )
         plain["publish_domain"] = domain
+    if body.base is not None:
+        base = body.base.strip().lower()
+        if base and not publish.LABEL.fullmatch(base):
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "The base domain is one name: letters, digits and dashes",
+            )
+        plain["publish_base"] = base
+    if body.format is not None:
+        plain["publish_format"] = body.format
+    after = [plain.get(k) or "" for k in ("publish_domain", "publish_base")]
+    after.append(plain.get("publish_format") or "dot")
+    if published and before != after:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Remove the public addresses before changing the domain"
+        )
     if body.emails is not None:
         emails = [e.strip().lower() for e in body.emails if e.strip()]
         if any(not re.match(_EMAIL, e) for e in emails):
@@ -128,6 +170,71 @@ async def set_publishing(
             await _publisher(request).set_emails()
         except (CloudflareError, publish.PublishError) as exc:
             raise _failed(exc) from exc
+    return _out(request)
+
+
+@router.get("/zones", operation_id="listPublishingZones")
+async def list_zones(request: Request) -> list[str]:
+    """The domains the saved API token can see."""
+    try:
+        token = publish.settings_of(request.app).token
+        if not token:
+            raise publish.PublishError("Save the Cloudflare API token first")
+        found = await asyncio.to_thread(publish.zones, token)
+    except (CloudflareError, publish.PublishError, SecretError) as exc:
+        raise _failed(exc) from exc
+    return sorted(z["name"] for z in found)
+
+
+@router.post("/tunnel", operation_id="setUpTunnel", status_code=status.HTTP_202_ACCEPTED)
+async def set_up_tunnel(
+    body: TunnelSetupIn, request: Request, user: Authed, db: DbSession
+) -> JobOut:
+    """Create the Cloudflare tunnel, give Athena its address and start it, as a job."""
+    provider = get_provider("tunnel.cloudflare")
+    assert provider is not None
+    if find_binary("cloudflared") is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Install cloudflared first")
+    app = request.app
+    by = user.user.username  # the request's database session is gone when the job runs
+
+    async def run(job: Job) -> None:
+        url = await _publisher(request).setup_tunnel(body.name, job.log)
+        with Session(app.state.db.engine) as session:
+            audit.record(session, by, "publish.add", "athena", url)
+        if provider.status().running:
+            try:
+                await provider.stop(job)
+            except RuntimeError as exc:  # an auto-start service holds the old token
+                await job.log(f"{exc}. Turn auto-start off and on so it uses this tunnel")
+        settings = system_settings.load(app.state.settings_file)
+        config = TunnelConfig(
+            ports=local_ports(app, settings),
+            provider_config=system_settings.provider_config(settings, app.state.secret_box),
+        )
+        await provider.start(job, config)
+        await job.log(f"RESULT: {url}")
+
+    audit.record(db, by, "publish.tunnel", body.name)
+    return app.state.jobs.start("Set up Cloudflare tunnel", run).out()
+
+
+@router.delete("/athena/{hostname}", operation_id="removeAthenaAddress")
+async def remove_athena_address(
+    hostname: str, request: Request, user: Authed, db: DbSession
+) -> PublishingOut:
+    """Take down an earlier address of Athena's."""
+    if request.url.hostname == hostname:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "You're using this address. Open Athena at the new one first"
+        )
+    try:
+        removed = await _publisher(request).remove_athena(hostname)
+    except (CloudflareError, publish.PublishError, SecretError) as exc:
+        raise _failed(exc) from exc
+    if not removed:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Athena doesn't have {hostname}")
+    audit.record(db, user.user.username, "publish.remove", "athena", hostname)
     return _out(request)
 
 

@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Token som Cloudflare visar för den här tunneln (inte en API-token)",
       "tunnelName": "Tunnelnamn",
       "tunnelNameHelp": "Den namngivna tunneln i ditt Cloudflare-konto.",
-      "domainHelp": "Kräver en DNS-post som pekar på tunneln."
+      "domainHelp": "Kräver en DNS-post som pekar på tunneln.",
+      "byHand": "Ställ in för hand"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "Appsubdomäner",
     "description": "Ge appar en egen adress på din domän via din Cloudflare-tunnel.",
-    "needsTunnel": "Konfigurera först en namngiven Cloudflare-tunnel ovan (stäng av snabbtunnel).",
-    "domain": "Basdomän",
+    "domain": "Domän",
     "token": "Cloudflare API-token",
     "tokenSet": "Sparad. Lämna tomt för att behålla",
     "tokenHelp": "Låt den redigera Cloudflare Tunnel, DNS samt Access-appar och -policyer och läsa zonen. Det är inte tunnel-token.",
@@ -452,6 +452,15 @@
     "setUp": "Konfigurera först subdomäner under Fjärråtkomst",
     "publish": "Publicera",
     "remove": "Ta bort adressen",
-    "close": "Stäng"
+    "close": "Stäng",
+    "pickDomain": "Välj en domän",
+    "base": "Basdomän",
+    "baseHelp": "Athena får {{athena}}, appar får {{app}}.",
+    "format": "Adressformat",
+    "dotWarning": "Det här formatet kräver Cloudflares betaltjänst Advanced Certificate Manager. Utan den visar webbläsare ett certifikatfel.",
+    "tunnelName": "Tunnelns namn",
+    "create": "Skapa tunnel och starta",
+    "createHelp": "Athena skapar tunneln i ditt Cloudflare-konto, lägger till DNS-posten och startar den.",
+    "athenaAt": "Athenas publika adress"
   }
 }

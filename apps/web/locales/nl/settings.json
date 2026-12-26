@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Het token dat Cloudflare voor deze tunnel toont (geen API-token)",
       "tunnelName": "Tunnelnaam",
       "tunnelNameHelp": "De benoemde tunnel in je Cloudflare-account.",
-      "domainHelp": "Vereist een DNS-record dat naar de tunnel wijst."
+      "domainHelp": "Vereist een DNS-record dat naar de tunnel wijst.",
+      "byHand": "Handmatig instellen"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "App-subdomeinen",
     "description": "Geef apps via je Cloudflare-tunnel een eigen adres op je domein.",
-    "needsTunnel": "Stel eerst hierboven een benoemde Cloudflare-tunnel in (zet snelle tunnel uit).",
-    "domain": "Basisdomein",
+    "domain": "Domein",
     "token": "Cloudflare API-token",
     "tokenSet": "Opgeslagen. Laat leeg om te behouden",
     "tokenHelp": "Sta toe dat het Cloudflare Tunnel, DNS en Access-apps en -beleid bewerkt en de zone leest. Dit is niet het tunneltoken.",
@@ -452,6 +452,15 @@
     "setUp": "Stel eerst subdomeinen in bij Externe toegang",
     "publish": "Publiceren",
     "remove": "Adres verwijderen",
-    "close": "Sluiten"
+    "close": "Sluiten",
+    "pickDomain": "Kies een domein",
+    "base": "Basisdomein",
+    "baseHelp": "Athena krijgt {{athena}}, apps krijgen {{app}}.",
+    "format": "Adresindeling",
+    "dotWarning": "Deze indeling vereist de betaalde Advanced Certificate Manager van Cloudflare. Zonder die tonen browsers een certificaatfout.",
+    "tunnelName": "Tunnelnaam",
+    "create": "Tunnel maken en starten",
+    "createHelp": "Athena maakt de tunnel in je Cloudflare-account, voegt het DNS-record toe en start hem.",
+    "athenaAt": "Openbaar adres van Athena"
   }
 }

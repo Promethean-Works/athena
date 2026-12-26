@@ -1,5 +1,6 @@
 """A Cloudflare subdomain per app, against a faked Cloudflare API."""
 
+import time
 from pathlib import Path
 
 import pytest
@@ -7,8 +8,9 @@ from conftest import make_app, signed_in
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from athena.api import publish as api_publish
 from athena.db.models import App
-from athena.tunnel import cloudflare_api
+from athena.tunnel import cloudflare_api, get_provider
 from athena.tunnel.cloudflare_api import CloudflareError
 
 
@@ -23,6 +25,7 @@ class FakeCloudflare:
                 {"service": "http_status:404"},
             ],
         }
+        self.tunnels = {"home": "t"}
         self.writes: list[str] = []
         self.fail: str | None = None
         self.next = 0
@@ -39,9 +42,17 @@ class FakeCloudflare:
                 raise CloudflareError("Cloudflare: not allowed")
             self.writes.append(f"{method} {kind}")
         if kind == "zones":
-            return [{"id": "z", "account": {"id": "a"}}]
+            zones = [{"id": "z", "name": "example.com"}, {"id": "z2", "name": "other.org"}]
+            found = [z for z in zones if query.get("name", z["name"]) == z["name"]]
+            return [{**z, "account": {"id": "a"}} for z in found]
         if kind == "cfd_tunnel":
-            return [{"id": "t"}]
+            if path.endswith("/token"):
+                return "run-token"
+            if method == "POST":
+                self.tunnels[body["name"]] = f"t{len(self.tunnels)}"
+                return {"id": self.tunnels[body["name"]]}
+            found = self.tunnels.get(query["name"])
+            return [{"id": found}] if found else []
         if kind == "configurations":
             if method == "PUT":
                 self.config = body["config"]
@@ -52,7 +63,7 @@ class FakeCloudflare:
         if method == "DELETE":
             del store[path.rsplit("/", 1)[1]]
             return {}
-        if method == "PUT":
+        if method in ("PUT", "PATCH"):
             store[path.rsplit("/", 1)[1]].update(body)
             return {}
         self.next += 1
@@ -172,3 +183,136 @@ def test_only_admins(client: TestClient, cf: FakeCloudflare) -> None:
     assert client.get("/api/publish").status_code == 403
     assert publish(client).status_code == 403
     assert cf.writes == []
+
+
+def set_up_from_athena(client: TestClient, **body) -> None:
+    body = {"domain": "example.com", "api_token": "cf-api-secret", **body}
+    res = client.put("/api/publish", json=body)
+    assert res.status_code == 200, res.text
+
+
+def create_tunnel(client: TestClient, name: str = "athena-mac") -> dict:
+    res = client.post("/api/publish/tunnel", json={"name": name})
+    assert res.status_code == 202, res.text
+    for _ in range(100):
+        job = client.get(f"/api/jobs/{res.json()['id']}").json()
+        if job["status"] != "running":
+            return job
+        time.sleep(0.05)
+    raise AssertionError("job didn't finish")
+
+
+@pytest.fixture
+def cloudflared(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
+    """The provider without a binary: what it was started with."""
+    started: list[dict] = []
+    provider = get_provider("tunnel.cloudflare")
+
+    async def start(job, config):
+        started.append(config.provider_config)
+        return f"https://{config.provider_config['domain']}"
+
+    monkeypatch.setattr(api_publish, "find_binary", lambda name: "/bin/cloudflared")
+    monkeypatch.setattr(provider, "start", start)
+    return started
+
+
+def test_lists_the_domains(client: TestClient, cf: FakeCloudflare) -> None:
+    assert client.get("/api/publish/zones").status_code == 409, "no token yet"
+    set_up_from_athena(client)
+    assert client.get("/api/publish/zones").json() == ["example.com", "other.org"]
+
+
+@pytest.mark.parametrize(
+    ("fmt", "athena", "app"),
+    [
+        ("dot", "athena.mac.example.com", "hermes.mac.example.com"),
+        ("dash", "athena-mac.example.com", "hermes-mac.example.com"),
+    ],
+)
+def test_base_domain_formats(
+    client: TestClient, cf: FakeCloudflare, cloudflared: list, fmt: str, athena: str, app: str
+) -> None:
+    set_up_from_athena(client, base="Mac", format=fmt, emails=["me@x.io"])
+    job = create_tunnel(client)
+    assert job["status"] == "succeeded", job
+    assert "run-token" not in str(job)
+    assert cf.tunnels["athena-mac"] == "t1"
+    assert cloudflared[0]["api_token"] == "run-token"
+    assert cloudflared[0]["domain"] == athena
+
+    out = client.get("/api/publish").json()
+    assert (out["athena_url"], out["apps"], out["missing"]) == (f"https://{athena}", [], [])
+    rule = next(r for r in cf.config["ingress"] if r.get("hostname") == athena)
+    assert rule["service"].startswith("http://127.0.0.1:")
+    assert cf.access == {}, "Athena signs people in itself"
+
+    assert publish(client).json()["apps"][0]["hostname"] == app
+    assert publish(client, "athena").status_code == 409
+
+
+def test_changing_the_domain_moves_athena(
+    client: TestClient, cf: FakeCloudflare, cloudflared: list
+) -> None:
+    set_up_from_athena(client)
+    assert create_tunnel(client)["status"] == "succeeded"
+    set_up_from_athena(client, domain="other.org")
+    assert create_tunnel(client)["status"] == "succeeded", "the same tunnel is reused"
+    both = ["mine.example.com", "athena.example.com", "athena.other.org", None]
+    assert cf.hosts() == both, "the old address works until it's removed"
+    out = client.get("/api/publish").json()
+    assert out["athena_url"] == "https://athena.other.org"
+    assert out["old_athena_urls"] == ["https://athena.example.com"]
+    assert client.delete("/api/publish/athena/athena.other.org").status_code == 409, "in use"
+    assert client.delete("/api/publish/athena/mine.example.com").status_code == 404
+    assert client.delete("/api/publish/athena/athena.example.com").status_code == 200
+    names = sorted(r["name"] for r in cf.records.values())
+    assert names == ["athena.other.org", "taken.example.com"]
+
+
+def test_setup_leaves_other_peoples_things_alone(
+    client: TestClient, cf: FakeCloudflare, cloudflared: list
+) -> None:
+    set_up_from_athena(client)
+    job = create_tunnel(client, "home")
+    assert job["status"] == "failed" and "already has a tunnel" in str(job)
+    cf.records["r1"] = {"id": "r1", "name": "athena.example.com"}
+    job = create_tunnel(client)
+    assert job["status"] == "failed" and "didn't make it" in str(job)
+    assert list(cf.records) == ["r0", "r1"] and cloudflared == []
+
+
+def test_a_new_tunnel_takes_the_record_with_it(
+    client: TestClient, cf: FakeCloudflare, cloudflared: list
+) -> None:
+    set_up_from_athena(client)
+    assert create_tunnel(client, "one")["status"] == "succeeded"
+    assert create_tunnel(client, "two")["status"] == "succeeded"
+    record = next(r for r in cf.records.values() if r["name"] == "athena.example.com")
+    assert record["content"] == f"{cf.tunnels['two']}.cfargotunnel.com"
+    assert create_tunnel(client, "one")["status"] == "succeeded", "both are Athena's"
+
+
+def test_a_failed_setup_keeps_the_working_tunnel(
+    client: TestClient, cf: FakeCloudflare, cloudflared: list
+) -> None:
+    set_up(client)
+    cf.records["r1"] = {"id": "r1", "name": "athena.example.com"}
+    before = client.get("/api/settings/system").json()["tunnel_config"]
+    assert create_tunnel(client, "new")["status"] == "failed"
+    after = client.get("/api/settings/system").json()["tunnel_config"]
+    assert after == {**before, "tunnel_ids": cf.tunnels["new"]}
+    del cf.records["r1"]
+    assert create_tunnel(client, "new")["status"] == "succeeded", "its own tunnel, again"
+
+
+def test_an_address_can_be_removed_with_remote_access_elsewhere(
+    client: TestClient, cf: FakeCloudflare
+) -> None:
+    set_up(client)
+    assert publish(client).status_code == 200
+    res = client.put("/api/tunnel/config", json={"provider": "tailscale"})
+    assert res.status_code == 200
+    assert publish(client).status_code == 409
+    assert client.delete("/api/publish/apps/hermes").status_code == 200
+    assert cf.access == {} and list(cf.records) == ["r0"]

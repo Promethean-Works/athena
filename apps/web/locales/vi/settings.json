@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Token Cloudflare hiển thị cho đường hầm này (không phải token API)",
       "tunnelName": "Tên tunnel",
       "tunnelNameHelp": "Tunnel có tên trong tài khoản Cloudflare của bạn.",
-      "domainHelp": "Cần một bản ghi DNS trỏ tới tunnel."
+      "domainHelp": "Cần một bản ghi DNS trỏ tới tunnel.",
+      "byHand": "Thiết lập thủ công"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "Tên miền phụ cho ứng dụng",
     "description": "Cấp cho ứng dụng địa chỉ riêng trên tên miền của bạn qua đường hầm Cloudflare.",
-    "needsTunnel": "Trước tiên hãy thiết lập đường hầm Cloudflare có tên ở trên (tắt đường hầm nhanh).",
-    "domain": "Tên miền gốc",
+    "domain": "Tên miền",
     "token": "Token API Cloudflare",
     "tokenSet": "Đã lưu. Để trống để giữ nguyên",
     "tokenHelp": "Cho phép sửa Cloudflare Tunnel, DNS, ứng dụng và chính sách Access, và đọc zone. Đây không phải token đường hầm.",
@@ -452,6 +452,15 @@
     "setUp": "Thiết lập tên miền phụ trong Truy cập từ xa trước",
     "publish": "Xuất bản",
     "remove": "Xóa địa chỉ",
-    "close": "Đóng"
+    "close": "Đóng",
+    "pickDomain": "Chọn tên miền",
+    "base": "Tên miền gốc",
+    "baseHelp": "Athena nhận {{athena}}, ứng dụng nhận {{app}}.",
+    "format": "Định dạng địa chỉ",
+    "dotWarning": "Định dạng này cần Advanced Certificate Manager trả phí của Cloudflare. Nếu không có, trình duyệt sẽ báo lỗi chứng chỉ.",
+    "tunnelName": "Tên đường hầm",
+    "create": "Tạo đường hầm và khởi động",
+    "createHelp": "Athena tạo đường hầm trong tài khoản Cloudflare của bạn, thêm bản ghi DNS và khởi động.",
+    "athenaAt": "Địa chỉ công khai của Athena"
   }
 }

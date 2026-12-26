@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "このトンネル用に Cloudflare が表示するトークン（API トークンではありません）",
       "tunnelName": "トンネル名",
       "tunnelNameHelp": "Cloudflare アカウント内の名前付きトンネル。",
-      "domainHelp": "トンネルを指す DNS レコードが必要です。"
+      "domainHelp": "トンネルを指す DNS レコードが必要です。",
+      "byHand": "手動で設定"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "アプリのサブドメイン",
     "description": "Cloudflare トンネルを使って、アプリに自分のドメインのアドレスを割り当てます。",
-    "needsTunnel": "まず上で名前付き Cloudflare トンネルを設定してください（クイックトンネルはオフ）。",
-    "domain": "ベースドメイン",
+    "domain": "ドメイン",
     "token": "Cloudflare API トークン",
     "tokenSet": "保存済み。変更しない場合は空欄",
     "tokenHelp": "Cloudflare Tunnel、DNS、Access のアプリとポリシーの編集と、ゾーンの読み取りを許可してください。トンネルトークンとは別です。",
@@ -452,6 +452,15 @@
     "setUp": "先にリモートアクセスでサブドメインを設定してください",
     "publish": "公開",
     "remove": "アドレスを削除",
-    "close": "閉じる"
+    "close": "閉じる",
+    "pickDomain": "ドメインを選択",
+    "base": "ベースドメイン",
+    "baseHelp": "Athena は {{athena}}、アプリは {{app}} になります。",
+    "format": "アドレスの形式",
+    "dotWarning": "この形式には Cloudflare の有料の Advanced Certificate Manager が必要です。ない場合、ブラウザーに証明書エラーが表示されます。",
+    "tunnelName": "トンネル名",
+    "create": "トンネルを作成して開始",
+    "createHelp": "Athena が Cloudflare アカウントにトンネルを作成し、DNS レコードを追加して開始します。",
+    "athenaAt": "Athena の公開アドレス"
   }
 }

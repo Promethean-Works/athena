@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Cloudflare'in bu tünel için gösterdiği belirteç (API belirteci değil)",
       "tunnelName": "Tünel adı",
       "tunnelNameHelp": "Cloudflare hesabınızdaki adlandırılmış tünel.",
-      "domainHelp": "Tünele işaret eden bir DNS kaydı gerekir."
+      "domainHelp": "Tünele işaret eden bir DNS kaydı gerekir.",
+      "byHand": "Elle kur"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "Uygulama alt alan adları",
     "description": "Cloudflare tüneliniz üzerinden uygulamalara alan adınızda kendi adreslerini verin.",
-    "needsTunnel": "Önce yukarıda adlandırılmış bir Cloudflare tüneli kurun (hızlı tüneli kapatın).",
-    "domain": "Temel alan adı",
+    "domain": "Alan adı",
     "token": "Cloudflare API belirteci",
     "tokenSet": "Kayıtlı. Korumak için boş bırakın",
     "tokenHelp": "Cloudflare Tunnel, DNS ve Access uygulama ve politikalarını düzenlemesine, bölgeyi okumasına izin verin. Bu tünel belirteci değildir.",
@@ -452,6 +452,15 @@
     "setUp": "Önce Uzaktan erişim'de alt alan adlarını kurun",
     "publish": "Yayınla",
     "remove": "Adresi kaldır",
-    "close": "Kapat"
+    "close": "Kapat",
+    "pickDomain": "Bir alan adı seçin",
+    "base": "Temel alan adı",
+    "baseHelp": "Athena {{athena}}, uygulamalar {{app}} adresini alır.",
+    "format": "Adres biçimi",
+    "dotWarning": "Bu biçim Cloudflare'in ücretli Advanced Certificate Manager hizmetini gerektirir. Onsuz tarayıcılar sertifika hatası gösterir.",
+    "tunnelName": "Tünel adı",
+    "create": "Tüneli oluştur ve başlat",
+    "createHelp": "Athena tüneli Cloudflare hesabınızda oluşturur, DNS kaydını ekler ve başlatır.",
+    "athenaAt": "Athena'nın herkese açık adresi"
   }
 }

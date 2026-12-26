@@ -178,7 +178,8 @@
       "apiTokenPlaceholder": "Tokenul pe care Cloudflare îl arată pentru acest tunel (nu un token API)",
       "tunnelName": "Numele tunelului",
       "tunnelNameHelp": "Tunelul cu nume din contul tău Cloudflare.",
-      "domainHelp": "Necesită o înregistrare DNS care indică spre tunel."
+      "domainHelp": "Necesită o înregistrare DNS care indică spre tunel.",
+      "byHand": "Configurare manuală"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -435,8 +436,7 @@
   "publish": {
     "title": "Subdomenii pentru aplicații",
     "description": "Dă aplicațiilor o adresă proprie pe domeniul tău prin tunelul Cloudflare.",
-    "needsTunnel": "Configurează întâi mai sus un tunel Cloudflare cu nume (oprește tunelul rapid).",
-    "domain": "Domeniu de bază",
+    "domain": "Domeniu",
     "token": "Token API Cloudflare",
     "tokenSet": "Salvat. Lasă gol ca să îl păstrezi",
     "tokenHelp": "Permite-i să editeze Cloudflare Tunnel, DNS și aplicațiile și politicile Access și să citească zona. Nu este tokenul de tunel.",
@@ -455,6 +455,15 @@
     "setUp": "Configurează întâi subdomeniile în Acces la distanță",
     "publish": "Publică",
     "remove": "Elimină adresa",
-    "close": "Închide"
+    "close": "Închide",
+    "pickDomain": "Alegeți un domeniu",
+    "base": "Domeniu de bază",
+    "baseHelp": "Athena primește {{athena}}, aplicațiile {{app}}.",
+    "format": "Formatul adresei",
+    "dotWarning": "Acest format necesită Advanced Certificate Manager de la Cloudflare, contra cost. Fără el, browserele afișează o eroare de certificat.",
+    "tunnelName": "Numele tunelului",
+    "create": "Creează tunelul și pornește",
+    "createHelp": "Athena creează tunelul în contul dvs. Cloudflare, adaugă înregistrarea DNS și îl pornește.",
+    "athenaAt": "Adresa publică Athena"
   }
 }

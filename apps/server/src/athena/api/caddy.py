@@ -201,6 +201,7 @@ async def update_caddy(
     detail = f"{'on' if settings.enabled else 'off'}, port {manager.port}"
     audit.record(db, user.user.username, "caddy.update", "caddy", detail)
     await _apply(request)
+    request.app.state.publisher.poke()  # Athena's public address points at Caddy or not
     return await _out(request)
 
 

@@ -67,3 +67,25 @@ domain, Access apps and policies (edit).
 
 - None. Decided: protect with Access by default; edit only Athena's own tunnel rules;
   Athena's own subdomain is added by hand.
+
+## Round 2: set up from Athena (approved 2026-12-26)
+
+Replaces these non-goals above: creating the tunnel, publishing automatically, multi-level
+subdomains, and "Athena's own subdomain is added by hand".
+
+- **Cloudflare only.** The settings and the "Public address" menu show only when Cloudflare is
+  the selected provider.
+- **Domain from a list** (`GET /api/publish/zones`, with the saved API token).
+- **Base domain:** an optional name under the domain (`macos`), written as `dot`
+  (`app.macos.example.com`; needs Cloudflare's paid Advanced Certificate Manager, the UI says
+  so) or `dash` (`app-macos.example.com`; covered by the free certificate).
+- **Tunnel setup** (`POST /api/publish/tunnel`, a job): creates a remotely managed tunnel,
+  stores its run token, gives Athena `athena.<base>` (rule and CNAME), and starts it. A tunnel
+  with that name that Athena didn't make is refused. Athena's address is a `public_hostnames`
+  row named `@athena`; a new one is made before the old one is removed, so nobody is locked out.
+  No Access on it: Athena has its own sign-in.
+- **Every app** (part 4): one switch, off by default, with a per-app opt-out. Protected by
+  Access like a hand-published app; needs allowed emails unless protection is turned off.
+
+Parts: 3. base domain, zone list, tunnel setup, Athena's address, Cloudflare-only UI.
+4. publish every app.

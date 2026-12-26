@@ -6,7 +6,7 @@ By default Athena listens on your local network (port 8420, plain HTTP). Don't f
 
 A tunnel makes Athena reachable from outside without opening a port on your router. Turn on **Remote access** in **Settings → System** and pick a provider:
 
-- **Cloudflare Tunnel:** a quick tunnel gives you a temporary `trycloudflare.com` address with no account. A named tunnel uses your Cloudflare account and domain.
+- **Cloudflare Tunnel:** a quick tunnel gives you a temporary `trycloudflare.com` address with no account. A named tunnel uses your Cloudflare account and domain: under **App subdomains**, save an API token (Cloudflare Tunnel, DNS and Access edit, Zone read), pick the domain and choose **Create tunnel and start**. Athena gets `athena.<your domain>`. A base domain such as `macos` puts it at `athena.macos.example.com` (needs Cloudflare's paid Advanced Certificate Manager) or `athena-macos.example.com` (free).
 - **Tailscale Funnel:** uses your tailnet. The host must be logged in with `tailscale up`, and Funnel must be allowed in the Tailscale admin console.
 - **ngrok:** needs an auth token. The free plan has limits.
 

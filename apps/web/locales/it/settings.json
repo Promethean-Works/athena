@@ -178,7 +178,8 @@
       "apiTokenPlaceholder": "Il token che Cloudflare mostra per questo tunnel (non un token API)",
       "tunnelName": "Nome del tunnel",
       "tunnelNameHelp": "Il tunnel con nome nel tuo account Cloudflare.",
-      "domainHelp": "Richiede un record DNS che punti al tunnel."
+      "domainHelp": "Richiede un record DNS che punti al tunnel.",
+      "byHand": "Configura manualmente"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -435,8 +436,7 @@
   "publish": {
     "title": "Sottodomini delle app",
     "description": "Dai alle app un indirizzo proprio sul tuo dominio tramite il tunnel Cloudflare.",
-    "needsTunnel": "Configura prima qui sopra un tunnel Cloudflare con nome (disattiva il tunnel rapido).",
-    "domain": "Dominio di base",
+    "domain": "Dominio",
     "token": "Token API di Cloudflare",
     "tokenSet": "Salvato. Lascia vuoto per mantenerlo",
     "tokenHelp": "Consentigli di modificare Cloudflare Tunnel, DNS e app e criteri di Access, e di leggere la zona. Non è il token del tunnel.",
@@ -455,6 +455,15 @@
     "setUp": "Configura prima i sottodomini in Accesso remoto",
     "publish": "Pubblica",
     "remove": "Rimuovi indirizzo",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "pickDomain": "Scegli un dominio",
+    "base": "Dominio di base",
+    "baseHelp": "Athena riceve {{athena}}, le app {{app}}.",
+    "format": "Formato dell’indirizzo",
+    "dotWarning": "Questo formato richiede Advanced Certificate Manager di Cloudflare, a pagamento. Senza, i browser mostrano un errore di certificato.",
+    "tunnelName": "Nome del tunnel",
+    "create": "Crea tunnel e avvia",
+    "createHelp": "Athena crea il tunnel nel tuo account Cloudflare, aggiunge il record DNS e lo avvia.",
+    "athenaAt": "Indirizzo pubblico di Athena"
   }
 }

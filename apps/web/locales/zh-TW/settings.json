@@ -176,7 +176,8 @@
       "apiTokenPlaceholder": "Cloudflare 為此通道顯示的權杖（不是 API 權杖）",
       "tunnelName": "通道名稱",
       "tunnelNameHelp": "你 Cloudflare 帳號中的具名通道。",
-      "domainHelp": "需要一筆指向該通道的 DNS 記錄。"
+      "domainHelp": "需要一筆指向該通道的 DNS 記錄。",
+      "byHand": "手動設定"
     },
     "tailscale": {
       "tailnet": "Tailnet",
@@ -432,8 +433,7 @@
   "publish": {
     "title": "應用程式子網域",
     "description": "透過 Cloudflare 通道為應用程式提供你網域下的專屬位址。",
-    "needsTunnel": "請先在上方設定具名 Cloudflare 通道（關閉快速通道）。",
-    "domain": "主網域",
+    "domain": "網域",
     "token": "Cloudflare API 權杖",
     "tokenSet": "已儲存，留空則保持不變",
     "tokenHelp": "需要允許編輯 Cloudflare Tunnel、DNS、Access 應用程式與政策，並讀取區域。它不是通道權杖。",
@@ -452,6 +452,15 @@
     "setUp": "請先在遠端存取中設定子網域",
     "publish": "發布",
     "remove": "移除位址",
-    "close": "關閉"
+    "close": "關閉",
+    "pickDomain": "選擇網域",
+    "base": "基底網域",
+    "baseHelp": "Athena 使用 {{athena}}，應用程式使用 {{app}}。",
+    "format": "網址格式",
+    "dotWarning": "此格式需要 Cloudflare 的付費服務 Advanced Certificate Manager，否則瀏覽器會顯示憑證錯誤。",
+    "tunnelName": "通道名稱",
+    "create": "建立通道並啟動",
+    "createHelp": "Athena 會在你的 Cloudflare 帳戶中建立通道、新增 DNS 記錄並啟動。",
+    "athenaAt": "Athena 的公開網址"
   }
 }
